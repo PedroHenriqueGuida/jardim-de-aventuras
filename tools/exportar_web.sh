@@ -27,6 +27,15 @@ json.dump(j, open(m, "w"), ensure_ascii=False)
 h = d + "index.html"
 t = open(h).read()
 t = re.sub(r"<title>.*?</title>", "<title>Jardim de Aventuras</title>", t, count=1)
+# Celular: desenha numa resolução menor (devicePixelRatio no máximo 1,5). Uma
+# tela de celular tem ~2,75 pixels por ponto: são ~3x mais pixels para pintar
+# a cada quadro (várias camadas de cenário transparentes) sem diferença que
+# se note no jogo. Tem que vir antes do motor do Godot carregar.
+dpr = """<script>(function(){try{var mob=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+var cap=mob?1.5:2.0;var r=window.devicePixelRatio||1;if(r>cap){Object.defineProperty(window,"devicePixelRatio",
+{get:function(){return cap;},configurable:true});}}catch(e){}})();</script>"""
+t = t.replace("<head>", "<head>" + dpr, 1)
+assert "devicePixelRatio" in t
 open(h, "w").write(t)
 print("jardim web pronto")
 PY
