@@ -117,10 +117,19 @@ func _place_layers() -> void:
 	var h := size.y
 	var tilt := clampf(cam.y / maxf(1.0, h * 0.5 * CAM_RANGE.y), -1.0, 1.0)   # -1 nave no alto, 1 embaixo
 	var lean := clampf(-cam_vel.x * LEAN, -LEAN_MAX, LEAN_MAX)
+	var garden := theme_for(level) == "pantano"
 	for l in _layers:
 		if l.para:
 			l.para.scroll_offset = -cam * l.depth
-		if l.ground:
+			if garden and l.ground:   # jardim: o chão sobe/desce menos com a câmera
+				l.para.scroll_offset.y *= GROUND_CAM_Y
+		if l.ground and garden:
+			# jardim: o chão inteiro (terra, graminhas, flores e os bichos de chão)
+			# só desliza junto, sem esticar: nada parece "subir" com a nave
+			l.scale = Vector2.ONE
+			l.position.y = 0.0
+			l.skew = lean * l.depth
+		elif l.ground:
 			# estica/achata a partir da base (a base fica parada) e inclina
 			var k: float = 1.0 - tilt * l.depth * PERSPECTIVE
 			l.scale = Vector2(1.0, k)
@@ -613,6 +622,8 @@ func tilt() -> float:
 const GROUND_D_FAR := 0.9
 const GROUND_D_NEAR := 1.3
 const GROUND_H := 0.58   ## horizonte do chão (igual a _field)
+## Quanto o chão do jardim sobe/desce com a câmera (1 = como os outros cenários).
+const GROUND_CAM_Y := 0.4
 
 func ground_active() -> bool:
 	return visible and level >= 0 and theme_for(level) == "pantano"
@@ -631,8 +642,7 @@ func ground_to_screen(g: Vector2) -> Vector2:
 	var r := get_global_rect()
 	var p := g - r.position
 	var d := _ground_depth(p.y)
-	var k := 1.0 - tilt() * d * PERSPECTIVE
-	return r.position + Vector2(p.x - cam.x * d, r.size.y * (1.0 - k) + p.y * k - cam.y * d)
+	return r.position + Vector2(p.x - cam.x * d, p.y - cam.y * d * GROUND_CAM_Y)
 
 
 ## O contrário: onde está na tela -> ponto do chão. near_g: o ponto do chão de
@@ -642,9 +652,8 @@ func screen_to_ground(s: Vector2, near_g: Vector2) -> Vector2:
 		return s
 	var r := get_global_rect()
 	var d := _ground_depth(near_g.y - r.position.y)
-	var k := 1.0 - tilt() * d * PERSPECTIVE
 	var p := s - r.position
-	return r.position + Vector2(p.x + cam.x * d, (p.y + cam.y * d - r.size.y * (1.0 - k)) / maxf(0.1, k))
+	return r.position + Vector2(p.x + cam.x * d, p.y + cam.y * d * GROUND_CAM_Y)
 
 
 func draw_front(ci: CanvasItem, origin: Vector2) -> void:
@@ -657,13 +666,16 @@ func draw_front(ci: CanvasItem, origin: Vector2) -> void:
 			_front.append([(i + rng.randf()) / 22.0, rng.randf_range(38.0, 78.0), rng.randf() * TAU, rng.randi_range(6, 10)])
 	var r := get_global_rect()
 	var w := r.size.x
-	# a nave sobe: a câmera sobe e a grama da frente desce e encolhe (fica lá
-	# embaixo); a nave desce: a grama sobe e cresce (chegando perto do chão)
-	var tl := tilt()
-	var hfac := clampf(1.0 + tl * 0.55, 0.4, 1.5)
-	var base_y := r.end.y - origin.y + 8.0 + maxf(0.0, -cam.y * FRONT_DEPTH)
-	var span := w + 160.0
 	var t := _front_tris
+	# presa no chão: desliza com a câmera como o chão (a nave sobe, ela desce
+	# e sai por baixo; a nave desce, ela sobe com a beirada de terra)
+	var hfac := 1.0
+	var base_y := r.end.y - origin.y + 30.0 - cam.y * FRONT_DEPTH * GROUND_CAM_Y
+	var bottom := r.end.y - origin.y + 20.0
+	if base_y < bottom:   # a beirada da frente do chão aparece: terra escura até embaixo
+		t.poly(PackedVector2Array([Vector2(r.position.x - origin.x, base_y - 4.0), Vector2(r.end.x - origin.x, base_y - 4.0),
+			Vector2(r.end.x - origin.x, bottom), Vector2(r.position.x - origin.x, bottom)]), Color(0.12, 0.26, 0.09, alpha))
+	var span := w + 160.0
 	var cols := [Color(0.1, 0.3, 0.09, alpha), Color(0.2, 0.45, 0.14, alpha), Color(0.14, 0.38, 0.11, alpha)]
 	for g in _front:
 		var x: float = fposmod(g[0] * span - time * 14.0 * FRONT_DEPTH - cam.x * FRONT_DEPTH, span) - 80.0 + r.position.x - origin.x

@@ -55,6 +55,9 @@ func _run() -> void:
 	d.world.ship_state.pos = d.world.play_area().position + Vector2(640, 60)   # nave lá no alto
 	await create_timer(2.0).timeout
 	await _shot("fase1_alto")
+	d.world.ship_state.pos = d.world.play_area().end - Vector2(640, 40)   # nave lá embaixo
+	await create_timer(2.0).timeout
+	await _shot("fase1_baixo")
 	m.invuln = 999.0
 	m._spawn_boss()
 	await create_timer(3.4).timeout

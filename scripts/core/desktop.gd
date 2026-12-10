@@ -188,7 +188,7 @@ func _update_rotate_hint() -> void:
 		_rotate_hint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_rotate_hint.mouse_filter = Control.MOUSE_FILTER_STOP
 		var l := Label.new()
-		l.text = "Gire o celular\n(o PedroOS usa a tela deitada)"
+		l.text = "Gire o celular\n(o jogo usa a tela deitada)"
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

@@ -49,8 +49,8 @@ const MAX_ENEMIES := 14
 ## embaixo é "perto": ficam maiores (um pouco de perspectiva).
 const GROUND := ["gosma", "mastigador"]
 const GROUND_TOP := 0.55       ## o chão começa nesta altura da área (0 = topo, 1 = base)
-const GROUND_FAR := 0.5        ## tamanho no fundo do chão
-const GROUND_NEAR := 1.45      ## tamanho na frente
+const GROUND_FAR := 0.62       ## tamanho no fundo do chão
+const GROUND_NEAR := 1.35      ## tamanho na frente
 
 ## POWER-UPS: caem de inimigos grandes ("big"), dos chefões e de um ícone que
 ## leva muitos tiros seguidos (girando sem parar), com tempo mínimo entre eles.

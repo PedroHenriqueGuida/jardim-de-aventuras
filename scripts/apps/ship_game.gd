@@ -18,6 +18,13 @@ const SPEEDS := [["Lenta", 0.65], ["Normal", 1.0], ["Rápida", 1.45]]
 const FIRE_COOLDOWN := 0.14
 
 var picker: InsectPicker   ## tela de escolha do inseto
+var _after_pick := Callable()   ## o que fazer depois de escolher (começar a aventura, uma fase...)
+
+
+## Mostra a escolha do inseto; depois de escolher, chama `then` (se tiver).
+func pick_insect(then: Callable) -> void:
+	_after_pick = then
+	picker.visible = true
 var world: PedroWorld
 var window: PedroWindow
 var desktop
@@ -97,9 +104,16 @@ func _ready() -> void:
 	add_child(picker)
 	picker.chosen.connect(func(_id):
 		picker.visible = false
-		start_missions())
-	picker.back.connect(func(): picker.visible = false)
-	title.start_pressed.connect(func(): picker.visible = true)
+		title.refresh_insect()
+		var next := _after_pick
+		_after_pick = Callable()
+		if next.is_valid():
+			next.call())
+	picker.back.connect(func():
+		picker.visible = false
+		_after_pick = Callable())
+	title.start_pressed.connect(func(): pick_insect(start_missions))
+	title.insect_pressed.connect(func(): pick_insect(Callable()))   # só trocar de inseto
 	title.phases_pressed.connect(open_mission_menu)
 	title.free_pressed.connect(func(): set_free_mode(true))
 	title.coop_pressed.connect(open_coop_menu)
@@ -354,7 +368,7 @@ func _on_mission_pick(id: int) -> void:
 			if w and w.content.has_method("select_app"):
 				w.content.select_app(known[k].id)
 		return
-	start_mission(id)
+	pick_insect(func(): start_mission(id))   # pela lista de Fases também escolhe o inseto
 
 
 func start_mission(level: int, seed := -1) -> void:

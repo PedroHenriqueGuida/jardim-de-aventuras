@@ -8,6 +8,7 @@ signal start_pressed
 signal phases_pressed(from: Control)
 signal free_pressed
 signal coop_pressed(from: Control)
+signal insect_pressed
 
 const CYAN := Color(0.62, 0.92, 1.0)
 const GOLD := Color(1.0, 0.85, 0.4)
@@ -19,6 +20,7 @@ var phases_button: Button
 var free_button: Button
 var coop_button: Button
 var quit_button: Button   ## só na Nave da Play
+var insect_button: Button   ## Jardim: mostra o inseto escolhido e abre a escolha
 var coop_status: Label
 var _table: GridContainer
 var _status: Label
@@ -201,6 +203,11 @@ func _ready() -> void:
 	name_edit.text_changed.connect(func(t): PedroPlacar.set_pilot_name(t))
 	name_edit.text_submitted.connect(func(_t): name_edit.release_focus())
 	row.add_child(name_edit)
+	insect_button = Button.new()
+	style_button(insect_button, Color(0.45, 0.95, 0.45))
+	insect_button.pressed.connect(func(): insect_pressed.emit())
+	row.add_child(insect_button)
+	refresh_insect()
 	phases_button = Button.new()
 	phases_button.text = "Fases"
 	style_button(phases_button, CYAN)
@@ -261,6 +268,11 @@ func _ask_test_code() -> void:
 	dlg.canceled.connect(dlg.queue_free)
 	dlg.popup_centered()
 	le.grab_focus()
+
+
+func refresh_insect() -> void:
+	if insect_button:
+		insect_button.text = "Inseto: " + str(InsectArt.info(InsectArt.current()).name)
 
 
 func _refresh_sub() -> void:
