@@ -244,7 +244,13 @@ func _build_layers() -> void:
 			_layer(_ridge.bind(0, Color(0.3, 0.55, 0.32)), 0.25, 14.0, 0, true)   # morros de grama
 			_layer(_ridge.bind(1, Color(0.22, 0.45, 0.22)), 0.55, 14.0, 0, true)
 			_layer(_ridge.bind(2, Color(0.15, 0.34, 0.15)), 0.85, 14.0, 0, true)
+			# o chão onde andam formigas e besouros: terra + graminhas em 3 faixas,
+			# as de longe pequenas e lentas, as de perto grandes e rápidas
+			_layer(_field, 0.9, 14.0, 0, true)
+			_layer(_grass.bind(0), 0.95, 14.0, 0, true)
 			_layer(_pantano_near, 1.0, 14.0, 0, true)                           # flores e folhas
+			_layer(_grass.bind(1), 1.1, 14.0, 0, true)
+			_layer(_grass.bind(2), 1.3, 14.0, 0, true)
 			_layer(_floaters.bind("bubbles", Color(1.0, 0.95, 0.7), -18.0, false, 14.0), 0.6, 0.0, 2)   # pólen
 		"nebulosa":
 			_layer(_grad_sky.bind(Color(0.05, 0.01, 0.1), Color(0.14, 0.03, 0.2)))
@@ -446,6 +452,17 @@ func _gen(th: String) -> Dictionary:
 				it.vines.append([_rng.randf(), _rng.randf_range(0.08, 0.3), _rng.randf() * TAU])
 			it.bubbles = _floater_list(38)
 			it.goo = [_shape_list(7, 0.1, 0.32, 24.0, 40.0), _shape_list(5, 0.2, 0.4, 48.0, 80.0)]
+			# graminhas: [x, y (fração da altura), tamanho, semente] em 3 faixas de profundidade
+			it.grass = [[], [], []]
+			var bands := [[0.59, 0.72, 70, 5.0, 9.0], [0.7, 0.86, 46, 10.0, 16.0], [0.84, 1.02, 26, 18.0, 30.0]]
+			for b in 3:
+				var bd: Array = bands[b]
+				for i in int(bd[2]):
+					it.grass[b].append([(i + _rng.randf()) / bd[2], _rng.randf_range(bd[0], bd[1]), _rng.randf_range(bd[3], bd[4]), _rng.randf() * TAU])
+			it.pebbles = []
+			for i in 34:
+				var y := _rng.randf_range(0.6, 1.0)
+				it.pebbles.append([_rng.randf(), y, lerpf(1.5, 7.0, (y - 0.6) / 0.4)])
 		"nebulosa":
 			it.clouds = []
 			for i in 10:
@@ -572,6 +589,47 @@ func _pantano_sky(ci: CanvasItem, w: float, h: float) -> void:
 	for k in 3:
 		PedroDraw.dot(ci, sun, 70.0 + k * 26.0, Color(1.0, 0.9, 0.5, 0.07))
 	PedroDraw.dot(ci, sun, 52.0, Color(1.0, 0.88, 0.5))
+
+
+## O chão do jardim: terra com grama rala, mais clara e "enevoada" lá no fundo
+## (horizonte em 58% da altura, deixando os morros aparecerem) e mais escura e forte na frente. Pedrinhas que
+## crescem quanto mais perto estão.
+func _field(ci: CanvasItem, w: float, h: float) -> void:
+	var top := h * 0.58
+	var far := Color(0.42, 0.55, 0.32)
+	var mid := Color(0.27, 0.42, 0.18)
+	var near := Color(0.2, 0.3, 0.12)
+	ci.draw_polygon(PackedVector2Array([Vector2(0, top), Vector2(w, top), Vector2(w, h * 0.75), Vector2(0, h * 0.75)]),
+		PackedColorArray([far, far, mid, mid]))
+	ci.draw_polygon(PackedVector2Array([Vector2(0, h * 0.75), Vector2(w, h * 0.75), Vector2(w, h + 420), Vector2(0, h + 420)]),
+		PackedColorArray([mid, mid, near, near]))
+	# faixas de terra mais escura (sulcos), cada vez mais grossas para a frente
+	for k in 6:
+		var f := float(k + 1) / 7.0
+		var y := top + (h - top) * f * f
+		ci.draw_line(Vector2(0, y), Vector2(w, y), Color(0.16, 0.22, 0.08, 0.25), 1.0 + f * 5.0)
+	for p in _items.pebbles:
+		var c := Vector2(p[0] * w, p[1] * h)
+		PedroDraw.dot(ci, c, p[2], Color(0.5, 0.45, 0.36, 0.8))
+		PedroDraw.dot(ci, c + Vector2(-p[2] * 0.3, -p[2] * 0.3), p[2] * 0.4, Color(0.7, 0.66, 0.55, 0.6))
+
+
+## Tufos de grama de uma faixa (0 = fundo, 1 = meio, 2 = frente).
+func _grass(ci: CanvasItem, w: float, h: float, band: int) -> void:
+	var cols := [[Color(0.38, 0.6, 0.3), Color(0.5, 0.7, 0.36)], [Color(0.25, 0.52, 0.2), Color(0.38, 0.66, 0.26)], [Color(0.16, 0.42, 0.14), Color(0.3, 0.58, 0.2)]]
+	var col: Array = cols[band]
+	for g in _items.grass[band]:
+		var base := Vector2(g[0] * w, g[1] * h)
+		var s: float = g[2]
+		var blades := 4 + band * 2
+		for b in blades:
+			var f := (float(b) / (blades - 1)) - 0.5   # -0.5 .. 0.5
+			var lean := f * 0.9 + sin(g[3] + b * 1.7) * 0.15
+			var hgt := s * (1.6 + 0.6 * cos(g[3] * 2.0 + b))
+			var tip := base + Vector2(sin(lean) * hgt, -cos(lean) * hgt)
+			var half := maxf(1.0, s * 0.13)
+			ci.draw_colored_polygon(PackedVector2Array([base + Vector2(f * s * 0.8 - half, 0), tip, base + Vector2(f * s * 0.8 + half, 0)]),
+				col[b % 2])
 
 
 ## Flores de caule comprido no chão e folhas penduradas de um galho lá em cima.
