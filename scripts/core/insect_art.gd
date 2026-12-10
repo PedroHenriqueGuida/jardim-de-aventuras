@@ -15,6 +15,8 @@ const LIST := [
 const DEFAULT := "joaninha"
 ## Escala usada durante o jogo (a nave tinha ~26 px; o raio de colisão continua o mesmo).
 const GAME_SCALE := 1.6
+## Asas maiores que o natural, para ver bem elas batendo.
+const WING_BIG := 1.4
 
 
 static func ids() -> Array:
@@ -95,6 +97,8 @@ static func _wing(t: float, hz: float, phase := 0.0) -> float:
 
 ## Asa transparente com uma nervura no meio. root = onde prende no corpo.
 static func _wing_shape(ci: CanvasItem, root: Vector2, length: float, width: float, ang: float, col: Color, vein: Color) -> void:
+	length *= WING_BIG
+	width *= WING_BIG
 	var dir := Vector2.from_angle(ang)
 	var mid := root + dir * length * 0.5
 	_ell(ci, mid, length * 0.5, width, col, ang, 14)

@@ -25,17 +25,17 @@ const LEVELS := [
 ]
 
 const TYPES := {
-	"gosma": {"hp": 2, "r": 16.0, "speed": 70.0, "score": 10, "shoot": 0.0},
-	"olhudo": {"hp": 3, "r": 17.0, "speed": 55.0, "score": 20, "shoot": 2.4},
+	"gosma": {"hp": 2, "r": 20.0, "speed": 70.0, "score": 10, "shoot": 0.0},
+	"olhudo": {"hp": 3, "r": 21.0, "speed": 55.0, "score": 20, "shoot": 2.4},
 	"disquinho": {"hp": 2, "r": 15.0, "speed": 170.0, "score": 15, "shoot": 1.7},
 	"polvo": {"hp": 5, "r": 20.0, "speed": 60.0, "score": 30, "shoot": 3.0, "big": true},
 	"cristal": {"hp": 3, "r": 16.0, "speed": 95.0, "score": 25, "shoot": 0.0},
 	"lasca": {"hp": 1, "r": 9.0, "speed": 160.0, "score": 5, "shoot": 0.0},
-	"mastigador": {"hp": 4, "r": 17.0, "speed": 115.0, "score": 25, "shoot": 0.0, "big": true},
+	"mastigador": {"hp": 4, "r": 21.0, "speed": 115.0, "score": 25, "shoot": 0.0, "big": true},
 }
 
 const BOSSES := {
-	"rainha": {"name": "Rainha Formiga", "hp": 45, "r": 46.0, "score": 500},
+	"rainha": {"name": "Rainha Formiga", "hp": 45, "r": 56.0, "score": 500},
 	"olho": {"name": "Olho Supremo", "hp": 55, "r": 44.0, "score": 600},
 	"nave_mae": {"name": "Nave-Mãe", "hp": 65, "r": 54.0, "score": 700},
 	"kraken": {"name": "Kraken Cósmico", "hp": 75, "r": 50.0, "score": 800},

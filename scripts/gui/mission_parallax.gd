@@ -591,6 +591,45 @@ func _pantano_sky(ci: CanvasItem, w: float, h: float) -> void:
 	PedroDraw.dot(ci, sun, 52.0, Color(1.0, 0.88, 0.5))
 
 
+# ---------------------------------------------------------------- grama na frente
+# Jardim de Aventuras: tufos altos de grama na beirada de baixo, desenhados POR
+# CIMA dos inimigos (o mundo chama draw_front depois de desenhar a missão e antes
+# do jogador). Formigas e besouros bem na frente "entram" no mato. Um lote de
+# triângulos só (1 chamada de desenho), balançando com o vento.
+var _front: Array = []
+var _front_tris := PedroDraw.Tris.new()
+const FRONT_DEPTH := 1.6
+
+func draw_front(ci: CanvasItem, origin: Vector2) -> void:
+	if not visible or level < 0 or theme_for(level) != "pantano":
+		return
+	if _front.is_empty():
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 4242
+		for i in 22:
+			_front.append([(i + rng.randf()) / 22.0, rng.randf_range(26.0, 58.0), rng.randf() * TAU, rng.randi_range(5, 9)])
+	var r := get_global_rect()
+	var w := r.size.x
+	var base_y := r.end.y - origin.y + 8.0
+	var span := w + 160.0
+	var t := _front_tris
+	var cols := [Color(0.1, 0.3, 0.09, alpha), Color(0.2, 0.45, 0.14, alpha), Color(0.14, 0.38, 0.11, alpha)]
+	for g in _front:
+		var x: float = fposmod(g[0] * span - time * 14.0 * FRONT_DEPTH - cam.x * FRONT_DEPTH, span) - 80.0 + r.position.x - origin.x
+		var s: float = g[1]
+		var n: int = g[3]
+		for b in n:
+			var f := float(b) / (n - 1) - 0.5
+			var sway := sin(time * 1.6 + g[2] + b * 0.7) * 0.14
+			var lean: float = f * 1.0 + sin(g[2] + b * 1.9) * 0.15 + sway
+			var hgt: float = s * (1.4 + 0.5 * cos(g[2] * 3.0 + b * 1.3))
+			var root := Vector2(x + f * s * 0.9, base_y)
+			var tip := root + Vector2(sin(lean) * hgt, -cos(lean) * hgt)
+			var half := maxf(2.0, s * 0.11)
+			t.poly(PackedVector2Array([root - Vector2(half, 0), tip, root + Vector2(half, 0)]), cols[b % 3])
+	t.flush(ci)
+
+
 ## O chão do jardim: terra com grama rala, mais clara e "enevoada" lá no fundo
 ## (horizonte em 58% da altura, deixando os morros aparecerem) e mais escura e forte na frente. Pedrinhas que
 ## crescem quanto mais perto estão.
