@@ -29,6 +29,11 @@ static func set_setting(v: String) -> void:
 static func gpu_detected() -> bool:
 	if DisplayServer.get_name() == "headless":
 		return false
+	# navegador e celular: as partículas de placa de vídeo do modo Compatibility
+	# (WebGL2 / OpenGL ES) pesam e engasgam na primeira vez; o processador
+	# (em C++, desenhando num lote só) é mais leve para estes efeitos pequenos
+	if OS.has_feature("web") or OS.has_feature("mobile"):
+		return false
 	var n := (RenderingServer.get_video_adapter_name() + " " + RenderingServer.get_video_adapter_vendor()).to_lower()
 	for bad in SOFTWARE:
 		if n.contains(bad):

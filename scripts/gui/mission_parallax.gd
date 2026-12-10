@@ -58,8 +58,13 @@ static func theme_for(lv: int) -> String:
 	return THEMES[posmod(lv, THEMES.size())]
 
 
+## Tema da fase mostrada agora, guardado ao trocar de fase (theme_for monta a
+## lista inteira de fases: caro demais para chamar a cada quadro).
+var _theme := ""
+
+
 func current_theme() -> String:
-	return theme_for(level) if level >= 0 else ""
+	return _theme if level >= 0 else ""
 
 
 func layer_count() -> int:
@@ -117,7 +122,7 @@ func _place_layers() -> void:
 	var h := size.y
 	var tilt := clampf(cam.y / maxf(1.0, h * 0.5 * CAM_RANGE.y), -1.0, 1.0)   # -1 nave no alto, 1 embaixo
 	var lean := clampf(-cam_vel.x * LEAN, -LEAN_MAX, LEAN_MAX)
-	var garden := theme_for(level) == "pantano"
+	var garden := current_theme() == "pantano"
 	for l in _layers:
 		if l.para:
 			l.para.scroll_offset = -cam * l.depth
@@ -151,6 +156,7 @@ func _place_layers() -> void:
 
 func _set_level(lv: int) -> void:
 	level = lv
+	_theme = theme_for(lv)
 	_rng.seed = 7700 + hash(theme_for(lv)) % 1000
 	_items = _gen(theme_for(lv))
 	_build_layers()
@@ -257,7 +263,7 @@ func _shine_layer(drawer: Callable, depth := 0.0, speed := 0.0, every := 0, grou
 func _build_layers() -> void:
 	_clear_layers()
 	_built_size = size
-	match theme_for(level):
+	match current_theme():
 		"pantano":
 			# Jardim de Aventuras: o tema "pantano" virou o Canteiro de Flores
 			_layer(_pantano_sky)
@@ -271,12 +277,11 @@ func _build_layers() -> void:
 			# o chão NÃO anda sozinho (velocidade 0): só a câmera mexe nele, com a
 			# mesma profundidade que os bichos de chão usam naquela altura, assim
 			# eles ficam "travados" no chão e não escorregam
-			_layer(_field, 0.9, 0.0, 0, true)
-			_layer(_grass.bind(0), _ground_depth_frac(0.655), 0.0, 0, true)
+			# (juntas em 3 camadas para desenhar menos telas inteiras por quadro)
+			_layer(func(ci, w, h): _field(ci, w, h); _grass(ci, w, h, 0), _ground_depth_frac(0.64), 0.0, 0, true)
 			_layer(_grass.bind(1), _ground_depth_frac(0.78), 0.0, 0, true)
-			_layer(_grass.bind(2), _ground_depth_frac(0.93), 0.0, 0, true)
-			_layer(_pantano_near, _ground_depth_frac(0.9), 0.0, 0, true)        # caules das flores e folhas
-			_layer(_flower_heads, _ground_depth_frac(0.9), 0.0, -1, true)       # cabeças das flores (imagens prontas; redesenha só quando anima)
+			_layer(func(ci, w, h): _grass(ci, w, h, 2); _pantano_near(ci, w, h), _ground_depth_frac(0.91), 0.0, 0, true)   # grama da frente do chão + caules e folhas
+			_layer(_flower_heads, _ground_depth_frac(0.91), 0.0, -1, true)       # cabeças das flores (imagens prontas; redesenha só quando anima)
 			_flower_layer = _layers[-1]
 			_layer(func(_ci, _w, _h): pass, 0.6, 0.0, -1)   # pólen: partículas do Godot (ver _add_pollen)
 			_add_pollen(_layers[-1])
@@ -474,7 +479,7 @@ func _gen(th: String) -> Dictionary:
 			it.hills = [_ridge_pts(14, 0.55, 0.12), _ridge_pts(18, 0.68, 0.1), _ridge_pts(24, 0.8, 0.08)]
 			it.shrooms = []
 			for i in 15:
-				it.shrooms.append([(i + _rng.randf_range(0.1, 0.9)) / 15.0, _rng.randf_range(24, 52), _rng.randf_range(13, 24), _rng.randi_range(1, 2)])
+				it.shrooms.append([(i + _rng.randf_range(0.1, 0.9)) / 15.0, _rng.randf_range(24, 52), _rng.randf_range(11.5, 21), _rng.randi_range(1, 2)])
 			it.vines = []
 			for i in 6:
 				it.vines.append([_rng.randf(), _rng.randf_range(0.08, 0.3), _rng.randf() * TAU])
@@ -645,7 +650,7 @@ const GROUND_H := 0.58   ## horizonte do chão (igual a _field)
 const GROUND_CAM_Y := 0.4
 
 func ground_active() -> bool:
-	return visible and level >= 0 and theme_for(level) == "pantano"
+	return visible and level >= 0 and current_theme() == "pantano"
 
 
 # ---------------------------------------------------------------- flores que levam tiro
@@ -676,7 +681,7 @@ func _fx_gpu() -> bool:
 ## Pólen no ar: um emissor contínuo (partículas do Godot) numa camada que anda
 ## com a câmera; enche a tela desde o começo (preprocess).
 func _add_pollen(l: Node2D) -> void:
-	var p := GardenFX.make({"amount": 40, "lifetime": 9.0, "one_shot": false, "texture": GardenFX.tex("dot"),
+	var p := GardenFX.make({"amount": 24, "lifetime": 9.0, "one_shot": false, "texture": GardenFX.tex("dot"),
 		"dir": Vector2.UP, "spread": 180.0, "vel": Vector2(4, 14), "gravity": Vector2(-7, -3),
 		"scale": Vector2(0.22, 0.5), "box": Vector2(size.x * 0.55, size.y * 0.5 + 120.0), "preprocess": 9.0,
 		"local_coords": true}, _fx_gpu())
@@ -831,7 +836,7 @@ func bump_flower(i: int, dir: Vector2) -> void:
 	if _petal_pool == null and _flower_layer != null and is_instance_valid(_flower_layer):
 		_petal_pool = GardenFX.Pool.new(_flower_layer, {"amount": 3, "lifetime": 1.0, "texture": GardenFX.tex("petal"),
 			"spread": 55.0, "vel": Vector2(80, 170), "gravity": Vector2(0, 280), "spin": Vector2(-420, 420),
-			"scale": Vector2(1.0, 1.6), "damping": 25.0, "local_coords": true}, 6, _fx_gpu())
+			"scale": Vector2(1.0, 1.6), "damping": 25.0, "local_coords": true}, 4, _fx_gpu())
 	if _petal_pool:
 		_petal_pool.fire(fh[0], col, (dir.normalized() + Vector2(0, -1.3)).normalized())
 
@@ -918,7 +923,7 @@ func _front_blades(t, x0: float, base_y: float, span: float, a: float, sway: boo
 
 
 func draw_front(ci: CanvasItem, origin: Vector2) -> void:
-	if not visible or level < 0 or theme_for(level) != "pantano":
+	if not visible or level < 0 or current_theme() != "pantano":
 		return
 	if _front.is_empty():
 		var rng := RandomNumberGenerator.new()

@@ -350,13 +350,13 @@ func _fx_ready() -> void:
 	if _fx_bits != null or fx_layer == null:
 		return
 	var gpu := GardenFX.use_gpu(light_mode)
-	_fx_bits = GardenFX.Pool.new(fx_layer, {"amount": 10, "lifetime": 0.7, "texture": GardenFX.tex("shard"),
+	_fx_bits = GardenFX.Pool.new(fx_layer, {"amount": 7, "lifetime": 0.7, "texture": GardenFX.tex("shard"),
 		"spread": 180.0, "vel": Vector2(90, 230), "gravity": Vector2(0, 420), "spin": Vector2(-720, 720),
-		"scale": Vector2(0.8, 1.6), "damping": 20.0}, 8, gpu)
+		"scale": Vector2(0.8, 1.6), "damping": 20.0}, 5, gpu)
 	_fx_dust = GardenFX.Pool.new(fx_layer, {"amount": 8, "lifetime": 0.9, "texture": GardenFX.tex("dot"),
 		"spread": 75.0, "vel": Vector2(20, 60), "gravity": Vector2(0, -15), "scale": Vector2(1.2, 2.6),
-		"damping": 30.0, "sphere": 8.0}, 6, gpu)
-	_fx_trail = GardenFX.make({"amount": 26, "lifetime": 0.9, "one_shot": false, "texture": GardenFX.tex("dot"),
+		"damping": 30.0, "sphere": 8.0}, 4, gpu)
+	_fx_trail = GardenFX.make({"amount": 16, "lifetime": 0.8, "one_shot": false, "texture": GardenFX.tex("dot"),
 		"spread": 180.0, "vel": Vector2(4, 18), "gravity": Vector2(0, 20), "scale": Vector2(0.3, 0.7), "sphere": 6.0}, gpu)
 	_fx_trail.emitting = false
 	fx_layer.add_child(_fx_trail)
