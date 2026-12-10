@@ -141,6 +141,12 @@ func _place_layers() -> void:
 		var every: int = l.every * (2 if light else 1)
 		if every > 0 and _frame % every == 0:
 			l.queue_redraw()
+		elif l.every < 0 and _flowers_dirty:
+			l.queue_redraw()
+	if _flowers_dirty and _fl_anim.is_empty() and _petals.is_empty():
+		_flowers_settle -= 1   # mais um quadro para desenhar as flores paradas
+		if _flowers_settle <= 0:
+			_flowers_dirty = false
 
 
 func _set_level(lv: int) -> void:
@@ -157,6 +163,9 @@ func _on_resized() -> void:
 
 func _clear_layers() -> void:
 	_flower_layer = null
+	_flowers_dirty = true
+	_flowers_settle = 2
+	_front_tex = null
 	_fl_anim.clear()
 	_petals.clear()
 	for l in _layers:
@@ -172,7 +181,7 @@ func _clear_layers() -> void:
 class Layer extends Node2D:
 	var depth := 0.0     ## 0 = parada; maior = mais perto (anda mais)
 	var speed := 0.0     ## px/s de andar sozinha (vezes depth)
-	var every := 0       ## 0 = desenho fixo; N = redesenha a cada N quadros
+	var every := 0       ## 0 = desenho fixo; N = redesenha a cada N quadros; -1 = só quando o dono pedir (lazy)
 	var drawer: Callable ## func(camada, largura, altura)
 	var host             ## o MissionParallax
 	var para: Parallax2D ## o Parallax2D que move esta camada (null se parada)
@@ -266,7 +275,7 @@ func _build_layers() -> void:
 			_layer(_grass.bind(1), _ground_depth_frac(0.78), 0.0, 0, true)
 			_layer(_grass.bind(2), _ground_depth_frac(0.93), 0.0, 0, true)
 			_layer(_pantano_near, _ground_depth_frac(0.9), 0.0, 0, true)        # caules das flores e folhas
-			_layer(_flower_heads, _ground_depth_frac(0.9), 0.0, 1, true)        # cabeças das flores (animadas: levam tiro)
+			_layer(_flower_heads, _ground_depth_frac(0.9), 0.0, -1, true)       # cabeças das flores (imagens prontas; redesenha só quando anima)
 			_flower_layer = _layers[-1]
 			_layer(_floaters.bind("bubbles", Color(1.0, 0.95, 0.7), -18.0, false, 14.0), 0.6, 0.0, 2)   # pólen
 		"nebulosa":
@@ -654,15 +663,66 @@ func _flower_head(i: int, w: float, h: float) -> Array:
 	return [Vector2(m[0] * w, base - m[1] * 2.6), float(m[2])]
 
 
+var _flowers_dirty := true
+var _flowers_settle := 2
+var _last_petal_t := -1.0
+const FLOWER_TEX := 72          ## tamanho da imagem pronta de cada cabeça de flor
+const FLOWER_TEX_R := 72 * 0.3  ## o "r" da flor dentro da imagem
+const MAX_PETALS := 24
+static var _flower_tex: Array = []   ## uma imagem por cor
+static var _petal_tex: Texture2D
+
+
+## Imagem pronta de uma cabeça de flor (pétalas, miolo, brilho), feita pixel a
+## pixel uma vez só (sem placa de vídeo, sem desenhar polígonos a cada quadro).
+static func _make_flower_tex(col: Color) -> ImageTexture:
+	var S := FLOWER_TEX
+	var r := FLOWER_TEX_R
+	var c := Vector2(S, S) / 2.0
+	var circles: Array = [[c, r * 1.5, Color(col, 0.18)]]
+	for k in 7:
+		circles.append([c + Vector2.from_angle(TAU * k / 7.0) * r * 0.78, r * 0.52, col.darkened(0.25)])
+	for k in 7:
+		circles.append([c + Vector2.from_angle(TAU * k / 7.0) * r * 0.72, r * 0.44, col])
+	circles.append([c, r * 0.45, Color(1.0, 0.7, 0.15)])
+	circles.append([c + Vector2(-r * 0.12, -r * 0.12), r * 0.15, Color(1, 1, 1, 0.4)])
+	var img := Image.create(S, S, false, Image.FORMAT_RGBA8)
+	# cada círculo só mexe nos pixels do quadradinho dele (rápido)
+	for ci in circles:
+		var cc: Vector2 = ci[0]
+		var rr: float = ci[1]
+		var src: Color = ci[2]
+		for y in range(maxi(0, int(cc.y - rr - 1.0)), mini(S, int(cc.y + rr + 2.0))):
+			for x in range(maxi(0, int(cc.x - rr - 1.0)), mini(S, int(cc.x + rr + 2.0))):
+				var cov := clampf(rr - Vector2(x + 0.5, y + 0.5).distance_to(cc) + 0.5, 0.0, 1.0)
+				if cov > 0.0:
+					img.set_pixel(x, y, img.get_pixel(x, y).blend(Color(src, src.a * cov)))
+	return ImageTexture.create_from_image(img)
+
+
+static func _ensure_flower_tex() -> void:
+	if not _flower_tex.is_empty():
+		return
+	for col in FLOWER_COLORS:
+		_flower_tex.append(_make_flower_tex(col))
+	# pétala solta: um losango claro (a cor vem do modulate)
+	var img := Image.create(16, 8, false, Image.FORMAT_RGBA8)
+	for y in 8:
+		for x in 16:
+			var d := absf((x + 0.5 - 8.0) / 8.0) + absf((y + 0.5 - 4.0) / 4.0)
+			img.set_pixel(x, y, Color(1, 1, 1, clampf((1.0 - d) * 3.0, 0.0, 1.0)))
+	_petal_tex = ImageTexture.create_from_image(img)
+
+
 func _flower_heads(ci: CanvasItem, w: float, h: float) -> void:
 	if _items.is_empty() or not _items.has("shrooms"):
 		return
-	var t := _ft
+	_ensure_flower_tex()
+	var S := float(FLOWER_TEX)
 	for i in _items.shrooms.size():
 		var fh := _flower_head(i, w, h)
 		var c: Vector2 = fh[0]
 		var r: float = fh[1]
-		var col: Color = FLOWER_COLORS[i % FLOWER_COLORS.size()]
 		var spin := 0.0
 		var sc := 1.0
 		if _fl_anim.has(i):
@@ -674,44 +734,64 @@ func _flower_heads(ci: CanvasItem, w: float, h: float) -> void:
 				spin = sin(k * 22.0) * 0.6 * dmp                       # balança
 				c += Vector2(_fl_anim[i].dir) * 10.0 * sin(k * 18.0) * dmp   # empurrada pelo tiro
 				sc = 1.0 + 0.3 * exp(-k * 9.0)                          # pulinho
-		t.dot(c, r * 1.5 * sc, Color(col, 0.18))   # brilho em volta: aparece no meio da grama
-		for k2 in 7:
-			var a := TAU * k2 / 7.0 + spin
-			t.dot(c + Vector2.from_angle(a) * r * 0.78 * sc, r * 0.52 * sc, col.darkened(0.25))
-			t.dot(c + Vector2.from_angle(a) * r * 0.72 * sc, r * 0.44 * sc, col)
-		t.dot(c, r * 0.45 * sc, Color(1.0, 0.7, 0.15))
-		t.dot(c + Vector2(-r * 0.12, -r * 0.12) * sc, r * 0.15 * sc, Color(1, 1, 1, 0.4))
-	# pétalas soltas: caem girando e somem
-	var dt := 1.0 / maxf(1.0, Engine.get_frames_per_second())
+		var z := r / FLOWER_TEX_R * sc
+		ci.draw_set_transform(c, spin, Vector2(z, z))
+		ci.draw_texture(_flower_tex[i % _flower_tex.size()], Vector2(-S, -S) / 2.0)
+	# pétalas soltas: caem girando e somem (uma imagem pronta cada)
+	var dt := 0.0 if _last_petal_t < 0.0 else clampf(time - _last_petal_t, 0.0, 0.05)
+	_last_petal_t = time
 	for p in _petals:
 		p.vel.y += 260.0 * dt
 		p.vel.x *= 0.98
 		p.pos += p.vel * dt
 		p.rot += p.spin * dt
 		p.life -= dt
-		var d := Vector2.from_angle(p.rot)
-		var s: float = p.size
-		var a := clampf(p.life / 0.4, 0.0, 1.0)
-		t.poly(PackedVector2Array([p.pos - d * s, p.pos + d.orthogonal() * s * 0.45, p.pos + d * s, p.pos - d.orthogonal() * s * 0.45]), Color(p.col, a))
+		var s: float = p.size / 8.0
+		ci.draw_set_transform(p.pos, p.rot, Vector2(s, s))
+		ci.draw_texture(_petal_tex, Vector2(-8, -4), Color(p.col, clampf(p.life / 0.4, 0.0, 1.0)))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_petals = _petals.filter(func(p): return p.life > 0.0)
-	t.flush(ci)
 
 
-## Um tiro de `a` a `b` (globais) passou por uma flor? Devolve o índice ou -1.
-func flower_hit(a: Vector2, b: Vector2) -> int:
-	if not ground_active() or _flower_layer == null or not is_instance_valid(_flower_layer) or not _items.has("shrooms"):
-		return -1
+var _fl_cache: Array = []      ## [centro global, raio] de cada flor neste quadro
+var _fl_cache_frame := -1
+var _fl_top := INF             ## altura (global) acima da qual não há flor nenhuma
+
+func _flower_cache() -> void:
+	var f := Engine.get_process_frames()
+	if f == _fl_cache_frame:
+		return
+	_fl_cache_frame = f
+	_fl_cache.clear()
+	_fl_top = INF
 	var r := get_global_rect()
 	var w := r.size.x
 	var d: float = _flower_layer.depth
 	var off := r.position + Vector2(-cam.x * d, -cam.y * d * GROUND_CAM_Y)
 	for i in _items.shrooms.size():
 		var fh := _flower_head(i, w, r.size.y)
+		var c: Vector2 = off + fh[0]
+		c.x = r.position.x + fposmod(c.x - r.position.x, w)   # a cópia que está na tela
 		var rad: float = float(fh[1]) * 1.1
-		for rep_k in [-1.0, 0.0, 1.0]:
-			var c: Vector2 = off + fh[0] + Vector2(rep_k * w, 0)
-			if Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c) < rad:
-				return i
+		_fl_cache.append([c, rad])
+		_fl_top = minf(_fl_top, c.y - rad)
+
+
+## Um tiro de `a` a `b` (globais) passou por uma flor? Devolve o índice ou -1.
+## Barato: a lista é calculada uma vez por quadro e tiro longe do chão nem testa.
+func flower_hit(a: Vector2, b: Vector2) -> int:
+	if not ground_active() or _flower_layer == null or not is_instance_valid(_flower_layer) or not _items.has("shrooms"):
+		return -1
+	_flower_cache()
+	if maxf(a.y, b.y) < _fl_top:
+		return -1
+	for i in _fl_cache.size():
+		var c: Vector2 = _fl_cache[i][0]
+		var rad: float = _fl_cache[i][1]
+		if absf(c.y - a.y) > rad + absf(b.y - a.y) or absf(c.x - a.x) > rad + absf(b.x - a.x):
+			continue
+		if Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c) < rad:
+			return i
 	return -1
 
 
@@ -728,14 +808,16 @@ func flower_center(i: int) -> Vector2:
 ## A flor i levou um tiro na direção `dir`: balança e solta pétalas.
 func bump_flower(i: int, dir: Vector2) -> void:
 	_fl_anim[i] = {"t": time, "dir": dir.normalized()}
+	_flowers_dirty = true
+	_flowers_settle = 2
 	var fh := _flower_head(i, size.x, size.y)
 	var col: Color = FLOWER_COLORS[i % FLOWER_COLORS.size()]
-	for k in randi_range(2, 4):
-		if _petals.size() > 60:
+	for k in randi_range(2, 3):
+		if _petals.size() >= MAX_PETALS:
 			break
 		_petals.append({"pos": fh[0] + Vector2(randf_range(-6, 6), randf_range(-6, 6)), "rot": randf() * TAU, "spin": randf_range(-8, 8),
 			"vel": dir.normalized() * randf_range(60, 140) + Vector2(randf_range(-60, 60), randf_range(-170, -60)),
-			"size": float(fh[1]) * randf_range(0.35, 0.5), "life": randf_range(0.9, 1.4), "col": col})
+			"size": float(fh[1]) * randf_range(0.35, 0.5), "life": randf_range(0.7, 1.1), "col": col})
 
 
 ## Profundidade do chão numa altura dada como fração da tela (0..1).
@@ -770,6 +852,55 @@ func screen_to_ground(s: Vector2, near_g: Vector2) -> Vector2:
 	return r.position + Vector2(p.x + cam.x * d, p.y + cam.y * d * GROUND_CAM_Y)
 
 
+var _front_tex: Texture2D
+var _front_pending := false
+const FRONT_H := 170   ## altura da faixa de grama da frente na imagem pronta
+
+
+## A grama da frente vira UMA imagem (faixa da largura da tela + sobra): depois
+## é só desenhar essa imagem (2 vezes, para emendar na volta), sem triângulos.
+func _bake_front(w: float) -> void:
+	_front_pending = true
+	PedroWorld.keep_awake(1.0)
+	var span := int(w + 160.0)
+	var vp := SubViewport.new()
+	vp.size = Vector2i(span, FRONT_H)
+	vp.transparent_bg = true
+	vp.disable_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var painter := Node2D.new()
+	painter.draw.connect(func():
+		var t := PedroDraw.Tris.new()
+		_front_blades(t, 0.0, float(FRONT_H) - 4.0, float(span), 1.0, false)
+		t.flush(painter))
+	vp.add_child(painter)
+	add_child(vp)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var img := vp.get_texture().get_image()
+	vp.queue_free()
+	_front_pending = false
+	if img != null and not img.is_empty():
+		_front_tex = ImageTexture.create_from_image(img)
+
+
+## Os tufos da grama da frente, com a base em y = base_y, a partir de x0.
+func _front_blades(t, x0: float, base_y: float, span: float, a: float, sway: bool) -> void:
+	var cols := [Color(0.1, 0.3, 0.09, a), Color(0.2, 0.45, 0.14, a), Color(0.14, 0.38, 0.11, a)]
+	for g in _front:
+		var x: float = x0 + g[0] * span
+		var s: float = g[1]
+		var n: int = g[3]
+		for b in n:
+			var f := float(b) / (n - 1) - 0.5
+			var lean: float = f * 1.0 + sin(g[2] + b * 1.9) * 0.15 + (sin(time * 1.6 + g[2] + b * 0.7) * 0.14 if sway else 0.0)
+			var hgt: float = s * (1.4 + 0.5 * cos(g[2] * 3.0 + b * 1.3))
+			var root := Vector2(x + f * s * 0.9, base_y)
+			var tip := root + Vector2(sin(lean) * hgt, -cos(lean) * hgt)
+			var half := maxf(2.0, s * 0.11)
+			t.poly(PackedVector2Array([root - Vector2(half, 0), tip, root + Vector2(half, 0)]), cols[b % 3])
+
+
 func draw_front(ci: CanvasItem, origin: Vector2) -> void:
 	if not visible or level < 0 or theme_for(level) != "pantano":
 		return
@@ -790,20 +921,21 @@ func draw_front(ci: CanvasItem, origin: Vector2) -> void:
 		t.poly(PackedVector2Array([Vector2(r.position.x - origin.x, base_y - 4.0), Vector2(r.end.x - origin.x, base_y - 4.0),
 			Vector2(r.end.x - origin.x, bottom), Vector2(r.position.x - origin.x, bottom)]), Color(0.12, 0.26, 0.09, alpha))
 	var span := w + 160.0
-	var cols := [Color(0.1, 0.3, 0.09, alpha), Color(0.2, 0.45, 0.14, alpha), Color(0.14, 0.38, 0.11, alpha)]
-	for g in _front:
-		var x: float = fposmod(g[0] * span - cam.x * FRONT_DEPTH, span) - 80.0 + r.position.x - origin.x   # parada: só a câmera
-		var s: float = g[1] * hfac
-		var n: int = g[3]
-		for b in n:
-			var f := float(b) / (n - 1) - 0.5
-			var sway := sin(time * 1.6 + g[2] + b * 0.7) * 0.14
-			var lean: float = f * 1.0 + sin(g[2] + b * 1.9) * 0.15 + sway
-			var hgt: float = s * (1.4 + 0.5 * cos(g[2] * 3.0 + b * 1.3))
-			var root := Vector2(x + f * s * 0.9, base_y)
-			var tip := root + Vector2(sin(lean) * hgt, -cos(lean) * hgt)
-			var half := maxf(2.0, s * 0.11)
-			t.poly(PackedVector2Array([root - Vector2(half, 0), tip, root + Vector2(half, 0)]), cols[b % 3])
+	if _front_tex == null and not _front_pending and DisplayServer.get_name() != "headless":
+		_bake_front.call_deferred(w)
+	if _front_tex != null and absf(_front_tex.get_width() - span) < 2.0:
+		t.flush(ci)   # a beirada de terra (se tiver)
+		var x: float = fposmod(-cam.x * FRONT_DEPTH, span) - 80.0 + r.position.x - origin.x
+		var y := base_y - float(FRONT_H) + 4.0
+		ci.draw_texture(_front_tex, Vector2(x, y), Color(1, 1, 1, alpha))
+		ci.draw_texture(_front_tex, Vector2(x - span, y), Color(1, 1, 1, alpha))
+		return
+	if _front_tex != null and not _front_pending:   # a tela mudou de largura: refaz
+		_front_tex = null
+	# ainda sem imagem: desenha os triângulos (só nos primeiros quadros)
+	var x0: float = fposmod(-cam.x * FRONT_DEPTH, span) - 80.0 + r.position.x - origin.x
+	_front_blades(t, x0, base_y, span, alpha, false)
+	_front_blades(t, x0 - span, base_y, span, alpha, false)
 	t.flush(ci)
 
 

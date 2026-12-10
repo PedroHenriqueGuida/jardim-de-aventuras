@@ -61,7 +61,7 @@ const Z_SCALE_NEAR := 0.85   ## para perto cresce mais (rasante bem grande)
 static func z_scale(z: float) -> float:
 	return 1.0 + z * (Z_SCALE_NEAR if z > 0.0 else Z_SCALE)
 const GROUND_TOP := 0.55       ## o chão começa nesta altura da área (0 = topo, 1 = base)
-const GROUND_FAR := 0.62       ## tamanho no fundo do chão
+const GROUND_FAR := 0.8        ## tamanho no fundo do chão
 const GROUND_NEAR := 1.35      ## tamanho na frente
 
 ## POWER-UPS: caem de inimigos grandes ("big"), dos chefões e de um ícone que
