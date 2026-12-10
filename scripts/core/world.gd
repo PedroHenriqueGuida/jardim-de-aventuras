@@ -138,6 +138,16 @@ func setup(p_desktop, p_fx_layer: Control) -> void:
 ## Cria um tiro global. `source_window` é ignorada nas colisões.
 func spawn_projectile(source_window, global_pos: Vector2, velocity: Vector2, remote := false) -> Dictionary:
 	var p := {"source": source_window, "pos": global_pos, "vel": velocity, "life": 3.0, "remote": remote}
+	if mission != null and is_ship_flying():
+		# Jardim: o tiro "entra" na profundidade do bicho para onde está indo
+		# (só no desenho): sai do tamanho do jogador e vai até o tamanho do alvo
+		var pa := play_area()
+		p.s0 = lerpf(PLAYER_FAR, PLAYER_NEAR, clampf((global_pos.y - pa.position.y) / maxf(1.0, pa.size.y), 0.0, 1.0))
+		var tg: Array = mission.depth_target(global_pos, velocity)
+		if not tg.is_empty():
+			p.ts = tg[0]
+			p.tdist = tg[1]
+			p.from = global_pos
 	if _projectiles.size() >= MAX_PROJECTILES:
 		_projectiles.pop_front()
 	_projectiles.append(p)
@@ -1796,7 +1806,12 @@ func _on_fx_draw() -> void:
 	for p in _projectiles:
 		var a: Vector2 = p.pos - origin
 		var nv: Vector2 = p.vel.normalized()
-		var tail: Vector2 = a - nv * 14.0
+		# tamanho pela profundidade (do jogador até o alvo)
+		var ds := float(p.get("s0", 1.0))
+		if p.has("ts"):
+			var kd := clampf(Vector2(p.pos).distance_to(p.from) / maxf(1.0, float(p.tdist)), 0.0, 1.0)
+			ds = lerpf(ds, float(p.ts), kd)
+		var tail: Vector2 = a - nv * 14.0 * ds
 		# tiros vindos de outro PedroOS são rosa
 		var remote: bool = p.get("remote", false)
 		if p.get("ghost", false):   # tiro de fantasma: só um risquinho transparente
@@ -1810,8 +1825,8 @@ func _on_fx_draw() -> void:
 			t.dot(a, rr * 0.55, Color(1.0, 0.92, 0.98))
 			continue
 		if p.get("pierce", false):   # laser: risco comprido
-			t.line(a - nv * 34.0, a, Color(1.0, 0.3, 0.5, 0.5), 7.0)
-			t.line(a - nv * 30.0, a, Color(1.0, 0.85, 0.9), 3.0)
+			t.line(a - nv * 34.0 * ds, a, Color(1.0, 0.3, 0.5, 0.5), 7.0 * ds)
+			t.line(a - nv * 30.0 * ds, a, Color(1.0, 0.85, 0.9), 3.0 * ds)
 			continue
 		if p.get("reflected", false):   # devolvido pelo escudo refletor: dourado
 			t.line(a - nv * 18.0, a, Color(1.0, 0.85, 0.3, 0.6), 6.0)
@@ -1821,16 +1836,16 @@ func _on_fx_draw() -> void:
 			t.dot(a, 2.5, Color(1.0, 0.6, 0.3))
 			continue
 		if p.has("bounce"):   # ricochete: bolinha verde-água
-			t.dot(a, 6.0, Color(0.35, 1.0, 0.85, 0.35))
-			t.dot(a, 3.5, Color(0.85, 1.0, 0.95))
+			t.dot(a, 6.0 * ds, Color(0.35, 1.0, 0.85, 0.35))
+			t.dot(a, 3.5 * ds, Color(0.85, 1.0, 0.95))
 			continue
 		if p.get("frag", false):
-			t.line(tail, a, Color(1.0, 0.5, 0.25), 4.0)
-			t.dot(a, 4.5, Color(1.0, 0.8, 0.5))
+			t.line(tail, a, Color(1.0, 0.5, 0.25), 4.0 * ds)
+			t.dot(a, 4.5 * ds, Color(1.0, 0.8, 0.5))
 			continue
 		var tc := Color(1.0, 0.85, 0.3) if p.get("homing", false) else Color(0.4, 1.0, 1.0)
-		t.line(tail, a, Color(1.0, 0.45, 0.85) if remote else tc, 3.0)
-		t.dot(a, 3.5, Color(1.0, 0.8, 0.95) if remote else Color(0.85, 1.0, 1.0))
+		t.line(tail, a, Color(1.0, 0.45, 0.85) if remote else tc, 3.0 * ds)
+		t.dot(a, 3.5 * ds, Color(1.0, 0.8, 0.95) if remote else Color(0.85, 1.0, 1.0))
 	t.flush(fx_layer)
 
 	_draw_linked_edges(origin)

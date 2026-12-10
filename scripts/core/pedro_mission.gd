@@ -2974,6 +2974,33 @@ func _sprite_views(sp, ci: CanvasItem, e: Dictionary, c: Vector2, ship: Vector2,
 	return ok
 
 
+## Para onde vai um tiro que sai de `from` com velocidade `vel`: o bicho mais
+## alinhado com o tiro (até ~20°), preferindo os mais perto. Devolve
+## [tamanho do bicho pela profundidade, distância] ou [] se não mira ninguém.
+func depth_target(from: Vector2, vel: Vector2) -> Array:
+	if vel.length() < 1.0:
+		return []
+	var dir := vel.normalized()
+	var best := INF
+	var out: Array = []
+	for e in enemies:
+		if e.t < 0.3:
+			continue
+		var d: Vector2 = e.pos - from
+		var dist := d.length()
+		if dist < 1.0:
+			continue
+		var ang := absf(dir.angle_to(d))
+		if ang > 0.35:
+			continue
+		var score := ang + dist / 2500.0
+		if score < best:
+			best = score
+			var sc: float = float(e.r) / float(e.get("r0", e.r)) * (1.0 + float(e.get("z", 0.0)) * Z_SCALE)
+			out = [sc, dist]
+	return out
+
+
 static func zlayer(e: Dictionary) -> int:
 	var z := float(e.get("z", 0.0))
 	return -1 if z <= -Z_HIT else (1 if z >= Z_HIT else 0)

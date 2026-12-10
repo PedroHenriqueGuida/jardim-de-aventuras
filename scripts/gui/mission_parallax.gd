@@ -128,7 +128,7 @@ func _place_layers() -> void:
 			# só desliza junto, sem esticar: nada parece "subir" com a nave
 			l.scale = Vector2.ONE
 			l.position.y = 0.0
-			l.skew = lean * l.depth
+			l.skew = 0.0   # sem inclinar: os bichos de chão não inclinam junto
 		elif l.ground:
 			# estica/achata a partir da base (a base fica parada) e inclina
 			var k: float = 1.0 - tilt * l.depth * PERSPECTIVE
@@ -255,11 +255,14 @@ func _build_layers() -> void:
 			_layer(_ridge.bind(2, Color(0.15, 0.34, 0.15)), 0.85, 14.0, 0, true)
 			# o chão onde andam formigas e besouros: terra + graminhas em 3 faixas,
 			# as de longe pequenas e lentas, as de perto grandes e rápidas
-			_layer(_field, 0.9, 14.0, 0, true)
-			_layer(_grass.bind(0), 0.95, 14.0, 0, true)
-			_layer(_pantano_near, 1.0, 14.0, 0, true)                           # flores e folhas
-			_layer(_grass.bind(1), 1.1, 14.0, 0, true)
-			_layer(_grass.bind(2), 1.3, 14.0, 0, true)
+			# o chão NÃO anda sozinho (velocidade 0): só a câmera mexe nele, com a
+			# mesma profundidade que os bichos de chão usam naquela altura, assim
+			# eles ficam "travados" no chão e não escorregam
+			_layer(_field, 0.9, 0.0, 0, true)
+			_layer(_grass.bind(0), _ground_depth_frac(0.655), 0.0, 0, true)
+			_layer(_grass.bind(1), _ground_depth_frac(0.78), 0.0, 0, true)
+			_layer(_pantano_near, _ground_depth_frac(0.9), 0.0, 0, true)        # flores e folhas
+			_layer(_grass.bind(2), _ground_depth_frac(0.93), 0.0, 0, true)
 			_layer(_floaters.bind("bubbles", Color(1.0, 0.95, 0.7), -18.0, false, 14.0), 0.6, 0.0, 2)   # pólen
 		"nebulosa":
 			_layer(_grad_sky.bind(Color(0.05, 0.01, 0.1), Color(0.14, 0.03, 0.2)))
@@ -629,6 +632,11 @@ func ground_active() -> bool:
 	return visible and level >= 0 and theme_for(level) == "pantano"
 
 
+## Profundidade do chão numa altura dada como fração da tela (0..1).
+func _ground_depth_frac(fy: float) -> float:
+	return lerpf(GROUND_D_FAR, GROUND_D_NEAR, clampf((fy - GROUND_H) / (1.0 - GROUND_H), 0.0, 1.0))
+
+
 func _ground_depth(local_y: float) -> float:
 	var h := size.y
 	var f := clampf((local_y - h * GROUND_H) / maxf(1.0, h * (1.0 - GROUND_H)), 0.0, 1.0)
@@ -678,7 +686,7 @@ func draw_front(ci: CanvasItem, origin: Vector2) -> void:
 	var span := w + 160.0
 	var cols := [Color(0.1, 0.3, 0.09, alpha), Color(0.2, 0.45, 0.14, alpha), Color(0.14, 0.38, 0.11, alpha)]
 	for g in _front:
-		var x: float = fposmod(g[0] * span - time * 14.0 * FRONT_DEPTH - cam.x * FRONT_DEPTH, span) - 80.0 + r.position.x - origin.x
+		var x: float = fposmod(g[0] * span - cam.x * FRONT_DEPTH, span) - 80.0 + r.position.x - origin.x   # parada: só a câmera
 		var s: float = g[1] * hfac
 		var n: int = g[3]
 		for b in n:
@@ -710,16 +718,19 @@ func _field(ci: CanvasItem, w: float, h: float) -> void:
 		var f := float(k + 1) / 7.0
 		var y := top + (h - top) * f * f
 		ci.draw_line(Vector2(0, y), Vector2(w, y), Color(0.16, 0.22, 0.08, 0.25), 1.0 + f * 5.0)
-	for p in _items.pebbles:
-		var c := Vector2(p[0] * w, p[1] * h)
-		PedroDraw.dot(ci, c, p[2], Color(0.5, 0.45, 0.36, 0.8))
-		PedroDraw.dot(ci, c + Vector2(-p[2] * 0.3, -p[2] * 0.3), p[2] * 0.4, Color(0.7, 0.66, 0.55, 0.6))
+	pass   # as pedrinhas são desenhadas nas faixas de grama (cada uma na sua profundidade)
 
 
 ## Tufos de grama de uma faixa (0 = fundo, 1 = meio, 2 = frente).
 func _grass(ci: CanvasItem, w: float, h: float, band: int) -> void:
 	var cols := [[Color(0.38, 0.6, 0.3), Color(0.5, 0.7, 0.36)], [Color(0.25, 0.52, 0.2), Color(0.38, 0.66, 0.26)], [Color(0.16, 0.42, 0.14), Color(0.3, 0.58, 0.2)]]
 	var col: Array = cols[band]
+	var lims := [[0.0, 0.72], [0.72, 0.86], [0.86, 2.0]]
+	for p in _items.pebbles:
+		if p[1] >= lims[band][0] and p[1] < lims[band][1]:
+			var pc := Vector2(p[0] * w, p[1] * h)
+			PedroDraw.dot(ci, pc, p[2], Color(0.5, 0.45, 0.36, 0.8))
+			PedroDraw.dot(ci, pc + Vector2(-p[2] * 0.3, -p[2] * 0.3), p[2] * 0.4, Color(0.7, 0.66, 0.55, 0.6))
 	for g in _items.grass[band]:
 		var base := Vector2(g[0] * w, g[1] * h)
 		var s: float = g[2]
