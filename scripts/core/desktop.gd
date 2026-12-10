@@ -58,7 +58,7 @@ func _ready() -> void:
 	if PedroEdition.play():
 		get_tree().quit_on_go_back = false   # o voltar pergunta antes (ver _notification)
 		# nome da janela / da aba do navegador (depois do Godot pôr o nome do projeto)
-		get_tree().create_timer(0.5).timeout.connect(func(): DisplayServer.window_set_title("Nave Espacial"))
+		get_tree().create_timer(0.5).timeout.connect(func(): DisplayServer.window_set_title("Jardim de Aventuras"))
 		# Nave da Play: os grupos de fases vêm dentro do app
 		package_errors = PedroEdition.install_bundled_groups()
 		show_boot = false

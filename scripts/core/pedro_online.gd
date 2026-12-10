@@ -18,7 +18,7 @@ signal coop_message(peer_id: String, msg: Dictionary)
 signal link_changed(peer_id: String, mode: String)   ## "direto" | "ponte" | ""
 
 const PREFIX := "web:"
-const LOBBY := "pedroos-nave"
+const LOBBY := "jardim-de-aventuras"
 const HEARTBEAT := 25.0
 const RECONNECT := [2.0, 5.0, 10.0, 30.0]
 const RTC_WAIT := 8.0            ## sem WebRTC aberto até aqui: usa a ponte

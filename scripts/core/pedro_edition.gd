@@ -20,7 +20,7 @@ static var force := false
 
 
 static func play() -> bool:
-	return force or OS.has_feature(FEATURE) or "--edicao-play" in OS.get_cmdline_user_args()
+	return true   # Jardim de Aventuras: é sempre só o jogo (sem área de trabalho, loja nem atualizador)
 
 
 ## Instala (ou atualiza) os grupos de fases que vêm dentro do app. Chamar ANTES
@@ -108,7 +108,7 @@ static func ask_quit(parent: Node) -> void:
 	var dlg := ConfirmationDialog.new()
 	dlg.name = "SairDaNave"
 	dlg.title = "Sair"
-	dlg.dialog_text = "Sair da Nave Espacial?"
+	dlg.dialog_text = "Sair do Jardim de Aventuras?"
 	dlg.ok_button_text = "Sair"
 	dlg.cancel_button_text = "Continuar jogando"
 	dlg.exclusive = true

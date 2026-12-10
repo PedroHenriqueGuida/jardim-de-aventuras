@@ -14,7 +14,7 @@ extends Node
 
 signal state_changed
 
-const VERSION := "1.65"
+const VERSION := "0.1"
 const CODE := 66
 const MANIFEST_URL := "https://pedrohenriqueguida.github.io/PedroStore/versao.json"
 const CHECK_EVERY := 6.0 * 3600.0

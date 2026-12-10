@@ -23,7 +23,8 @@ var _post: HTTPRequest
 
 static func is_configured() -> bool:
 	# nos testes automáticos (headless) nunca fala com o banco de verdade
-	return SUPABASE_URL != "" and SUPABASE_KEY != "" and DisplayServer.get_name() != "headless"
+	# Jardim de Aventuras: ainda sem tabela própria no banco; não mistura com o placar da Nave
+	return false
 
 
 static func pilot_name() -> String:

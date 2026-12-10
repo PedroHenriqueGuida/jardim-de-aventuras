@@ -1,11 +1,11 @@
-; PedroOS - desktop simulado em Godot 4
+; Jardim de Aventuras - jogo de tiro com insetos (feito a partir da Nave Espacial do PedroOS)
 
 config_version=5
 
 [application]
 
-config/name="PedroOS"
-config/version="1.65"
+config/name="Jardim de Aventuras"
+config/version="0.1"
 config/icon="res://icone/icone_192.png"
 config/windows_native_icon="res://icone/icone.ico"
 run/main_scene="res://main.tscn"
