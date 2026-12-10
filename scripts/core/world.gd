@@ -339,6 +339,70 @@ const MAX_PROJECTILES := 64
 ## desliga quando voltam (< 21 ms). Menos partículas, sem contorno nos textos
 ## que caem, sombra mais simples e fundo animado em taxa menor.
 var light_mode := false
+
+# ---------------------------------------------------------------- partículas (Jardim)
+var _fx_bits = null    ## GardenFX.Pool: pedacinhos de bicho
+var _fx_dust = null    ## GardenFX.Pool: poeira de bicho de chão
+var _fx_trail: Node2D  ## rastro do vaga-lume / abelha
+
+
+func _fx_ready() -> void:
+	if _fx_bits != null or fx_layer == null:
+		return
+	var gpu := GardenFX.use_gpu(light_mode)
+	_fx_bits = GardenFX.Pool.new(fx_layer, {"amount": 10, "lifetime": 0.7, "texture": GardenFX.tex("shard"),
+		"spread": 180.0, "vel": Vector2(90, 230), "gravity": Vector2(0, 420), "spin": Vector2(-720, 720),
+		"scale": Vector2(0.8, 1.6), "damping": 20.0}, 8, gpu)
+	_fx_dust = GardenFX.Pool.new(fx_layer, {"amount": 8, "lifetime": 0.9, "texture": GardenFX.tex("dot"),
+		"spread": 75.0, "vel": Vector2(20, 60), "gravity": Vector2(0, -15), "scale": Vector2(1.2, 2.6),
+		"damping": 30.0, "sphere": 8.0}, 6, gpu)
+	_fx_trail = GardenFX.make({"amount": 26, "lifetime": 0.9, "one_shot": false, "texture": GardenFX.tex("dot"),
+		"spread": 180.0, "vel": Vector2(4, 18), "gravity": Vector2(0, 20), "scale": Vector2(0.3, 0.7), "sphere": 6.0}, gpu)
+	_fx_trail.emitting = false
+	fx_layer.add_child(_fx_trail)
+
+
+## Liga/desliga GPU: refaz todos os emissores.
+func fx_rebuild() -> void:
+	for pool in [_fx_bits, _fx_dust]:
+		if pool:
+			pool.free_all()
+	if _fx_trail and is_instance_valid(_fx_trail):
+		_fx_trail.queue_free()
+	_fx_bits = null
+	_fx_dust = null
+	_fx_trail = null
+	if desktop and desktop.mission_bg:
+		desktop.mission_bg.fx_reset()
+
+
+## Um bicho morreu: pedacinhos na cor dele (+ poeira se andava no chão).
+func fx_death(global_pos: Vector2, col: Color, ground: bool, big: bool) -> void:
+	_fx_ready()
+	if _fx_bits == null:
+		return
+	var o := fx_layer.get_global_rect().position
+	_fx_bits.fire(global_pos - o, col)
+	if big:
+		_fx_bits.fire(global_pos - o + Vector2(20, -10), col.lightened(0.3))
+		_fx_bits.fire(global_pos - o + Vector2(-20, 10), col.darkened(0.2))
+	if ground:
+		_fx_dust.fire(global_pos - o + Vector2(0, 10), Color(0.62, 0.52, 0.36, 0.75), Vector2.UP)
+
+
+## Rastro do inseto (vaga-lume: faíscas; abelha: pólen). Chamado a cada quadro.
+func _fx_trail_update() -> void:
+	var id := InsectArt.current()
+	var on := is_ship_flying() and mission != null and mission.ship_alive() and id in ["vagalume", "abelha"]
+	if on:
+		_fx_ready()
+	if _fx_trail == null or not is_instance_valid(_fx_trail):
+		return
+	if on:
+		_fx_trail.position = ship_state.pos - fx_layer.get_global_rect().position + Vector2(0, 8)
+		_fx_trail.modulate = Color(0.85, 1.0, 0.4) if id == "vagalume" else Color(1.0, 0.85, 0.3, 0.8)
+	if _fx_trail.emitting != on:
+		_fx_trail.emitting = on
 var _frame_ms := 16.0
 
 
@@ -650,6 +714,11 @@ func _open_mission_menu() -> void:
 	pm.add_check_item("Brilho nos tiros e explosões", pm.item_count)
 	pm.set_item_metadata(pm.item_count - 1, ["brilho", not glow_on])
 	pm.set_item_checked(pm.item_count - 1, glow_on)
+	pm.add_separator("Partículas")
+	for pmode in GardenFX.MODES:
+		pm.add_radio_check_item(GardenFX.auto_label() if pmode[0] == "auto" else pmode[1], pm.item_count)
+		pm.set_item_metadata(pm.item_count - 1, ["part", pmode[0]])
+		pm.set_item_checked(pm.item_count - 1, GardenFX.setting() == pmode[0])
 	pm.add_separator("Tamanho do placar")
 	for h in HUD_SIZES:
 		pm.add_radio_check_item(h[1], pm.item_count)
@@ -664,6 +733,9 @@ func _open_mission_menu() -> void:
 				set_hide_desktop(md[1])
 			elif md[0] == "brilho":
 				set_glow(md[1])
+			elif md[0] == "part":
+				GardenFX.set_setting(md[1])
+				fx_rebuild()
 			else:
 				set_hud_size(md[1]))
 	pm.popup_hide.connect(func():
@@ -1096,6 +1168,7 @@ func _break_rock(i: int, dir: Vector2) -> void:
 
 
 func _update_ship(delta: float) -> void:
+	_fx_trail_update()
 	var s := ship_state
 	var game = s.game
 	if not is_instance_valid(game) or not game.is_inside_tree():

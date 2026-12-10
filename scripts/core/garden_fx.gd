@@ -1,0 +1,189 @@
+class_name GardenFX
+extends RefCounted
+## Partículas do Jardim (pétalas, pedacinhos de bicho, poeira, pólen, rastros).
+##
+## Quem simula é o próprio Godot (nada de GDScript por quadro):
+## - GPUParticles2D (placa de vídeo) quando tem uma de verdade;
+## - CPUParticles2D (processador, em C++) quando a placa é "de mentira"
+##   (llvmpipe, SwiftShader...), no modo leve ou se o jogador escolher.
+## Cada efeito é configurado uma vez como GPUParticles2D; no modo processador
+## ele é convertido com CPUParticles2D.convert_from_particles().
+##
+## Ajuste salvo em jardim/particulas: "auto", "gpu" ou "cpu".
+
+const MODES := [["auto", "Automático"], ["gpu", "Placa de vídeo"], ["cpu", "Processador"]]
+const SOFTWARE := ["llvmpipe", "swiftshader", "softpipe", "software", "basic render", "lavapipe"]
+
+static var _tex := {}
+
+
+static func setting() -> String:
+	return str(PedroSettings.get_value("jardim", "particulas", "auto"))
+
+
+static func set_setting(v: String) -> void:
+	PedroSettings.set_value("jardim", "particulas", v)
+
+
+## A placa de vídeo dá conta? (o que o Automático escolhe)
+static func gpu_detected() -> bool:
+	if DisplayServer.get_name() == "headless":
+		return false
+	var n := (RenderingServer.get_video_adapter_name() + " " + RenderingServer.get_video_adapter_vendor()).to_lower()
+	for bad in SOFTWARE:
+		if n.contains(bad):
+			return false
+	return true
+
+
+static func use_gpu(light_mode := false) -> bool:
+	match setting():
+		"gpu":
+			return DisplayServer.get_name() != "headless"
+		"cpu":
+			return false
+	return gpu_detected() and not light_mode
+
+
+## Nome para o menu: "Automático (placa de vídeo)".
+static func auto_label() -> String:
+	return "Automático (%s)" % ("placa de vídeo" if gpu_detected() else "processador")
+
+
+# ---------------------------------------------------------------- imagens prontas
+
+## "dot": bolinha macia; "petal": losango de pétala; "shard": lasquinha.
+static func tex(kind: String) -> Texture2D:
+	if _tex.has(kind):
+		return _tex[kind]
+	var img: Image
+	match kind:
+		"petal":
+			img = Image.create(16, 8, false, Image.FORMAT_RGBA8)
+			for y in 8:
+				for x in 16:
+					var d := absf((x + 0.5 - 8.0) / 8.0) + absf((y + 0.5 - 4.0) / 4.0)
+					img.set_pixel(x, y, Color(1, 1, 1, clampf((1.0 - d) * 3.0, 0.0, 1.0)))
+		"shard":
+			img = Image.create(10, 10, false, Image.FORMAT_RGBA8)
+			for y in 10:
+				for x in 10:
+					var inside := x + 0.5 <= 10.0 - (y + 0.5) * 0.6 and x + 0.5 >= (y + 0.5) * 0.4
+					img.set_pixel(x, y, Color(1, 1, 1, 1.0 if inside else 0.0))
+		_:
+			img = Image.create(16, 16, false, Image.FORMAT_RGBA8)
+			for y in 16:
+				for x in 16:
+					var d := Vector2(x + 0.5, y + 0.5).distance_to(Vector2(8, 8)) / 8.0
+					img.set_pixel(x, y, Color(1, 1, 1, clampf(1.0 - d, 0.0, 1.0) ** 1.5))
+	_tex[kind] = ImageTexture.create_from_image(img)
+	return _tex[kind]
+
+
+static func _fade_ramp(end_alpha := 0.0) -> GradientTexture1D:
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, end_alpha))
+	g.add_point(0.7, Color(1, 1, 1, 0.9))
+	var t := GradientTexture1D.new()
+	t.gradient = g
+	return t
+
+
+## Monta o efeito como GPUParticles2D e, se for o caso, converte para CPU.
+## cfg: amount, lifetime, one_shot, explosiveness, texture, dir (Vector2),
+## spread, vel (Vector2 min/max), gravity (Vector2), spin (Vector2 min/max, graus/s),
+## scale (Vector2 min/max), damping, box (Vector2 meia-largura) ou sphere (raio),
+## preprocess, local_coords.
+static func make(cfg: Dictionary, gpu: bool) -> Node2D:
+	var m := ParticleProcessMaterial.new()
+	m.particle_flag_disable_z = true
+	var dir: Vector2 = cfg.get("dir", Vector2.UP)
+	m.direction = Vector3(dir.x, dir.y, 0)
+	m.spread = float(cfg.get("spread", 45.0))
+	var vel: Vector2 = cfg.get("vel", Vector2(40, 80))
+	m.initial_velocity_min = vel.x
+	m.initial_velocity_max = vel.y
+	var g: Vector2 = cfg.get("gravity", Vector2.ZERO)
+	m.gravity = Vector3(g.x, g.y, 0)
+	var spin: Vector2 = cfg.get("spin", Vector2.ZERO)
+	m.angular_velocity_min = spin.x
+	m.angular_velocity_max = spin.y
+	m.angle_min = 0.0
+	m.angle_max = 360.0 if spin != Vector2.ZERO else 0.0
+	var sc: Vector2 = cfg.get("scale", Vector2(0.5, 1.0))
+	m.scale_min = sc.x
+	m.scale_max = sc.y
+	var damp := float(cfg.get("damping", 0.0))
+	m.damping_min = damp
+	m.damping_max = damp
+	m.color_ramp = _fade_ramp()
+	if cfg.has("box"):
+		var b: Vector2 = cfg.box
+		m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		m.emission_box_extents = Vector3(b.x, b.y, 1)
+	elif cfg.has("sphere"):
+		m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+		m.emission_sphere_radius = float(cfg.sphere)
+	var p := GPUParticles2D.new()
+	p.process_material = m
+	p.amount = int(cfg.get("amount", 8))
+	p.lifetime = float(cfg.get("lifetime", 1.0))
+	p.one_shot = bool(cfg.get("one_shot", true))
+	p.explosiveness = float(cfg.get("explosiveness", 1.0 if p.one_shot else 0.0))
+	p.randomness = 0.3
+	p.preprocess = float(cfg.get("preprocess", 0.0))
+	p.local_coords = bool(cfg.get("local_coords", false))
+	p.texture = cfg.get("texture", tex("dot"))
+	p.visibility_rect = Rect2(-4000, -4000, 8000, 8000)
+	p.emitting = not p.one_shot
+	if gpu:
+		return p
+	var c := CPUParticles2D.new()
+	c.convert_from_particles(p)
+	c.texture = p.texture
+	c.emitting = not c.one_shot
+	p.free()
+	return c
+
+
+## Dispara de novo um efeito de disparo único em `pos`, na cor `col`
+## (e na direção `dir`, se vier).
+static func fire(p: Node2D, pos: Vector2, col: Color, dir := Vector2.ZERO) -> void:
+	p.position = pos
+	p.modulate = col
+	if dir != Vector2.ZERO:
+		var d := dir.normalized()
+		if p is GPUParticles2D:
+			(p.process_material as ParticleProcessMaterial).direction = Vector3(d.x, d.y, 0)
+		elif p is CPUParticles2D:
+			p.direction = d
+	p.restart()
+
+
+## Vários emissores iguais, usados em rodízio (o mais antigo é reaproveitado).
+class Pool:
+	var items: Array = []
+	var _next := 0
+
+	func _init(parent: Node, cfg: Dictionary, n: int, gpu: bool) -> void:
+		for i in n:
+			var p := GardenFX.make(cfg, gpu)
+			if p is GPUParticles2D:   # cada um com o seu material (direção própria)
+				p.process_material = p.process_material.duplicate()
+			parent.add_child(p)
+			items.append(p)
+
+	func fire(pos: Vector2, col: Color, dir := Vector2.ZERO) -> void:
+		if items.is_empty():
+			return
+		var p: Node2D = items[_next]
+		_next = (_next + 1) % items.size()
+		if is_instance_valid(p):
+			GardenFX.fire(p, pos, col, dir)
+
+	func free_all() -> void:
+		for p in items:
+			if is_instance_valid(p):
+				p.queue_free()
+		items.clear()

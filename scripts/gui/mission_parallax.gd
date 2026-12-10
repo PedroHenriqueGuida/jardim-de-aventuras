@@ -163,6 +163,7 @@ func _on_resized() -> void:
 
 func _clear_layers() -> void:
 	_flower_layer = null
+	_petal_pool = null   # os emissores eram filhos das camadas (somem junto)
 	_flowers_dirty = true
 	_flowers_settle = 2
 	_front_tex = null
@@ -277,7 +278,8 @@ func _build_layers() -> void:
 			_layer(_pantano_near, _ground_depth_frac(0.9), 0.0, 0, true)        # caules das flores e folhas
 			_layer(_flower_heads, _ground_depth_frac(0.9), 0.0, -1, true)       # cabeças das flores (imagens prontas; redesenha só quando anima)
 			_flower_layer = _layers[-1]
-			_layer(_floaters.bind("bubbles", Color(1.0, 0.95, 0.7), -18.0, false, 14.0), 0.6, 0.0, 2)   # pólen
+			_layer(func(_ci, _w, _h): pass, 0.6, 0.0, -1)   # pólen: partículas do Godot (ver _add_pollen)
+			_add_pollen(_layers[-1])
 		"nebulosa":
 			_layer(_grad_sky.bind(Color(0.05, 0.01, 0.1), Color(0.14, 0.03, 0.2)))
 			_layer(_stars.bind(Color(1.0, 0.85, 1.0)), 0.1, 8.0)
@@ -663,7 +665,33 @@ func _flower_head(i: int, w: float, h: float) -> Array:
 	return [Vector2(m[0] * w, base - m[1] * 2.6), float(m[2])]
 
 
+var _petal_pool = null        ## GardenFX.Pool das pétalas
 var _flowers_dirty := true
+
+
+func _fx_gpu() -> bool:
+	return GardenFX.use_gpu(world != null and world.light_mode)
+
+
+## Pólen no ar: um emissor contínuo (partículas do Godot) numa camada que anda
+## com a câmera; enche a tela desde o começo (preprocess).
+func _add_pollen(l: Node2D) -> void:
+	var p := GardenFX.make({"amount": 40, "lifetime": 9.0, "one_shot": false, "texture": GardenFX.tex("dot"),
+		"dir": Vector2.UP, "spread": 180.0, "vel": Vector2(4, 14), "gravity": Vector2(-7, -3),
+		"scale": Vector2(0.22, 0.5), "box": Vector2(size.x * 0.55, size.y * 0.5 + 120.0), "preprocess": 9.0,
+		"local_coords": true}, _fx_gpu())
+	p.position = size / 2.0
+	p.modulate = Color(1.0, 0.95, 0.7, 0.85)
+	l.add_child(p)
+
+
+## O jogador trocou GPU/CPU: refaz os emissores do cenário.
+func fx_reset() -> void:
+	if _petal_pool:
+		_petal_pool.free_all()
+	_petal_pool = null
+	if level >= 0:
+		_build_layers()
 var _flowers_settle := 2
 var _last_petal_t := -1.0
 const FLOWER_TEX := 72          ## tamanho da imagem pronta de cada cabeça de flor
@@ -737,20 +765,7 @@ func _flower_heads(ci: CanvasItem, w: float, h: float) -> void:
 		var z := r / FLOWER_TEX_R * sc
 		ci.draw_set_transform(c, spin, Vector2(z, z))
 		ci.draw_texture(_flower_tex[i % _flower_tex.size()], Vector2(-S, -S) / 2.0)
-	# pétalas soltas: caem girando e somem (uma imagem pronta cada)
-	var dt := 0.0 if _last_petal_t < 0.0 else clampf(time - _last_petal_t, 0.0, 0.05)
-	_last_petal_t = time
-	for p in _petals:
-		p.vel.y += 260.0 * dt
-		p.vel.x *= 0.98
-		p.pos += p.vel * dt
-		p.rot += p.spin * dt
-		p.life -= dt
-		var s: float = p.size / 8.0
-		ci.draw_set_transform(p.pos, p.rot, Vector2(s, s))
-		ci.draw_texture(_petal_tex, Vector2(-8, -4), Color(p.col, clampf(p.life / 0.4, 0.0, 1.0)))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	_petals = _petals.filter(func(p): return p.life > 0.0)
 
 
 var _fl_cache: Array = []      ## [centro global, raio] de cada flor neste quadro
@@ -812,12 +827,13 @@ func bump_flower(i: int, dir: Vector2) -> void:
 	_flowers_settle = 2
 	var fh := _flower_head(i, size.x, size.y)
 	var col: Color = FLOWER_COLORS[i % FLOWER_COLORS.size()]
-	for k in randi_range(2, 3):
-		if _petals.size() >= MAX_PETALS:
-			break
-		_petals.append({"pos": fh[0] + Vector2(randf_range(-6, 6), randf_range(-6, 6)), "rot": randf() * TAU, "spin": randf_range(-8, 8),
-			"vel": dir.normalized() * randf_range(60, 140) + Vector2(randf_range(-60, 60), randf_range(-170, -60)),
-			"size": float(fh[1]) * randf_range(0.35, 0.5), "life": randf_range(0.7, 1.1), "col": col})
+	# pétalas: partículas do Godot (GPU ou CPU), presas na camada das flores
+	if _petal_pool == null and _flower_layer != null and is_instance_valid(_flower_layer):
+		_petal_pool = GardenFX.Pool.new(_flower_layer, {"amount": 3, "lifetime": 1.0, "texture": GardenFX.tex("petal"),
+			"spread": 55.0, "vel": Vector2(80, 170), "gravity": Vector2(0, 280), "spin": Vector2(-420, 420),
+			"scale": Vector2(1.0, 1.6), "damping": 25.0, "local_coords": true}, 6, _fx_gpu())
+	if _petal_pool:
+		_petal_pool.fire(fh[0], col, (dir.normalized() + Vector2(0, -1.3)).normalized())
 
 
 ## Profundidade do chão numa altura dada como fração da tela (0..1).

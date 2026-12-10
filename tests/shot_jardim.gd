@@ -56,6 +56,13 @@ func _run() -> void:
 	await create_timer(2.6).timeout
 	m.invuln = 0.0
 	await _shot("fase1_ondas")
+	for k in 3:
+		if m.enemies.size() > 0:
+			m._kill(0)
+	for fi in [3, 6]:
+		d.mission_bg.bump_flower(fi, Vector2(1, -0.3))
+	await create_timer(0.18).timeout
+	await _shot("particulas_" + GardenFX.setting())
 	d.world.ship_state.pos = d.world.play_area().position + Vector2(640, 60)   # nave lá no alto
 	await create_timer(2.0).timeout
 	await _shot("fase1_alto")

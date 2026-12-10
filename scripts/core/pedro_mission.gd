@@ -2347,6 +2347,8 @@ func _kill(i: int) -> void:
 				_stat(id, "combos")
 			popup(e.pos + Vector2(0, -20), "COMBO x%d! +%d" % [by.size(), bonus], Color(1.0, 0.85, 0.3), 22)
 	world.spawn_explosion(e.pos, e.r / 14.0)
+	if world.has_method("fx_death"):   # Jardim: pedacinhos e poeira (partículas do Godot)
+		world.fx_death(e.pos, _color_of(e.type), e.has("r0"), e.boss or types.get(e.type, {}).get("big", false))
 	world.spawn_glyphs(e.pos, "+%d" % pts, _color_of(e.type), 18 if not e.boss else 30)
 	_bus_play("explosao", e.pos, 1.5 if not e.boss else 0.5)
 	# de vez em quando, no meio dos estrondos, os bipinhos de computador com
