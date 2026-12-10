@@ -1,0 +1,11 @@
+{
+ "id": "gerador",
+ "nome": "Gerador de Imagens",
+ "versao": "1.0",
+ "autor": "Pedro",
+ "categoria": "Criatividade",
+ "descricao": "Cria imagens alienígenas: planetas, nebulosas, paisagens, fluidos, mandalas e criaturas. Cada toque em Gerar é uma imagem nova; salve em /Imagens para usar no Quebra-cabeça. Um tiro na imagem causa uma mutação; desfazer volta.",
+ "godot": "4.7",
+ "principal": "res://apps/gerador/main.gd",
+ "permissoes": ["world", "som", "arquivos"]
+}

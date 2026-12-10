@@ -1,0 +1,11 @@
+{
+ "id": "quebracabeca",
+ "nome": "Quebra-cabeça",
+ "versao": "1.0",
+ "autor": "Pedro",
+ "categoria": "Jogos",
+ "descricao": "Quebra-cabeça de peças com encaixe, de 9 a 36 peças, com o desenho do PedroOS ou as suas imagens da pasta Imagens. Um tiro arranca a peça atingida; desfazer devolve.",
+ "godot": "4.7",
+ "principal": "res://apps/quebracabeca/main.gd",
+ "permissoes": ["world", "som", "arquivos"]
+}

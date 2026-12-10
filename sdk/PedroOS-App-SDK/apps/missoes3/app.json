@@ -1,0 +1,11 @@
+{
+ "id": "missoes3",
+ "nome": "Missões: Grupo 3",
+ "versao": "1.2",
+ "autor": "Pedro",
+ "categoria": "Jogos",
+ "descricao": "O Grupo 3 da Nave: a fase bônus Ferro-velho Espacial e 5 fases novas (Cometa, Buraco Negro, Planeta de Amônia, Cinturão de Kuiper e a Nave-mãe Suprema), com gelo caindo, gravidade que entorta os tiros, chuva ácida, asteroides, 9 alienígenas novos e 5 chefões. Aparece no botão Missão da Nave.",
+ "godot": "4.7",
+ "principal": "res://apps/missoes3/main.gd",
+ "permissoes": ["world", "som"]
+}

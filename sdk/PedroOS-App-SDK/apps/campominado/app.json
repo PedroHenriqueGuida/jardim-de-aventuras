@@ -1,0 +1,11 @@
+{
+ "id": "campominado",
+ "nome": "Campo Minado",
+ "versao": "1.0",
+ "autor": "Pedro",
+ "categoria": "Jogos",
+ "descricao": "Campo Minado com 3 níveis, bandeira por toque longo, botão direito ou modo bandeira. Um tiro numa casa abre ela (cuidado com as minas: explodem no desktop). Desfazer volta até depois de pisar numa mina.",
+ "godot": "4.7",
+ "principal": "res://apps/campominado/main.gd",
+ "permissoes": ["world", "som"]
+}

@@ -1,0 +1,10 @@
+{
+ "id": "imagens",
+ "nome": "Imagens",
+ "versao": "1.2",
+ "autor": "Pedro",
+ "descricao": "Veja as fotos e desenhos da pasta /Imagens: grade de miniaturas, zoom, girar e importar do aparelho. Abre PNG, JPG, WebP, BMP e SVG. Um tiro trinca o vidro na frente da imagem; desfazer conserta.",
+ "godot": "4.7",
+ "principal": "res://apps/imagens/main.gd",
+ "permissoes": ["world", "som", "arquivos"]
+}

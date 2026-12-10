@@ -1,0 +1,11 @@
+{
+ "id": "paciencia",
+ "nome": "Paciência",
+ "versao": "1.0",
+ "autor": "Pedro",
+ "categoria": "Jogos",
+ "descricao": "Paciência clássica (Klondike): arraste as cartas ou toque para mandar ao lugar certo. Um tiro numa carta que pode subir para as pilhas de naipe manda ela para lá; desfazer volta qualquer jogada.",
+ "godot": "4.7",
+ "principal": "res://apps/paciencia/main.gd",
+ "permissoes": ["world", "som"]
+}

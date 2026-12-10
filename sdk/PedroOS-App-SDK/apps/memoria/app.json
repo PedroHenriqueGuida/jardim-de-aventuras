@@ -1,0 +1,11 @@
+{
+ "id": "memoria",
+ "nome": "Jogo da Memória",
+ "versao": "1.0",
+ "autor": "Pedro",
+ "categoria": "Jogos",
+ "descricao": "Jogo da Memória com 16, 24 ou 36 cartas. Um tiro numa carta espia ela por um instante; desfazer volta a última tentativa.",
+ "godot": "4.7",
+ "principal": "res://apps/memoria/main.gd",
+ "permissoes": ["world", "som"]
+}

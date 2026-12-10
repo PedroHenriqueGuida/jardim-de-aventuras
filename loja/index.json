@@ -1,0 +1,202 @@
+{
+ "loja": "PedroStore (catálogo que vem com o PedroOS)",
+ "apps": [
+  {
+   "id": "tinta",
+   "nome": "Tinta",
+   "versao": "1.0",
+   "autor": "Pedro",
+   "descricao": "Desenhe com o dedo. Os tiros que atravessam o desktop deixam manchas de tinta. Desfazer tira o último traço ou mancha.",
+   "permissoes": [
+    "world",
+    "som"
+   ],
+   "pacote": "tinta-1.0.pedroapp",
+   "sha256": "fdc6e6b12788d5e3f08f5d00cc98a93c35bb52b43e7934980cc8cc4e5c0667a3"
+  },
+  {
+   "id": "imagens",
+   "nome": "Imagens",
+   "versao": "1.2",
+   "autor": "Pedro",
+   "descricao": "Veja as fotos e desenhos da pasta /Imagens: grade de miniaturas, zoom, girar e importar do aparelho. Abre PNG, JPG, WebP, BMP e SVG. Um tiro trinca o vidro na frente da imagem; desfazer conserta.",
+   "permissoes": [
+    "world",
+    "som",
+    "arquivos"
+   ],
+   "pacote": "imagens-1.2.pedroapp",
+   "sha256": "dc4ffc206b4a1fa5eb961b072048f3253ae94fe40b44916bbe31f2341a69e36c"
+  },
+  {
+   "id": "planilha",
+   "nome": "Planilha",
+   "versao": "1.0",
+   "autor": "Pedro",
+   "descricao": "Planilha com fórmulas (=A1+B2, SOMA, MÉDIA, MÍN, MÁX, CONT, SE), que abre e salva CSV (separado por ponto e vírgula, como o Excel em português). Um tiro numa célula embaralha o que está nela; desfazer conserta.",
+   "permissoes": [
+    "world",
+    "som",
+    "arquivos"
+   ],
+   "pacote": "planilha-1.0.pedroapp",
+   "sha256": "aae7a43c25ca69be3f40c7a59cf363d101ea93d325a8f78ab52a71eb0cba5a3a"
+  },
+  {
+   "id": "documentos",
+   "nome": "Documentos",
+   "versao": "1.0",
+   "autor": "Pedro",
+   "descricao": "Leia e escreva Markdown formatado (títulos, negrito, listas, tabelas, links) e abra o texto de arquivos .docx do Word. Um tiro queima um furo no papel; desfazer apaga a queimadura.",
+   "permissoes": [
+    "world",
+    "som",
+    "arquivos"
+   ],
+   "pacote": "documentos-1.0.pedroapp",
+   "sha256": "3a848fc316a012f08eddf7f5060633158076efa1648fb8144bcb4345a1bc36b8"
+  },
+  {
+   "id": "shell",
+   "nome": "PedroShell",
+   "versao": "1.0",
+   "autor": "Pedro",
+   "descricao": "Terminal do PedroOS: arquivos (ls, cd, ver, criar, renomear, apagar para a Lixeira), abrir apps, contas, sons e comandos do World (atirar, asteroide). Um tiro corrompe a linha atingida; desfazer conserta e também traz de volta o que foi apagado.",
+   "permissoes": [
+    "world",
+    "som",
+    "arquivos"
+   ],
+   "pacote": "shell-1.0.pedroapp",
+   "sha256": "4807838d3e151f4dba6a2e1d5c248e20abaf1e7886c6f1eb3585e485320cf6d5"
+  },
+  {
+   "id": "breakout",
+   "nome": "Breakout",
+   "versao": "1.1",
+   "autor": "Pedro",
+   "descricao": "Breakout jogado no desktop inteiro: as janelas abertas e os ícones são os tijolos. Cada batida faz o app reagir como a um tiro; janela leva 3 batidas, ícone 1. No fim do jogo tudo volta ao lugar.",
+   "permissoes": [
+    "world",
+    "som"
+   ],
+   "pacote": "breakout-1.1.pedroapp",
+   "sha256": "990e31473b8591e68bd75244d905510cd9b0fc4b8cc57f6451de7284483f2fbf",
+   "categoria": "Jogos"
+  },
+  {
+   "id": "paciencia",
+   "nome": "Paciência",
+   "versao": "1.0",
+   "autor": "Pedro",
+   "categoria": "Jogos",
+   "descricao": "Paciência clássica (Klondike): arraste as cartas ou toque para mandar ao lugar certo. Um tiro numa carta que pode subir para as pilhas de naipe manda ela para lá; desfazer volta qualquer jogada.",
+   "permissoes": [
+    "world",
+    "som"
+   ],
+   "pacote": "paciencia-1.0.pedroapp",
+   "sha256": "3d5a278ce3a1d2b57bb99063f4ce3b9bbcd75cc14b16554b5ef61f21ed5e358b"
+  },
+  {
+   "id": "campominado",
+   "nome": "Campo Minado",
+   "versao": "1.0",
+   "autor": "Pedro",
+   "categoria": "Jogos",
+   "descricao": "Campo Minado com 3 níveis, bandeira por toque longo, botão direito ou modo bandeira. Um tiro numa casa abre ela (cuidado com as minas: explodem no desktop). Desfazer volta até depois de pisar numa mina.",
+   "permissoes": [
+    "world",
+    "som"
+   ],
+   "pacote": "campominado-1.0.pedroapp",
+   "sha256": "57b3bb15b88ba29c05b0c8b68a4936ac64bd8e0c738b0a0ace042b773f602487"
+  },
+  {
+   "id": "deslizar",
+   "nome": "Slide Puzzle",
+   "versao": "1.1",
+   "autor": "Pedro",
+   "categoria": "Jogos",
+   "descricao": "Slide Puzzle com 8 fases de imagens (praia, lugar gelado, mapas de Portugal, do Brasil e do mundo, fundo do mar, espaço sideral, alienígenas), de 3×3 a 6×6, e o modo Livre com números. Resolver uma fase libera a próxima. Um tiro empurra a peça atingida; desfazer volta as jogadas.",
+   "permissoes": [
+    "world",
+    "som"
+   ],
+   "pacote": "deslizar-1.1.pedroapp",
+   "sha256": "dde74f06b923ffa5e9f9081d4bc614a00308689fcb42432a60239a0e8e8a3b29"
+  },
+  {
+   "id": "quebracabeca",
+   "nome": "Quebra-cabeça",
+   "versao": "1.0",
+   "autor": "Pedro",
+   "categoria": "Jogos",
+   "descricao": "Quebra-cabeça de peças com encaixe, de 9 a 36 peças, com o desenho do PedroOS ou as suas imagens da pasta Imagens. Um tiro arranca a peça atingida; desfazer devolve.",
+   "permissoes": [
+    "world",
+    "som",
+    "arquivos"
+   ],
+   "pacote": "quebracabeca-1.0.pedroapp",
+   "sha256": "bf81162544232d19441583eb868db4ef28c1a74d9966dc7c62751e1c531d61bf"
+  },
+  {
+   "id": "memoria",
+   "nome": "Jogo da Memória",
+   "versao": "1.0",
+   "autor": "Pedro",
+   "categoria": "Jogos",
+   "descricao": "Jogo da Memória com 16, 24 ou 36 cartas. Um tiro numa carta espia ela por um instante; desfazer volta a última tentativa.",
+   "permissoes": [
+    "world",
+    "som"
+   ],
+   "pacote": "memoria-1.0.pedroapp",
+   "sha256": "3303c39d38785f4c53c0df472e5344225e3545be70a4ccb1a778f5263a813cf1"
+  },
+  {
+   "id": "gerador",
+   "nome": "Gerador de Imagens",
+   "versao": "1.0",
+   "autor": "Pedro",
+   "categoria": "Criatividade",
+   "descricao": "Cria imagens alienígenas: planetas, nebulosas, paisagens, fluidos, mandalas e criaturas. Cada toque em Gerar é uma imagem nova; salve em /Imagens para usar no Quebra-cabeça. Um tiro na imagem causa uma mutação; desfazer volta.",
+   "permissoes": [
+    "world",
+    "som",
+    "arquivos"
+   ],
+   "pacote": "gerador-1.0.pedroapp",
+   "sha256": "b1670ca24fd39fab082b1bee564c798a1522fe33ef031fec4e904ec807c9e33c"
+  },
+  {
+   "id": "missoes2",
+   "nome": "Missões: Grupo 2",
+   "versao": "1.3",
+   "autor": "Pedro",
+   "categoria": "Jogos",
+   "descricao": "Mais missões para a Nave: uma fase bônus de doces no espaço e 5 fases novas (Vulcões de Plasma, Cidade Neon, Selva de Esporos, Tempestade Elétrica e Núcleo do Vírus), com mais inimigos, 6 alienígenas novos e 5 chefões. Aparece no botão Missão da Nave.",
+   "permissoes": [
+    "world",
+    "som"
+   ],
+   "pacote": "missoes2-1.3.pedroapp",
+   "sha256": "e9c574b9d6dba88a8e0694668b2058152c3070e417e2d8d8f79b5dc991cca575"
+  },
+  {
+   "id": "missoes3",
+   "nome": "Missões: Grupo 3",
+   "versao": "1.2",
+   "autor": "Pedro",
+   "categoria": "Jogos",
+   "descricao": "Mais missões para a Nave: a fase bônus Ferro-velho Espacial e 5 fases novas (Cometa, Buraco Negro, Planeta de Amônia, Cinturão de Kuiper e Nave-mãe Suprema). Cada fase mexe no cenário: gelo cruzando a tela, gravidade que entorta os tiros, chuva ácida, asteroides e lasers. 9 alienígenas novos, 5 chefões e os inimigos das fases passadas. Aparece no botão Missão da Nave.",
+   "permissoes": [
+    "world",
+    "som"
+   ],
+   "pacote": "missoes3-1.2.pedroapp",
+   "sha256": "e16bfaa76dfd9c3262767ef2c7a19165114341f9a7427279f11cb6f85c562fd7"
+  }
+ ]
+}

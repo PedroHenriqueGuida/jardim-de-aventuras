@@ -1,0 +1,11 @@
+{
+ "id": "deslizar",
+ "nome": "Slide Puzzle",
+ "versao": "1.1",
+ "autor": "Pedro",
+ "categoria": "Jogos",
+ "descricao": "Slide Puzzle com 8 fases de imagens (praia, lugar gelado, mapas de Portugal, do Brasil e do mundo, fundo do mar, espaço sideral, alienígenas), de 3×3 a 6×6, e o modo Livre com números. Resolver uma fase libera a próxima. Um tiro empurra a peça atingida; desfazer volta as jogadas.",
+ "godot": "4.7",
+ "principal": "res://apps/deslizar/main.gd",
+ "permissoes": ["world", "som"]
+}

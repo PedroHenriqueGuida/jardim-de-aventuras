@@ -1,0 +1,322 @@
+class_name EnemySprites
+extends Node
+## Imagens prontas dos alienígenas, geradas pelo próprio código.
+##
+## Regra: NENHUM inimigo é desenhado ao vivo durante o jogo. Ao começar a
+## Missão, cada tipo é desenhado uma vez em vários quadros de animação, numa
+## tela escondida (SubViewport), e vira uma folha de imagens. Durante o jogo
+## cada inimigo custa um draw_texture_rect_region (girado quando precisa).
+##
+## - Olhos que seguem a nave (olhudo, Olho Supremo, vermes): a folha tem 8
+##   linhas, uma para cada direção do olhar; o jogo escolhe a mais perto da nave.
+## - Corpo em gomos (vermes): a cabeça é a folha acima e cada gomo é uma
+##   imagem pronta de bolinha, repetida no caminho por onde a cabeça passou.
+## Sem placa de vídeo (testes headless) não há como gerar: aí o desenho antigo
+## (_draw_enemy_shape) é usado.
+
+const FRAMES := 12
+const DIR_FRAMES := 8        ## tipos com 8 direções de olhar usam menos quadros
+const DIRS := 8
+const PERIOD := TAU / 4.0     ## a maioria das animações usa sin(tempo * 4)
+## Tipos que giram a imagem inteira: "spin" (e.spin) ou "dir" (para onde anda).
+const ROTATE := {
+	"cristal": "spin", "lasca": "spin", "imperador": "spin", "espinho": "spin",
+	"bala": "spin", "pirulito": "spin", "donut": "spin",
+	"mastigador": "dir", "larva": "dir", "verme": "dir", "verme_colossal": "dir",
+}
+## Tipos cujo olhar acompanha a nave (folha com 8 direções).
+const LOOKS := ["olhudo", "olho", "verme", "verme_colossal"]
+## Tipos com corpo em gomos (e.trail).
+const SEGMENTS := ["verme", "verme_colossal"]
+
+var _tex := {}       ## chave -> {"tex", "cell", "frames", "dirs"}
+var _seg := {}       ## chave -> {"tex", "size"} (gomo)
+var _pending := {}   ## chaves sendo geradas
+var enabled := true
+## Volume "3D" nos inimigos (cópias escuras atrás + giro leve). Quantas cópias.
+const STACK := 12
+var stack_3d := true
+
+
+func _ready() -> void:
+	enabled = DisplayServer.get_name() != "headless"
+
+
+static func key_of(type: String, r: float) -> String:
+	return "%s@%d" % [type, roundi(r)]
+
+
+func has(type: String, r: float) -> bool:
+	return _tex.has(key_of(type, r))
+
+
+## Desenha o inimigo a partir da imagem pronta. Devolve false se ainda não há
+## (e pede para gerar: no próximo instante já existe).
+func draw(ci: CanvasItem, mission, e: Dictionary, c: Vector2, ship: Vector2, modulate := Color.WHITE, volume := true) -> bool:
+	if not enabled:
+		return false
+	var k := key_of(e.type, e.r)
+	var s: Dictionary = _tex.get(k, {})
+	if s.is_empty():
+		request(mission, e.type, e.boss, e.r)
+		return false
+	var rot := 0.0
+	match ROTATE.get(e.type, mission.sprite_hint(e.type).get("rotate", "") if mission.has_method("sprite_hint") else ""):
+		"spin":
+			rot = e.spin
+		"dir":
+			var v: Vector2 = e.vel
+			if v.length() > 5.0:
+				rot = v.angle()
+			elif e.get("win") != null and is_instance_valid(e.win):
+				rot = (e.win.get_global_rect().get_center() - e.pos).angle()
+			else:
+				rot = (ship - c).angle()
+	# corpo em gomos: imagem de bolinha repetida pelo caminho
+	if e.type in SEGMENTS:
+		var g: Dictionary = _seg.get(k, {})
+		var tr: Array = e.get("trail", [])
+		if not g.is_empty() and not tr.is_empty():
+			var off: Vector2 = c - e.pos
+			var n := tr.size()
+			for j in range(n - 1, -1, -1):
+				var sr: float = e.r * (1.0 - float(j) / (n + 2) * 0.6)
+				var dk := 1.0 - 0.03 * j
+				ci.draw_texture_rect(g.tex, Rect2(tr[j] + off - Vector2(sr, sr), Vector2(sr, sr) * 2.0), false, Color(dk, dk, dk) * modulate)
+	var frames: int = s.frames
+	var cell: int = s.cell
+	var i := posmod(int(mission.time * frames / PERIOD) + int(float(e.seed) * 7.0), frames)
+	var row := 0
+	if s.dirs > 1 and ship.distance_to(c) > 1.0:
+		row = posmod(roundi(angle_difference(rot, (ship - c).angle()) / (TAU / s.dirs)), s.dirs)
+	var src := Rect2(i * cell, row * cell, cell, cell)
+	var dst := Rect2(-cell / 2.0, -cell / 2.0, cell, cell)
+	# "3D" de mentira (sprite stacking): cópias mais escuras atrás formam a
+	# lateral, como se o alienígena fosse extrudado; ele gira um pouquinho em
+	# volta de si (a largura encolhe) e a lateral aparece do lado para onde virou.
+	var ph: float = mission.time * 0.9 + float(e.seed) * 5.0
+	var yaw: float = sin(ph) * 1.0            # vira para os lados
+	var pitch: float = sin(ph * 0.7 + 1.0) * 0.55   # e um pouco para cima/baixo
+	var sx := cos(yaw)
+	var sy := cos(pitch)
+	var layers := 0
+	var vol: bool = stack_3d and volume
+	if vol:
+		layers = 4 if (mission.world and mission.world.light_mode) else STACK
+	# espessura total ~ 45% do raio, espalhada pelas cópias
+	var depth: float = clampf(e.r * 0.65, 7.0, 34.0)
+	var side := Vector2(-sin(yaw), 0.3 - sin(pitch) * 0.8) * (depth / maxf(1.0, layers))
+	for j in range(layers, 0, -1):
+		var dk := 0.25 + 0.45 * (1.0 - float(j) / layers)   # o fundo mais escuro
+		ci.draw_set_transform(c + side * j, rot, Vector2(sx, sy))
+		ci.draw_texture_rect_region(s.tex, dst, src, Color(dk, dk, dk, modulate.a) * Color(modulate, 1.0))
+	ci.draw_set_transform(c, rot, Vector2(sx, sy) if stack_3d else Vector2.ONE)   # a sombra gira junto
+	ci.draw_texture_rect_region(s.tex, dst, src, modulate)
+	ci.draw_set_transform(Vector2.ZERO)
+	return true
+
+
+## Gera as imagens dos tipos da missão. Chefão: só o desta fase (os outros, se
+## aparecerem, são gerados na hora em que surgirem).
+func bake_all(mission) -> void:
+	if not enabled:
+		return
+	for t in mission.types:
+		request(mission, t, false, float(mission.types[t].r))
+	bake_pickups(mission)
+	var b: String = str(mission.cur.get("boss", ""))
+	if mission.bosses.has(b):
+		request(mission, b, true, float(mission.bosses[b].r))
+
+
+# ================================================================ itens (doces, peças)
+# Na fase bônus ficam 100+ itens na tela. Desenhar cada um com polígonos custava
+# caro (no navegador do celular, principalmente). Agora cada tipo vira UMA
+# imagem pronta e todos os itens daquele tipo saem num lote só (MultiMesh):
+# uma chamada de desenho por tipo, sem triangular nada a cada quadro.
+
+const PK_CELL := 34
+const LOOT_CELL := 48   ## o chip tem um brilho grande em volta
+const SWEET_COLORS := 5
+var _pk := {}            ## chave -> Texture2D
+var _pk_mm := {}         ## chave -> MultiMesh
+var _pk_pending := false
+var batch_pickups := true   ## false = desenha cada item do jeito antigo (comparação)
+
+
+func bake_pickups(mission) -> void:
+	if not enabled or _pk_pending:
+		return
+	var keys := []
+	for i in SWEET_COLORS:
+		if not _pk.has("doce%d" % i):
+			keys.append(["doce%d" % i, null, float(i) / 10.0 + 0.001])
+	for kind in mission.LOOT:   # tesouros da chuva do chefão
+		if not _pk.has("loot:" + kind):
+			keys.append(["loot:" + kind, "loot", kind])
+	for k in mission.type_pack:
+		if str(k).begins_with("@"):
+			var kind := str(k).substr(1)
+			for v in 2:   # 2 variações (o pacote escolhe pela semente: par/ímpar)
+				var key := "%s:%d" % [kind, v]
+				if not _pk.has(key):
+					keys.append([key, mission.type_pack[k], v * 0.1 + 0.001])
+	if keys.is_empty():
+		return
+	_pk_pending = true
+	_bake_pickups.call_deferred(mission, keys)
+
+
+func _bake_pickups(mission, keys: Array) -> void:
+	PedroWorld.keep_awake(1.0)
+	var vp := SubViewport.new()
+	vp.size = Vector2i(LOOT_CELL * keys.size(), LOOT_CELL)
+	vp.transparent_bg = true
+	vp.disable_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var painter := Node2D.new()
+	painter.draw.connect(func():
+		for i in keys.size():
+			var c := Vector2(LOOT_CELL * (i + 0.5), LOOT_CELL * 0.5)
+			if keys[i][1] is String:
+				mission.draw_loot_icon(painter, c, keys[i][2])
+				continue
+			var p := {"kind": "", "t": 0.0, "seed": keys[i][2], "pos": Vector2.ZERO, "value": 0}
+			if keys[i][1] == null:
+				mission._draw_sweet(painter, c, p)
+			else:
+				keys[i][1].draw_pickup(painter, c, p, mission))
+	vp.add_child(painter)
+	add_child(vp)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var img := vp.get_texture().get_image()
+	vp.queue_free()
+	_pk_pending = false
+	if img == null or img.is_empty():
+		return
+	for i in keys.size():
+		var cell := LOOT_CELL if keys[i][1] is String else PK_CELL
+		var o := (LOOT_CELL - cell) / 2
+		_pk[keys[i][0]] = ImageTexture.create_from_image(img.get_region(Rect2i(LOOT_CELL * i + o, o, cell, cell)))
+
+
+## Põe o item no lote do tipo dele. false = não tem imagem pronta (desenha do jeito antigo).
+func pickup_batch(batch: Dictionary, p: Dictionary, c: Vector2, mission) -> bool:
+	var key := ""
+	var base := 0.0   # ângulo em que a imagem foi desenhada
+	var seed: float = p.seed
+	var cell := PK_CELL
+	if mission.LOOT.has(p.kind):
+		key = "loot:" + str(p.kind)
+		if not _pk.has(key):
+			return false
+		var mo: Array = mission.loot_motion(p)
+		_push(batch, key, c, mo[0], mo[1] * LOOT_CELL)
+		return true
+	if p.kind == "doce":
+		var ci := int(seed * 10.0) % SWEET_COLORS
+		key = "doce%d" % ci
+		base = float(ci) / 10.0 + 0.001
+	elif mission.type_pack.has("@" + str(p.kind)):
+		var v := int(seed * 10.0) % 2
+		key = "%s:%d" % [p.kind, v]
+		base = v * 0.1 + 0.001
+	else:
+		return false
+	if not _pk.has(key):
+		return false
+	_push(batch, key, c, p.t * 3.0 + seed - base, Vector2(cell, cell))   # o mesmo giro do desenho original
+	return true
+
+
+## Um item no lote: posição, giro e tamanho (em pixels) da imagem.
+func _push(batch: Dictionary, key: String, c: Vector2, a: float, size: Vector2) -> void:
+	if not batch.has(key):
+		batch[key] = []   # Array (referência); vira PackedFloat32Array no flush
+	var cs := cos(a)
+	var sn := sin(a)
+	(batch[key] as Array).append_array([cs * size.x, -sn * size.y, 0.0, c.x, sn * size.x, cs * size.y, 0.0, c.y, 1.0, 1.0, 1.0, 1.0])
+
+
+func flush_pickups(ci: CanvasItem, batch: Dictionary) -> void:
+	for key in batch:
+		var buf := PackedFloat32Array(batch[key])
+		var n := buf.size() / 12
+		var mm: MultiMesh = _pk_mm.get(key)
+		if mm == null:
+			mm = MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_2D
+			mm.use_colors = true
+			var q := QuadMesh.new()
+			q.size = Vector2(1, -1)   # QuadMesh nasce de cabeça para baixo no 2D
+			mm.mesh = q
+			_pk_mm[key] = mm
+		if mm.instance_count < n:
+			var cap := maxi(n, 64)
+			buf.resize(cap * 12)   # sobra zerada = escala 0 (invisível)
+			mm.instance_count = cap
+		elif buf.size() < mm.instance_count * 12:
+			buf.resize(mm.instance_count * 12)
+		mm.buffer = buf
+		mm.visible_instance_count = n
+		ci.draw_multimesh(mm, _pk[key])
+
+
+func request(mission, type: String, boss: bool, r: float) -> void:
+	var k := key_of(type, r)
+	if _tex.has(k) or _pending.has(k):
+		return
+	_pending[k] = true
+	_bake.call_deferred(mission, type, boss, r, k)
+
+
+func _bake(mission, type: String, boss: bool, r: float, k: String) -> void:
+	PedroWorld.keep_awake(1.0)   # precisa de quadros desenhados para a imagem sair
+	var looks: bool = type in LOOKS or (mission.has_method("sprite_hint") and mission.sprite_hint(type).get("looks", false))
+	var frames := DIR_FRAMES if looks else FRAMES
+	var dirs := DIRS if looks else 1
+	var cell := int(ceil(r * 4.2)) + 8
+	var seg := int(ceil(r * 2.0)) + 4
+	var segs: bool = type in SEGMENTS
+	var vp := SubViewport.new()
+	vp.size = Vector2i(cell * frames + (seg if segs else 0), cell * dirs)
+	vp.transparent_bg = true
+	vp.disable_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var painter := Node2D.new()
+	painter.draw.connect(func():
+		var saved_time: float = mission.time
+		for row in dirs:
+			var look := Vector2.from_angle(TAU * row / dirs) * 100.0
+			for i in frames:
+				mission.time = i * PERIOD / frames
+				var e := {"type": type, "boss": boss, "r": r, "t": 1.0, "flash": 0.0, "seed": 0.0,
+					"spin": 0.0, "vel": Vector2(100, 0), "trail": [], "win": null, "phase": 1,
+					"hp": 1, "maxhp": 1, "pos": Vector2.ZERO, "goal": Vector2.ZERO}
+				var c := Vector2(cell * (i + 0.5), cell * (row + 0.5))
+				mission._draw_enemy_shape(painter, e, c, c + look)
+		mission.time = saved_time
+		if segs:   # o gomo: bolinha com miolo mais claro (igual ao desenho antigo)
+			var col: Color = mission._color_of(type)
+			var sc := Vector2(cell * frames + seg / 2.0, seg / 2.0)
+			painter.draw_circle(sc, r, col.darkened(0.1))
+			painter.draw_circle(sc, r * 0.6, col.lightened(0.15)))
+	vp.add_child(painter)
+	add_child(vp)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var img := vp.get_texture().get_image()
+	vp.queue_free()
+	_pending.erase(k)
+	if img == null or img.is_empty() or img.is_invisible():
+		return
+	var sheet := img.get_region(Rect2i(0, 0, cell * frames, cell * dirs))
+	_tex[k] = {"tex": ImageTexture.create_from_image(sheet), "cell": cell, "frames": frames, "dirs": dirs}
+	if segs:
+		var gi := img.get_region(Rect2i(cell * frames, 0, seg, seg))
+		_seg[k] = {"tex": ImageTexture.create_from_image(gi), "size": seg}
+
+
+func count() -> int:
+	return _tex.size()

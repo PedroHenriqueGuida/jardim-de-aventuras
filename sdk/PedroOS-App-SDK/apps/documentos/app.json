@@ -1,0 +1,10 @@
+{
+ "id": "documentos",
+ "nome": "Documentos",
+ "versao": "1.0",
+ "autor": "Pedro",
+ "descricao": "Leia e escreva Markdown formatado (títulos, negrito, listas, tabelas, links) e abra o texto de arquivos .docx do Word. Um tiro queima um furo no papel; desfazer apaga a queimadura.",
+ "godot": "4.7",
+ "principal": "res://apps/documentos/main.gd",
+ "permissoes": ["world", "som", "arquivos"]
+}

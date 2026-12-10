@@ -1,0 +1,10 @@
+{
+ "id": "planilha",
+ "nome": "Planilha",
+ "versao": "1.0",
+ "autor": "Pedro",
+ "descricao": "Planilha com fórmulas (=A1+B2, SOMA, MÉDIA, MÍN, MÁX, CONT, SE), que abre e salva CSV (separado por ponto e vírgula, como o Excel em português). Um tiro numa célula embaralha o que está nela; desfazer conserta.",
+ "godot": "4.7",
+ "principal": "res://apps/planilha/main.gd",
+ "permissoes": ["world", "som", "arquivos"]
+}

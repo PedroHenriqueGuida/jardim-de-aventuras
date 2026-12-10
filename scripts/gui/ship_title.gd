@@ -1,0 +1,337 @@
+class_name ShipTitle
+extends Control
+## Tela inicial da Nave Espacial: título, placar dos melhores pilotos num painel
+## de vidro, botão grande "Iniciar missões", nome do piloto, Fases e Voo livre.
+## Tudo leve: só StyleBoxFlat transparentes (nada de shader nem blur).
+
+signal start_pressed
+signal phases_pressed(from: Control)
+signal free_pressed
+signal coop_pressed(from: Control)
+
+const CYAN := Color(0.62, 0.92, 1.0)
+const GOLD := Color(1.0, 0.85, 0.4)
+
+var placar: PedroPlacar
+var start_button: Button
+var name_edit: LineEdit
+var phases_button: Button
+var free_button: Button
+var coop_button: Button
+var quit_button: Button   ## só na Nave da Play
+var coop_status: Label
+var _table: GridContainer
+var _status: Label
+var _t := 0.0
+var _margin: MarginContainer
+var _title: Label
+var _sub: Label
+var _panel: PanelContainer
+var _mode := ""   ## "" | "normal" | "baixa" | "mini": quanto a tela inicial encolhe
+
+
+static func glass(alpha := 0.12, radius := 14) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.55, 0.75, 1.0, alpha)
+	sb.border_color = Color(0.85, 0.95, 1.0, 0.38)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(radius)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
+	return sb
+
+
+## Botão de vidro: a cor só fica mais forte no hover e no toque.
+static func style_button(b: Button, col: Color, big := false) -> void:
+	var radius := 16 if big else 10
+	for st in [["normal", 0.16, 0.65], ["hover", 0.28, 0.9], ["pressed", 0.42, 1.0], ["focus", 0.16, 0.65], ["disabled", 0.06, 0.25]]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(col, st[1])
+		sb.border_color = Color(col, st[2])
+		sb.set_border_width_all(2 if big else 1)
+		sb.set_corner_radius_all(radius)
+		sb.content_margin_left = 14
+		sb.content_margin_right = 14
+		sb.content_margin_top = 6
+		sb.content_margin_bottom = 6
+		if big:   # um brilho por baixo que não custa nada (sombra da própria StyleBox)
+			sb.shadow_color = Color(col, 0.22 if st[0] == "normal" else 0.35)
+			sb.shadow_size = 8
+		b.add_theme_stylebox_override(st[0], sb)
+	b.add_theme_color_override("font_color", Color.WHITE)
+	b.add_theme_color_override("font_hover_color", Color.WHITE)
+	b.add_theme_color_override("font_pressed_color", Color.WHITE)
+	b.add_theme_font_size_override("font_size", 20 if big else 13)
+	if big:
+		b.add_theme_constant_override("outline_size", 4)
+		b.add_theme_color_override("font_outline_color", Color(0.0, 0.1, 0.2, 0.8))
+	b.focus_mode = Control.FOCUS_NONE
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var margin := MarginContainer.new()
+	_margin = margin
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 14)
+	add_child(margin)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	resized.connect(_on_resized)
+	# se nem encolhida couber (janela muito baixa), a tela rola
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	margin.add_child(sc)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.add_child(col)
+
+	var title := Label.new()
+	_title = title
+	title.text = "NAVE ESPACIAL"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 30)
+	title.add_theme_color_override("font_color", CYAN)
+	title.add_theme_constant_override("outline_size", 6)
+	title.add_theme_color_override("font_outline_color", Color(0.05, 0.15, 0.4, 0.9))
+	col.add_child(title)
+	title.mouse_filter = Control.MOUSE_FILTER_STOP
+	title.gui_input.connect(_on_title_input)
+	var sub := Label.new()
+	_sub = sub
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.add_theme_font_size_override("font_size", 12)
+	sub.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
+	col.add_child(sub)
+	_refresh_sub()
+
+	# placar num painel de vidro
+	var panel := PanelContainer.new()
+	_panel = panel
+	panel.add_theme_stylebox_override("panel", glass())
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(panel)
+	var pv := VBoxContainer.new()
+	pv.add_theme_constant_override("separation", 4)
+	panel.add_child(pv)
+	var head := HBoxContainer.new()
+	pv.add_child(head)
+	var ht := Label.new()
+	ht.text = "MELHORES PILOTOS"
+	ht.add_theme_font_size_override("font_size", 14)
+	ht.add_theme_color_override("font_color", GOLD)
+	ht.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(ht)
+	_status = Label.new()
+	_status.add_theme_font_size_override("font_size", 11)
+	_status.add_theme_color_override("font_color", Color(1, 1, 1, 0.45))
+	head.add_child(_status)
+	var line := ColorRect.new()
+	line.color = Color(1, 1, 1, 0.15)
+	line.custom_minimum_size = Vector2(0, 1)
+	pv.add_child(line)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pv.add_child(scroll)
+	_table = GridContainer.new()
+	_table.columns = 4
+	_table.add_theme_constant_override("h_separation", 12)
+	_table.add_theme_constant_override("v_separation", 2)
+	_table.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_table)
+
+	start_button = Button.new()
+	start_button.text = "INICIAR MISSÕES"
+	start_button.custom_minimum_size = Vector2(0, 50)
+	style_button(start_button, Color(0.35, 0.95, 0.75), true)
+	start_button.pressed.connect(func(): start_pressed.emit())
+	col.add_child(start_button)
+
+	# jogar em dupla (Wi-Fi ou internet)
+	var crow := HBoxContainer.new()
+	crow.add_theme_constant_override("separation", 8)
+	col.add_child(crow)
+	coop_button = Button.new()
+	coop_button.text = "Jogar junto"
+	coop_button.custom_minimum_size = Vector2(0, 38)
+	style_button(coop_button, Color(1.0, 0.65, 0.3))
+	coop_button.add_theme_font_size_override("font_size", 15)
+	coop_button.pressed.connect(func(): coop_pressed.emit(coop_button))
+	crow.add_child(coop_button)
+	coop_status = Label.new()
+	coop_status.add_theme_font_size_override("font_size", 12)
+	coop_status.add_theme_color_override("font_color", Color(1.0, 0.85, 0.6, 0.9))
+	coop_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# uma linha só, cortada com "…": texto quebrado em linhas numa caixa ainda
+	# sem largura (logo ao abrir) ficava altíssimo e empurrava os botões de
+	# baixo para fora da janela até redimensionar
+	coop_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	coop_status.clip_text = true
+	coop_status.text = "Com alguém no mesmo Wi-Fi ou pela internet."
+	crow.add_child(coop_status)
+	if PedroEdition.play() and not OS.has_feature("web"):   # app próprio, sem barra de título: sair fica aqui (no navegador, fecha-se a aba)
+		quit_button = Button.new()
+		quit_button.text = "Sair"
+		quit_button.custom_minimum_size = Vector2(70, 38)
+		style_button(quit_button, Color(1.0, 0.5, 0.5))
+		quit_button.add_theme_font_size_override("font_size", 15)
+		quit_button.pressed.connect(func(): PedroEdition.ask_quit(get_tree().root))
+		crow.add_child(quit_button)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	col.add_child(row)
+	var pl := Label.new()
+	pl.text = "Piloto"
+	pl.add_theme_font_size_override("font_size", 12)
+	pl.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
+	row.add_child(pl)
+	name_edit = LineEdit.new()
+	name_edit.text = PedroPlacar.pilot_name()
+	name_edit.max_length = PedroPlacar.MAX_NAME
+	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_edit.add_theme_stylebox_override("normal", glass(0.1, 10))
+	name_edit.add_theme_stylebox_override("focus", glass(0.2, 10))
+	name_edit.add_theme_font_size_override("font_size", 13)
+	name_edit.text_changed.connect(func(t): PedroPlacar.set_pilot_name(t))
+	name_edit.text_submitted.connect(func(_t): name_edit.release_focus())
+	row.add_child(name_edit)
+	phases_button = Button.new()
+	phases_button.text = "Fases"
+	style_button(phases_button, CYAN)
+	phases_button.pressed.connect(func(): phases_pressed.emit(phases_button))
+	row.add_child(phases_button)
+	free_button = Button.new()
+	free_button.text = "Voo livre"
+	style_button(free_button, Color(0.8, 0.7, 1.0))
+	free_button.pressed.connect(func(): free_pressed.emit())
+	row.add_child(free_button)
+
+	_on_resized.call_deferred()
+	if placar:
+		placar.updated.connect(_fill)
+		_fill(placar.rows, placar.online)
+
+
+## Telas pequenas (celular no navegador): a janela da Nave fica baixa e a tela
+## inicial não cabia — os botões de baixo ficavam cortados. Agora ela encolhe:
+## "baixa" = título menor, sem subtítulo, botão grande mais baixo; "mini" = sem
+## o placar. Ainda assim não coube: rola.
+var _taps: Array = []
+
+## Segredo: 7 toques no título em 3 s pedem o código do modo de teste.
+func _on_title_input(ev: InputEvent) -> void:
+	var tap: bool = (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT) or (ev is InputEventScreenTouch and ev.pressed)
+	if not tap:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	_taps.append(now)
+	_taps = _taps.filter(func(t): return now - t < 3.0)
+	if _taps.size() >= 7:
+		_taps.clear()
+		_ask_test_code()
+
+
+func _ask_test_code() -> void:
+	var dlg := ConfirmationDialog.new()
+	dlg.title = "Código"
+	dlg.ok_button_text = "OK"
+	dlg.cancel_button_text = "Cancelar"
+	var le := LineEdit.new()
+	le.secret = true
+	le.custom_minimum_size = Vector2(220, 0)
+	dlg.add_child(le)
+	add_child(dlg)
+	var used := [false]
+	var done := func():
+		if used[0]:
+			return
+		used[0] = true
+		var ok := PedroMission.toggle_test_mode(le.text)
+		dlg.queue_free()
+		if ok:
+			_refresh_sub()
+	dlg.confirmed.connect(done)
+	le.text_submitted.connect(func(_t): dlg.hide(); done.call())
+	dlg.canceled.connect(dlg.queue_free)
+	dlg.popup_centered()
+	le.grab_focus()
+
+
+func _refresh_sub() -> void:
+	var base := "Defenda a galáxia da invasão alienígena" if PedroEdition.play() else "Defenda o PedroOS da invasão alienígena"
+	_sub.text = base + ("  •  modo teste: todas as fases abertas" if PedroMission.test_mode() else "")
+
+
+func _on_resized() -> void:
+	if _margin == null:
+		return
+	_margin.size = size
+	var h := size.y
+	var mode := "normal" if h >= 380.0 else ("baixa" if h >= 210.0 else "mini")
+	if mode == _mode or h <= 1.0:
+		return
+	_mode = mode
+	var small := mode != "normal"
+	_title.add_theme_font_size_override("font_size", 22 if small else 30)
+	_sub.visible = not small
+	_panel.visible = mode != "mini"
+	start_button.custom_minimum_size.y = 40.0 if small else 50.0
+	coop_button.custom_minimum_size.y = 32.0 if small else 38.0
+	if quit_button:
+		quit_button.custom_minimum_size.y = coop_button.custom_minimum_size.y
+	for side in ["top", "bottom"]:
+		_margin.add_theme_constant_override("margin_" + side, 6 if small else 14)
+
+
+func _fill(rows: Array, online: bool) -> void:
+	if not is_instance_valid(_table):
+		return
+	for c in _table.get_children():
+		_table.remove_child(c)
+		c.queue_free()
+	_status.text = "online" if online else ("neste aparelho" if not PedroPlacar.is_configured() else "neste aparelho (sem conexão)")
+	if rows.is_empty():
+		_cell("", Color.WHITE)
+		_cell("Ninguém ainda. Seja o primeiro!", Color(1, 1, 1, 0.55))
+		_cell("", Color.WHITE)
+		_cell("", Color.WHITE)
+		return
+	var me := PedroPlacar.pilot_name()
+	for i in rows.size():
+		var r: Dictionary = rows[i]
+		var medal: Color = [GOLD, Color(0.85, 0.9, 1.0), Color(1.0, 0.65, 0.4)][i] if i < 3 else Color(1, 1, 1, 0.75)
+		var mine := str(r.get("nome", "")) == me
+		_cell("%dº" % (i + 1), medal)
+		_cell(str(r.get("nome", "?")), CYAN if mine else Color(1, 1, 1, 0.9), true)
+		_cell(str(r.get("fase", "")), Color(1, 1, 1, 0.45), true)
+		_cell(str(int(r.get("pontos", 0))), medal, false, true)
+
+
+func _cell(text: String, col: Color, expand := false, right := false) -> void:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", 13)
+	l.add_theme_color_override("font_color", col)
+	if expand:   # nome e fase podem ser longos: cortam, mas com uma largura mínima
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.clip_text = true
+		l.custom_minimum_size.x = 60.0
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	if right:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_table.add_child(l)
+
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	_t += delta
+	# o botão grande "respira" devagar (só modulate, nada de redesenho caro)
+	var k := 0.5 + 0.5 * sin(_t * 2.6)
+	start_button.self_modulate = Color(1, 1, 1).lerp(Color(1.15, 1.25, 1.2), k)

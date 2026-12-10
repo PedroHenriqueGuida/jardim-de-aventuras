@@ -1,0 +1,848 @@
+class_name MissionParallax
+extends Control
+## Fundo em parallax do modo Missão (e papel de parede animado): fica atrás dos
+## ícones, um cenário por fase. Tudo desenhado com primitivas, sem imagens.
+##
+## Usa o Parallax2D do Godot: cada camada que se mexe é um Parallax2D com
+## `autoscroll` (anda sozinha), `repeat_size` (repete sem emenda) e
+## `scroll_offset` (a nave empurra, mais nas camadas da frente). Como o desktop
+## não tem Camera2D, `ignore_camera_scroll` fica ligado e o deslocamento da nave
+## vai direto no `scroll_offset`. Dentro de cada Parallax2D há um Node2D que
+## desenha a camada com primitivas UMA vez (o Godot guarda os comandos); só as
+## camadas com animação própria (bolhas, olhos, discos...) redesenham, a cada
+## 2 ou 3 quadros. O céu de fundo é um Node2D parado.
+##
+## Fases além das 5 primeiras repetem os cenários (theme_for).
+
+const THEMES := ["pantano", "nebulosa", "frota", "abismo", "cristal"]
+const FADE := 0.8
+## Câmera virtual: o fundo segue a nave com uma mola amortecida (anda macio,
+## sem tranco e sem passar do ponto). Quanto a câmera anda por pixel da nave:
+const CAM_RANGE := Vector2(0.35, 0.65)
+const CAM_STIFFNESS := 3.2   ## mais alto = alcança a nave mais rápido
+## Perspectiva: com a câmera no alto você "vê mais chão" (morros, algas, picos
+## esticam a partir da base); embaixo, o chão achata. Mais nas camadas da
+## frente. Ao andar de lado o chão se inclina um pouco contra o movimento.
+const PERSPECTIVE := 0.35
+const LEAN := 0.00016
+const LEAN_MAX := 0.12
+
+var world   ## PedroWorld
+## Papel de parede animado: mostra sempre este cenário (índice de THEMES),
+## sem depender da missão. -1 = modo Missão (segue a fase em andamento).
+var forced := -1
+var level := -1         ## fase mostrada agora
+var alpha := 0.0
+var time := 0.0
+var cam := Vector2.ZERO       ## posição da câmera virtual (px, relativa ao centro)
+var cam_vel := Vector2.ZERO   ## velocidade da câmera (px/s)
+var _rng := RandomNumberGenerator.new()
+var _items := {}        ## formas sorteadas (geradas ao trocar de fase)
+var _layers: Array = []
+var _built_size := Vector2.ZERO
+var _frame := 0
+var _t := PedroDraw.Tris.new()   ## lote de triângulos das camadas animadas (1 chamada)
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	visible = false
+	resized.connect(_on_resized)
+
+
+## Cenário de uma fase: o que a fase pede ("theme"); sem fase, repete os 5.
+static func theme_for(lv: int) -> String:
+	var all := PedroMission.levels()
+	if lv >= 0 and lv < all.size() and all[lv].has("theme"):
+		return all[lv].theme
+	return THEMES[posmod(lv, THEMES.size())]
+
+
+func current_theme() -> String:
+	return theme_for(level) if level >= 0 else ""
+
+
+func layer_count() -> int:
+	return _layers.size()
+
+
+## Quantas camadas redesenham sozinhas (as outras só andam).
+func animated_layer_count() -> int:
+	return _layers.filter(func(l): return l.every > 0).size()
+
+
+func _process(delta: float) -> void:
+	if forced >= 0 and world and world.in_mission():
+		visible = false   # papel de parede animado: a missão desenha o dela por cima
+		return
+	var want := forced
+	if forced < 0 and world and world.in_mission():
+		want = world.mission.level
+	if want >= 0 and want != level:
+		if alpha <= 0.01 or level < 0:
+			_set_level(want)
+		else:
+			alpha = maxf(0.0, alpha - delta / (FADE * 0.5))   # some para trocar de cenário
+	var target := 1.0 if want >= 0 and want == level else 0.0
+	alpha = move_toward(alpha, target, delta / FADE)
+	if alpha <= 0.0 and want < 0 and level >= 0:
+		level = -1
+		_clear_layers()
+	visible = alpha > 0.0
+	if not visible:
+		return
+	modulate.a = alpha
+	time += delta
+	_frame += 1
+	var aim := Vector2.ZERO
+	if world and world.is_ship_flying():
+		aim = (world.ship_state.pos - get_global_rect().get_center()) * CAM_RANGE
+	_follow(aim, delta)
+	_place_layers()
+
+
+## Mola criticamente amortecida (o "smooth damp" das câmeras): chega no alvo
+## macio, sem oscilar, e guarda a velocidade para a inclinação.
+func _follow(target: Vector2, delta: float) -> void:
+	if delta <= 0.0:
+		return
+	var x := cam - target
+	var e := exp(-CAM_STIFFNESS * delta)
+	var tmp := (cam_vel + x * CAM_STIFFNESS) * delta
+	cam_vel = (cam_vel - tmp * CAM_STIFFNESS) * e
+	cam = target + (x + tmp) * e
+
+
+func _place_layers() -> void:
+	var h := size.y
+	var tilt := clampf(cam.y / maxf(1.0, h * 0.5 * CAM_RANGE.y), -1.0, 1.0)   # -1 nave no alto, 1 embaixo
+	var lean := clampf(-cam_vel.x * LEAN, -LEAN_MAX, LEAN_MAX)
+	for l in _layers:
+		if l.para:
+			l.para.scroll_offset = -cam * l.depth
+		if l.ground:
+			# estica/achata a partir da base (a base fica parada) e inclina
+			var k: float = 1.0 - tilt * l.depth * PERSPECTIVE
+			l.scale = Vector2(1.0, k)
+			l.position.y = h * (1.0 - k)
+			l.skew = lean * l.depth
+		var light: bool = world != null and world.light_mode
+		if l.has_meta("shine"):   # modo leve (aparelho fraco): sem o reflexo
+			l.material = null if light else l.get_meta("shine")
+		var every: int = l.every * (2 if light else 1)
+		if every > 0 and _frame % every == 0:
+			l.queue_redraw()
+
+
+func _set_level(lv: int) -> void:
+	level = lv
+	_rng.seed = 7700 + hash(theme_for(lv)) % 1000
+	_items = _gen(theme_for(lv))
+	_build_layers()
+
+
+func _on_resized() -> void:
+	if level >= 0 and size != _built_size:
+		_build_layers()
+
+
+func _clear_layers() -> void:
+	for l in _layers:
+		var top: Node = l.para if l.para else l
+		remove_child(top)   # sai já (não desenha mais um quadro com o cenário novo)
+		top.queue_free()
+	_layers.clear()
+
+
+# ================================================================ camadas
+
+## O desenho de uma camada (fica dentro de um Parallax2D, ou parado se depth = 0).
+class Layer extends Node2D:
+	var depth := 0.0     ## 0 = parada; maior = mais perto (anda mais)
+	var speed := 0.0     ## px/s de andar sozinha (vezes depth)
+	var every := 0       ## 0 = desenho fixo; N = redesenha a cada N quadros
+	var drawer: Callable ## func(camada, largura, altura)
+	var host             ## o MissionParallax
+	var para: Parallax2D ## o Parallax2D que move esta camada (null se parada)
+	var ground := false  ## chão: ganha a perspectiva (estica e inclina)
+	var tex: Texture2D   ## camada fixa já virou imagem (ver _bake_static)
+	var tex_pos := Vector2.ZERO
+
+	func _draw() -> void:
+		if tex:
+			draw_texture(tex, tex_pos)
+		else:
+			drawer.call(self, host.size.x, host.size.y)
+
+
+func _layer(drawer: Callable, depth := 0.0, speed := 0.0, every := 0, ground := false) -> void:
+	var l := Layer.new()
+	l.ground = ground
+	l.drawer = drawer
+	l.depth = depth
+	l.speed = speed
+	l.every = every
+	l.host = self
+	if depth > 0.0:
+		var p := Parallax2D.new()
+		p.ignore_camera_scroll = true        # o desktop não tem Camera2D
+		p.repeat_size = Vector2(size.x, 0)   # repete na horizontal, sem emenda
+		p.repeat_times = 1   # 3 cópias (−L, 0, +L) já cobrem a tela; 2 desenhava 5
+		p.autoscroll = Vector2(-speed * depth, 0)
+		p.add_child(l)
+		add_child(p)
+		l.para = p
+	else:
+		add_child(l)
+	_layers.append(l)
+
+
+## Brilho que passa de vez em quando pelos objetos de fundo (um reflexo branco
+## em diagonal). Um shader só desenha onde o objeto tem cor, então funciona na
+## camada já virada imagem; barato (uma conta por pixel, sem textura extra).
+const SHINE_SHADER := """
+shader_type canvas_item;
+uniform float period = 7.0;     // segundos entre um reflexo e outro
+uniform float offset = 0.0;     // cada camada reflete numa hora
+uniform float strength = 0.55;
+varying vec2 lp;
+void vertex() { lp = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	vec4 c = texture(TEXTURE, UV) * COLOR;
+	float t = mod(TIME + offset, period) / period;   // 0..1
+	float pos = mix(-600.0, 2600.0, t);
+	float d = lp.x + lp.y * 0.6 - pos;
+	float band = exp(-d * d / 1800.0);
+	c.rgb += vec3(band * strength) * c.a;
+	COLOR = c;
+}
+"""
+static var _shine_sh: Shader
+
+func _shine_layer(drawer: Callable, depth := 0.0, speed := 0.0, every := 0, ground := false) -> void:
+	_layer(drawer, depth, speed, every, ground)
+	if _shine_sh == null:
+		_shine_sh = Shader.new()
+		_shine_sh.code = SHINE_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = _shine_sh
+	mat.set_shader_parameter("offset", float(_layers.size()) * 2.3)
+	mat.set_shader_parameter("strength", 0.28 + depth * 0.35)
+	_layers[-1].material = mat
+	_layers[-1].set_meta("shine", mat)
+
+
+func _build_layers() -> void:
+	_clear_layers()
+	_built_size = size
+	match theme_for(level):
+		"pantano":
+			_layer(_pantano_sky)
+			_layer(_stars.bind(Color(0.7, 1.0, 0.6)), 0.08, 6.0)
+			_obj_layer(_goo.bind(0), _items.goo[0], 0.15, 14.0)
+			_obj_layer(_goo.bind(1), _items.goo[1], 0.35, 14.0)
+			_layer(_ridge.bind(0, Color(0.06, 0.2, 0.08)), 0.25, 14.0, 0, true)
+			_layer(_ridge.bind(1, Color(0.05, 0.15, 0.06)), 0.55, 14.0, 0, true)
+			_layer(_ridge.bind(2, Color(0.03, 0.1, 0.04)), 0.85, 14.0, 0, true)
+			_layer(_pantano_near, 1.0, 14.0, 0, true)
+			_layer(_floaters.bind("bubbles", Color(0.6, 1.0, 0.5), -40.0, true, 0.0), 0.6, 0.0, 2)
+		"nebulosa":
+			_layer(_grad_sky.bind(Color(0.05, 0.01, 0.1), Color(0.14, 0.03, 0.2)))
+			_layer(_stars.bind(Color(1.0, 0.85, 1.0)), 0.1, 8.0)
+			_layer(_nebula_clouds, 0.2, 10.0)
+			_obj_layer(_clumps.bind(0), _items.clumps[0], 0.15, 10.0)
+			_obj_layer(_clumps.bind(1), _items.clumps[1], 0.45, 10.0)
+			_layer(_nebula_eyes, 0.4, 10.0, 3)
+			_layer(_floaters.bind("dust", Color(1.0, 0.7, 1.0), 0.0, false, 18.0), 0.7, 0.0, 2)
+		"frota":
+			_layer(_frota_sky)
+			_layer(_streaks.bind(0), 0.15, 60.0)
+			_obj_layer(_carriers.bind(0), _items.carriers[0], 0.1, 20.0)
+			_obj_layer(_carriers.bind(1), _items.carriers[1], 0.3, 20.0)
+			_layer(_streaks.bind(1), 0.35, 60.0)
+			_layer(_streaks.bind(2), 0.7, 60.0)
+			_layer(_frota_ships, 0.5, 40.0, 2)
+			_layer(_floaters.bind("debris", Color(0.6, 0.75, 0.85), 0.0, false, 90.0), 0.8, 0.0, 2)
+		"abismo":
+			_layer(_abismo_sky)
+			_layer(_stars.bind(Color(1.0, 0.6, 0.9)), 0.08, 3.0)
+			_shine_layer(_reef.bind(0), 0.15, 10.0, 0, true)
+			_layer(_kelp.bind(0), 0.25, 10.0, 0, true)
+			_layer(_kelp.bind(1), 0.6, 10.0, 0, true)
+			_shine_layer(_reef.bind(1), 0.7, 10.0, 0, true)
+			_layer(_abismo_jellies, 0.5, 10.0, 2)
+			_layer(_kelp.bind(2), 0.95, 10.0, 3, true)
+			_layer(_floaters.bind("bubbles", Color(1.0, 0.8, 1.0), -55.0, true, 0.0), 0.7, 0.0, 2)
+		"cristal":
+			_layer(_grad_sky.bind(Color(0.02, 0.03, 0.1), Color(0.1, 0.12, 0.25)))
+			_layer(_stars.bind(Color(0.85, 0.95, 1.0)), 0.08, 6.0)
+			_layer(_aurora, 0.0, 0.0, 3)
+			_obj_layer(_gems.bind(0), _items.gems[0], 0.12, 9.0)
+			_obj_layer(_gems.bind(1), _items.gems[1], 0.35, 9.0)
+			_layer(_spires.bind(0, Color(0.25, 0.3, 0.55)), 0.2, 9.0, 0, true)
+			_layer(_spires.bind(1, Color(0.35, 0.45, 0.75)), 0.55, 9.0, 0, true)
+			_layer(_spires.bind(2, Color(0.5, 0.65, 0.95)), 0.9, 9.0, 0, true)
+			_layer(_cristal_float, 0.6, 9.0, 2)
+		var th:
+			# cenário de um pacote de missões
+			for pk in PedroMission.packs():
+				if pk.has_method("build_parallax") and th in pk.themes():
+					pk.build_parallax(self, th)
+					break
+	_place_layers()
+	_bake_static.call_deferred()
+
+
+## Camadas que não se animam sozinhas (morros, algas, picos, nuvens...) viram
+## Objetos de fundo que balançam e giram (gosma, gemas, discos...): cada um
+## vira UMA imagem pronta e depois só a imagem gira e balança. Antes cada
+## objeto era refeito com polígonos a cada 3 quadros (caro no celular).
+## drawer: o desenho da camada inteira (usa a lista `items`, que é trocada
+## por um item só na hora de gerar cada imagem). rot_amp/bob: o mesmo giro e
+## balanço que o drawer usa (sin(t*0.5+g[3])*rot_amp e sin(t*0.7+g[3])*bob*r).
+## Objetos com animação por dentro (luz piscando etc.) devem usar _shine_layer.
+func _obj_layer(drawer: Callable, items: Array, depth: float, speed: float, rot_amp := 0.16, bob := 0.12) -> void:
+	var data := {"items": items, "tex": [], "w": 0.0, "h": 0.0, "amp": rot_amp, "bob": bob, "pending": false, "drawer": drawer}
+	_shine_layer(_obj_draw.bind(data), depth, speed, 3)
+
+
+func _obj_draw(ci: CanvasItem, w: float, h: float, data: Dictionary) -> void:
+	var items: Array = data.items
+	var texs: Array = data.tex
+	if texs.size() != items.size() or data.w != w or data.h != h:
+		data.drawer.call(ci, w, h)   # ainda sem imagem: desenho direto
+		if not data.pending and DisplayServer.get_name() != "headless":
+			data.pending = true
+			_obj_bake.call_deferred(data, w, h)
+		return
+	for i in items.size():
+		var g: Array = items[i]
+		var r: float = g[2]
+		var bob: float = sin(time * 0.7 + g[3]) * data.bob * r
+		var rot: float = sin(time * 0.5 + g[3]) * data.amp
+		var c := Vector2(g[0] * w, g[1] * h + bob)
+		var tx: Texture2D = texs[i][0]
+		ci.draw_set_transform(c, rot, Vector2.ONE)
+		ci.draw_texture(tx, texs[i][1])
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _obj_bake(data: Dictionary, w: float, h: float) -> void:
+	PedroWorld.keep_awake(1.0)
+	var items: Array = data.items
+	var cells := []
+	var total := 0
+	for g in items:
+		var cell := int(ceil(float(g[2]) * 3.6)) + 12
+		cells.append(cell)
+		total += cell
+	var vp := SubViewport.new()
+	vp.size = Vector2i(maxi(total, 1), maxi(1, cells.max() if not cells.is_empty() else 1))
+	vp.transparent_bg = true
+	vp.disable_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var x := 0
+	for i in items.size():
+		var g: Array = items[i]
+		var painter := Node2D.new()
+		# leva o objeto (parado, sem giro nem balanço) para o meio da célula
+		var tb: float = -float(g[3]) / 0.5   # hora em que sin(t*0.5+g[3]) = 0: sem giro
+		var bob_b: float = sin(tb * 0.7 + g[3]) * data.bob * float(g[2])   # o balanço nessa hora
+		painter.position = Vector2(x + cells[i] / 2.0, cells[i] / 2.0) - Vector2(g[0] * w, g[1] * h + bob_b)
+		painter.draw.connect(func():
+			var saved := items.duplicate()
+			var t0 := time
+			time = tb
+			items.clear()
+			items.append(g)
+			data.drawer.call(painter, w, h)
+			items.clear()
+			items.append_array(saved)
+			time = t0)
+		vp.add_child(painter)
+		x += cells[i]
+	add_child(vp)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var img := vp.get_texture().get_image()
+	vp.queue_free()
+	data.pending = false
+	if img == null or img.is_empty() or size != Vector2(w, h):
+		return
+	var out := []
+	x = 0
+	for i in items.size():
+		var cell: int = cells[i]
+		out.append([ImageTexture.create_from_image(img.get_region(Rect2i(x, 0, cell, cell))), -Vector2(cell, cell) / 2.0])
+		x += cell
+	data.tex = out
+	data.w = w
+	data.h = h
+
+
+## UMA imagem: dezenas de polígonos = 1 chamada de desenho. Ficam de fora o
+## céu e as estrelas (já são baratos e ocupariam uma imagem da tela inteira).
+## Só no modo com placa de vídeo; sem ela fica o desenho direto.
+func _bake_static() -> void:
+	PedroWorld.keep_awake(1.0)   # precisa de quadros desenhados para a imagem sair
+	if DisplayServer.get_name() == "headless":
+		return
+	var w := size.x
+	var h := size.y
+	if w < 2.0 or h < 2.0:
+		return
+	var y0 := -h * 0.6
+	var y1 := h + 500.0
+	for l in _layers.duplicate():
+		if not is_instance_valid(l) or l.every > 0 or l.tex != null:
+			continue
+		if l.depth <= 0.0 or l.drawer.get_method() == "_stars":
+			continue
+		PedroWorld.keep_awake(0.5)
+		var vp := SubViewport.new()
+		vp.size = Vector2i(int(w), int(y1 - y0))
+		vp.transparent_bg = true
+		vp.disable_3d = true
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		var painter := Node2D.new()
+		painter.position = Vector2(0, -y0)
+		var drawer: Callable = l.drawer
+		painter.draw.connect(func(): drawer.call(painter, w, h))
+		vp.add_child(painter)
+		add_child(vp)
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		var img := vp.get_texture().get_image()
+		vp.queue_free()
+		if not is_instance_valid(l) or size != Vector2(w, h) or img == null:
+			continue
+		var used := img.get_used_rect()
+		if used.size.x <= 0 or used.size.y <= 0:
+			continue
+		l.tex = ImageTexture.create_from_image(img.get_region(used))
+		l.tex_pos = Vector2(used.position) + Vector2(0, y0)
+		l.queue_redraw()
+
+
+func baked_count() -> int:
+	return _layers.filter(func(l): return l.tex != null).size()
+
+
+# ================================================================ formas sorteadas
+
+func _gen(th: String) -> Dictionary:
+	var it := {}
+	it.stars = []
+	for i in 130:   # vai além da tela em cima e embaixo: a câmera sobe e desce bastante
+		it.stars.append([Vector2(_rng.randf(), _rng.randf_range(-0.4, 1.4)), _rng.randf_range(0.6, 2.0)])
+	match th:
+		"pantano":
+			it.hills = [_ridge_pts(14, 0.55, 0.12), _ridge_pts(18, 0.68, 0.1), _ridge_pts(24, 0.8, 0.08)]
+			it.shrooms = []
+			for i in 10:
+				it.shrooms.append([_rng.randf(), _rng.randf_range(18, 46), _rng.randf_range(10, 22), _rng.randi_range(1, 2)])
+			it.vines = []
+			for i in 6:
+				it.vines.append([_rng.randf(), _rng.randf_range(0.08, 0.3), _rng.randf() * TAU])
+			it.bubbles = _floater_list(38)
+			it.goo = [_shape_list(7, 0.1, 0.32, 24.0, 40.0), _shape_list(5, 0.2, 0.4, 48.0, 80.0)]
+		"nebulosa":
+			it.clouds = []
+			for i in 10:
+				it.clouds.append([Vector2(_rng.randf(), _rng.randf()), _rng.randf_range(80, 220), _rng.randi_range(0, 2)])
+			it.eyes = []
+			for i in 7:
+				it.eyes.append([Vector2(_rng.randf(), _rng.randf_range(0.1, 0.85)), _rng.randf_range(10, 30), _rng.randf() * 10.0])
+			it.dust = _floater_list(52)
+			it.clumps = [_shape_list(9, 0.08, 0.8, 14.0, 30.0), _shape_list(5, 0.1, 0.75, 34.0, 60.0)]
+		"frota":
+			it.planet = [Vector2(_rng.randf_range(0.15, 0.4), _rng.randf_range(0.2, 0.4)), _rng.randf_range(70, 120)]
+			it.ships = []
+			for i in 6:
+				it.ships.append([Vector2(_rng.randf(), _rng.randf_range(0.15, 0.75)), _rng.randf_range(18, 50)])
+			it.debris = _floater_list(26)
+			it.carriers = [_shape_list(5, 0.12, 0.55, 30.0, 55.0), _shape_list(3, 0.2, 0.6, 70.0, 110.0)]
+		"abismo":
+			it.kelp = [[], [], []]
+			for layer in 3:
+				for i in 8 + layer * 3:
+					it.kelp[layer].append([_rng.randf(), _rng.randf_range(0.25, 0.6) * (1.0 - layer * 0.15), _rng.randf() * TAU])
+			it.jellies = []
+			for i in 6:
+				it.jellies.append([Vector2(_rng.randf(), _rng.randf_range(0.15, 0.8)), _rng.randf_range(12, 30), _rng.randf() * TAU])
+			it.bubbles = _floater_list(44)
+			it.reef = [_shape_list(9, 0.0, 0.0, 30.0, 60.0), _shape_list(6, 0.0, 0.0, 55.0, 95.0)]
+			it.rays = []
+			for i in 5:
+				it.rays.append([_rng.randf(), _rng.randf_range(40, 110)])
+		"cristal":
+			it.spires = [_spire_list(9, 0.45, 1.0), _spire_list(13, 0.32, 0.75), _spire_list(16, 0.22, 0.55)]
+			it.shards = []
+			for i in 10:
+				it.shards.append([Vector2(_rng.randf(), _rng.randf_range(0.1, 0.7)), _rng.randf_range(6, 16), _rng.randf() * TAU])
+			it.snow = _floater_list(60)
+			it.gems = [_shape_list(9, 0.06, 0.6, 10.0, 22.0), _shape_list(5, 0.08, 0.55, 26.0, 46.0)]
+	return it
+
+
+func _ridge_pts(n: int, base: float, amp: float) -> Array:
+	var pts := []
+	for i in n:
+		pts.append(base - _rng.randf() * amp - (amp * 0.6 if i % 3 == 0 else 0.0))
+	pts.append(pts[0])   # termina igual ao começo: emenda certinha na volta
+	return pts
+
+
+func _spire_list(n: int, h: float, w: float) -> Array:
+	var s := []
+	for i in n:
+		s.append([(i + _rng.randf_range(0.1, 0.9)) / n, h * _rng.randf_range(0.5, 1.2), w * _rng.randf_range(0.04, 0.09)])
+	return s
+
+
+## Objetos de fundo espalhados na largura: [x, y (fração), tamanho, semente].
+func _shape_list(n: int, y0: float, y1: float, r0: float, r1: float) -> Array:
+	var a := []
+	for i in n:
+		a.append([(i + _rng.randf_range(0.15, 0.85)) / n, _rng.randf_range(y0, y1), _rng.randf_range(r0, r1), _rng.randf() * TAU])
+	return a
+
+
+## Contorno irregular (polígono "amassado") em volta de um centro.
+static func _lumpy(c: Vector2, r: float, seed: float, n: int, wob: float, squash := 1.0) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for k in n:
+		var a := TAU * k / n
+		var rr := r * (1.0 + wob * sin(k * 2.3 + seed) + wob * 0.5 * sin(k * 5.1 + seed * 2.0))
+		pts.append(c + Vector2(cos(a) * rr, sin(a) * rr * squash))
+	return pts
+
+
+func _floater_list(n: int) -> Array:
+	var f := []
+	for i in n:
+		f.append([Vector2(_rng.randf(), _rng.randf()), _rng.randf_range(1.0, 4.0), _rng.randf_range(0.3, 1.0), _rng.randf() * TAU])
+	return f
+
+
+# ================================================================ desenhos (cada um é uma camada)
+
+func _grad(ci: CanvasItem, w: float, h: float, top: Color, bottom: Color) -> void:
+	ci.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(w, 0), Vector2(w, h + 420), Vector2(0, h + 420)]),
+		PackedColorArray([top, top, bottom, bottom]))
+
+
+func _grad_sky(ci: CanvasItem, w: float, h: float, top: Color, bottom: Color) -> void:
+	_grad(ci, w, h, top, bottom)
+
+
+func _stars(ci: CanvasItem, w: float, h: float, tint: Color) -> void:
+	for s in _items.stars:
+		PedroDraw.dot(ci, Vector2(s[0].x * w, s[0].y * h), s[1] * 0.8, Color(tint, 0.25 + s[1] * 0.25))
+
+
+func _ridge(ci: CanvasItem, w: float, h: float, i: int, col: Color) -> void:
+	var pts: Array = _items.hills[i]
+	var n := pts.size() - 1
+	var poly := PackedVector2Array()
+	for k in pts.size():
+		poly.append(Vector2(k * w / n, pts[k] * h))
+	poly.append(Vector2(w, h + 420))
+	poly.append(Vector2(0, h + 420))
+	ci.draw_colored_polygon(poly, col)
+
+
+func _floaters(ci: CanvasItem, w: float, h: float, key: String, col: Color, vy: float, ring: bool, vx: float) -> void:
+	for f in _items[key]:
+		var depth: float = f[2]
+		var x := fposmod(f[0].x * w - time * vx * depth + sin(time + f[3]) * 8.0, w)
+		var y := fposmod(f[0].y * (h + 400.0) + time * vy * depth, h + 400.0) - 200.0
+		var c := Color(col, 0.25 + depth * 0.5)
+		if ring:
+			PedroDraw.ring(ci, Vector2(x, y), f[1] * (1.0 + depth) + 0.6, c)
+		else:
+			ci.draw_rect(Rect2(x - f[1] * 0.4, y - f[1] * 0.4, f[1] * 0.8, f[1] * 0.8), c)
+
+
+# --- Fase 1: Pântano de Gosma
+func _pantano_sky(ci: CanvasItem, w: float, h: float) -> void:
+	_grad(ci, w, h, Color(0.02, 0.07, 0.04), Color(0.09, 0.22, 0.08))
+	var moon := Vector2(w * 0.78, h * 0.2)
+	for k in 3:
+		PedroDraw.dot(ci, moon, 70.0 + k * 24.0, Color(0.5, 1.0, 0.3, 0.06))
+	PedroDraw.dot(ci, moon, 62.0, Color(0.62, 0.95, 0.35))
+	PedroDraw.dot(ci, moon + Vector2(-18, -10), 14.0, Color(0.45, 0.8, 0.25))
+	PedroDraw.dot(ci, moon + Vector2(20, 18), 9.0, Color(0.45, 0.8, 0.25))
+
+
+func _pantano_near(ci: CanvasItem, w: float, h: float) -> void:
+	for m in _items.shrooms:
+		var x: float = m[0] * w
+		var base: float = h * (0.86 + 0.04 * m[3])
+		var top: float = base - m[1]
+		ci.draw_line(Vector2(x, base), Vector2(x, top), Color(0.75, 0.85, 0.6), 3.0)
+		PedroDraw.dot(ci, Vector2(x, top), m[2] * 1.8, Color(0.4, 1.0, 0.5, 0.1))
+		var cap := PackedVector2Array()
+		for k in 9:
+			var a := PI + PI * k / 8.0
+			cap.append(Vector2(x, top) + Vector2(cos(a) * m[2], sin(a) * m[2] * 0.7))
+		ci.draw_colored_polygon(cap, Color(0.35, 0.95, 0.55))
+	for v in _items.vines:
+		var x: float = v[0] * w
+		var len: float = v[1] * h
+		var end := Vector2(x + sin(v[2]) * 6.0, len)
+		ci.draw_line(Vector2(x, -420), end, Color(0.2, 0.6, 0.15, 0.9), 5.0)
+		PedroDraw.dot(ci, end + Vector2(0, 3), 4.0, Color(0.45, 1.0, 0.3, 0.8))
+
+
+# --- Fase 2: Nebulosa dos Olhos
+func _nebula_clouds(ci: CanvasItem, w: float, h: float) -> void:
+	var tints := [Color(0.7, 0.2, 0.9, 0.07), Color(0.95, 0.3, 0.6, 0.06), Color(0.3, 0.4, 1.0, 0.06)]
+	for c in _items.clouds:
+		var p := Vector2(c[0].x * w, c[0].y * h)
+		PedroDraw.dot(ci, p, c[1], tints[c[2]])
+		PedroDraw.dot(ci, p, c[1] * 0.6, tints[c[2]])
+
+
+func _nebula_eyes(ci: CanvasItem, w: float, h: float) -> void:
+	var ship: Vector2 = Vector2(w, h) / 2.0
+	if world and world.is_ship_flying():
+		ship = world.ship_state.pos - get_global_rect().position
+	for e in _items.eyes:
+		var p := Vector2(e[0].x * w, e[0].y * h)
+		var r: float = e[1]
+		_t.dot(p, r * 1.6, Color(0.8, 0.3, 1.0, 0.08))
+		if fmod(time + e[2], 5.0) < 0.15:   # piscou
+			_t.line(p - Vector2(r, 0), p + Vector2(r, 0), Color(0.6, 0.3, 0.8, 0.3), 2.0)
+			continue
+		_t.dot(p, r, Color(0.75, 0.7, 0.85, 0.22))
+		var look := (ship - p).normalized() * r * 0.35
+		_t.dot(p + look, r * 0.5, Color(0.6, 0.25, 0.55, 0.3))
+		_t.dot(p + look, r * 0.22, Color(0.05, 0.0, 0.08, 0.4))
+	_t.flush(ci)
+
+
+# --- Fase 3: Frota dos Discos
+func _frota_sky(ci: CanvasItem, w: float, h: float) -> void:
+	_grad(ci, w, h, Color(0.0, 0.02, 0.07), Color(0.02, 0.07, 0.16))
+	var pc := Vector2(_items.planet[0].x * w, _items.planet[0].y * h)
+	var pr: float = _items.planet[1]
+	PedroDraw.dot(ci, pc, pr * 1.25, Color(0.3, 0.7, 1.0, 0.07))
+	PedroDraw.dot(ci, pc, pr, Color(0.12, 0.35, 0.55))
+	PedroDraw.dot(ci, pc + Vector2(-pr * 0.25, -pr * 0.25), pr * 0.7, Color(0.18, 0.5, 0.7))
+	var ring := PackedVector2Array()
+	for k in 41:
+		var a := TAU * k / 40.0
+		ring.append(pc + Vector2(cos(a) * pr * 1.9, sin(a) * pr * 0.42).rotated(-0.25))
+	ci.draw_polyline(ring, Color(0.6, 0.95, 1.0, 0.6), 4.0)
+
+
+func _streaks(ci: CanvasItem, w: float, h: float, k: int) -> void:
+	var depth: float = [0.15, 0.35, 0.7][k]
+	var n := 0
+	for s in _items.stars:
+		n += 1
+		if n % 3 != k:
+			continue
+		var p := Vector2(s[0].x * w, s[0].y * h)
+		ci.draw_line(p, p + Vector2(depth * 30.0, 0), Color(0.75, 0.95, 1.0, 0.3 + depth * 0.6), s[1])
+
+
+func _frota_ships(ci: CanvasItem, w: float, h: float) -> void:
+	for s in _items.ships:
+		var p := Vector2(s[0].x * w, s[0].y * h + sin(time * 1.4 + s[0].x * 12.0) * 6.0)
+		var r: float = s[1]
+		var hull := PackedVector2Array()
+		for k in 14:
+			var a := TAU * k / 14.0
+			hull.append(p + Vector2(cos(a) * r, sin(a) * r * 0.28))
+		_t.poly(hull, Color(0.25, 0.35, 0.45, 0.35))
+		_t.dot(p - Vector2(0, r * 0.15), r * 0.35, Color(0.4, 1.0, 0.9, 0.25))
+		var on := int(time * 4.0 + s[0].x * 10.0) % 2 == 0
+		_t.dot(p + Vector2(r * 0.7, 0), 2.5, Color(1.0, 0.9, 0.3) if on else Color(1.0, 0.3, 0.3))
+	_t.flush(ci)
+
+
+# --- Fase 4: Abismo dos Polvos
+func _abismo_sky(ci: CanvasItem, w: float, h: float) -> void:
+	_grad(ci, w, h, Color(0.08, 0.02, 0.12), Color(0.02, 0.01, 0.05))
+	for r in _items.rays:
+		var x: float = r[0] * w
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(x - r[1] * 0.3, 0), Vector2(x + r[1] * 0.3, 0), Vector2(x + r[1] * 1.6, h), Vector2(x - r[1] * 0.4, h)]), Color(1.0, 0.5, 0.9, 0.035))
+
+
+func _kelp(ci: CanvasItem, w: float, h: float, layer: int) -> void:
+	var cols := [Color(0.25, 0.05, 0.25), Color(0.18, 0.03, 0.2), Color(0.1, 0.02, 0.12)]
+	var sway := 1.0 if layer == 2 else 0.0   # só a da frente balança (as outras ficam paradas)
+	for k in _items.kelp[layer]:
+		var x: float = k[0] * w
+		var hh: float = k[1] * h
+		var pts := PackedVector2Array()
+		for s in 7:
+			var t := s / 6.0
+			pts.append(Vector2(x + sin(time * 1.2 * sway + k[2] + t * 3.0) * 14.0 * t, h + 10 - hh * t))
+		_t.polyline(pts, cols[layer], 10.0 - layer * 2.0)
+		_t.dot(pts[6], 5.0 - layer, Color(1.0, 0.4, 0.8, 0.5))
+	_t.flush(ci)
+
+
+func _abismo_jellies(ci: CanvasItem, w: float, h: float) -> void:
+	for j in _items.jellies:
+		var p := Vector2(j[0].x * w, j[0].y * h + sin(time * 0.9 + j[2]) * 18.0)
+		var r: float = j[1] * (1.0 + 0.12 * sin(time * 3.0 + j[2]))
+		_t.dot(p, r * 1.6, Color(1.0, 0.5, 0.9, 0.06))
+		var bell := PackedVector2Array()
+		for k in 9:
+			var a := PI + PI * k / 8.0
+			bell.append(p + Vector2(cos(a) * r, sin(a) * r * 0.8))
+		_t.poly(bell, Color(0.95, 0.55, 1.0, 0.25))
+		for t in 3:
+			var tx := p.x - r * 0.5 + r * 0.5 * t
+			_t.line(Vector2(tx, p.y), Vector2(tx + sin(time * 2.0 + t) * 5.0, p.y + r * 1.8), Color(1.0, 0.6, 1.0, 0.3), 1.5)
+	_t.flush(ci)
+
+
+# --- Fase 5: Trono de Cristal
+func _aurora(ci: CanvasItem, w: float, h: float) -> void:
+	var cols := [Color(0.4, 1.0, 0.85, 0.2), Color(0.6, 0.5, 1.0, 0.16), Color(0.4, 0.8, 1.0, 0.12)]
+	for band in 3:
+		var pts := PackedVector2Array()
+		for i in 17:
+			pts.append(Vector2(i * w / 16.0, h * (0.18 + band * 0.07) + sin(i * 0.7 + time * 0.6 + band) * 24.0))
+		_t.polyline(pts, cols[band], 24.0 - band * 6.0)
+	_t.flush(ci)
+
+
+func _spires(ci: CanvasItem, w: float, h: float, layer: int, col: Color) -> void:
+	for s in _items.spires[layer]:
+		var x: float = s[0] * w
+		var base := h + 4
+		var hw: float = s[2] * w * 0.5
+		var top: float = base - s[1] * h
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(x - hw, base), Vector2(x, top), Vector2(x + hw, base)]), Color(col, 0.85))
+		ci.draw_line(Vector2(x, top), Vector2(x - hw * 0.3, base), Color(1, 1, 1, 0.18), 1.5)
+		if layer == 2:
+			PedroDraw.dot(ci, Vector2(x, top + 6), 3.0, Color(0.8, 1.0, 1.0, 0.8))
+
+
+func _cristal_float(ci: CanvasItem, w: float, h: float) -> void:
+	for sh in _items.shards:
+		var p := Vector2(sh[0].x * w, sh[0].y * h + sin(time + sh[2]) * 10.0)
+		var r: float = sh[1]
+		var a: float = time * 0.8 + sh[2]
+		_t.poly(PackedVector2Array([p + Vector2(0, -r).rotated(a), p + Vector2(r * 0.5, 0).rotated(a), p + Vector2(0, r).rotated(a), p + Vector2(-r * 0.5, 0).rotated(a)]), Color(0.7, 0.85, 1.0, 0.25))
+	_t.flush(ci)
+	_floaters(ci, w, h, "snow", Color(1, 1, 1), 35.0, false, 12.0)
+
+
+# ================================================================ objetos poligonais de fundo
+# Regra para não brigar com o jogo: tudo escuro, pouco saturado e meio
+# transparente; quanto mais longe, menor e mais apagado. Inimigos, tiros e
+# itens são claros e com contorno, então se destacam por cima. Camadas fixas
+# (viram imagem uma vez em _bake_static).
+
+# --- Pântano: montes de gosma com gotas pingando
+func _goo(ci: CanvasItem, w: float, h: float, layer: int) -> void:
+	var base: Color = [Color(0.14, 0.42, 0.34, 0.9), Color(0.12, 0.36, 0.3, 1.0)][layer]
+	for g in _items.goo[layer]:
+		var c := Vector2(g[0] * w, g[1] * h)
+		var r: float = g[2]
+		ci.draw_set_transform(c + Vector2(0, sin(time * 0.7 + g[3]) * 0.12 * r), sin(time * 0.5 + g[3]) * 0.16, Vector2.ONE)   # balança e gira devagar
+		c = Vector2.ZERO
+		var body := _lumpy(c, r, g[3], 18, 0.12, 0.75)
+		ci.draw_colored_polygon(body, base)
+		body.append(body[0])
+		ci.draw_polyline(body, Color(base.lightened(0.35), base.a), 2.0)
+		ci.draw_colored_polygon(_lumpy(c + Vector2(-r * 0.25, -r * 0.25), r * 0.35, g[3] + 1.0, 10, 0.1, 0.7), Color(base.lightened(0.25), base.a * 0.6))
+		for k in 3:   # gotas escorrendo embaixo
+			var x: float = c.x - r * 0.5 + r * 0.5 * k
+			var len: float = r * (0.35 + 0.3 * absf(sin(g[3] + k)))
+			var y: float = c.y + r * 0.6
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(x - 4, y), Vector2(x + 4, y), Vector2(x + 2, y + len), Vector2(x - 2, y + len)]), base)
+			PedroDraw.dot(ci, Vector2(x, y + len + 2), 3.5 + layer, base)
+
+# --- Nebulosa: aglomerados de gás em polígonos, alguns com um olho fechado
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+func _clumps(ci: CanvasItem, w: float, h: float, layer: int) -> void:
+	var base: Color = [Color(0.5, 0.27, 0.66, 0.85), Color(0.42, 0.2, 0.58, 0.95)][layer]
+	for g in _items.clumps[layer]:
+		var c := Vector2(g[0] * w, g[1] * h)
+		var r: float = g[2]
+		ci.draw_set_transform(c + Vector2(0, sin(time * 0.7 + g[3]) * 0.12 * r), sin(time * 0.5 + g[3]) * 0.16, Vector2.ONE)   # balança e gira devagar
+		c = Vector2.ZERO
+		var body := _lumpy(c, r, g[3], 14, 0.18)
+		ci.draw_colored_polygon(body, base)
+		body.append(body[0])
+		ci.draw_polyline(body, Color(base.lightened(0.3), base.a), 2.0)
+		ci.draw_colored_polygon(_lumpy(c + Vector2(r * 0.5, r * 0.1), r * 0.6, g[3] + 2.0, 10, 0.15), base.darkened(0.2))
+		if int(g[3] * 10.0) % 2 == 0:   # olho dormindo
+			ci.draw_arc(c + Vector2(0, -r * 0.05), r * 0.3, 0.2, PI - 0.2, 8, Color(0.75, 0.5, 0.9, base.a), 2.0)
+
+# --- Frota: naves-transportadoras e discos estacionados ao longe
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+func _carriers(ci: CanvasItem, w: float, h: float, layer: int) -> void:
+	var hull: Color = [Color(0.26, 0.38, 0.52, 0.95), Color(0.22, 0.33, 0.46, 1.0)][layer]
+	for g in _items.carriers[layer]:
+		var c := Vector2(g[0] * w, g[1] * h)
+		var r: float = g[2]
+		ci.draw_set_transform(c + Vector2(0, sin(time * 0.7 + g[3]) * 0.12 * r), sin(time * 0.5 + g[3]) * 0.16, Vector2.ONE)   # balança e gira devagar
+		c = Vector2.ZERO
+		var disc := PackedVector2Array()
+		for k in 20:
+			var a := TAU * k / 20.0
+			disc.append(c + Vector2(cos(a) * r, sin(a) * r * 0.22))
+		ci.draw_colored_polygon(disc, hull)
+		disc.append(disc[0])
+		ci.draw_polyline(disc, Color(hull.lightened(0.3), hull.a), 1.5)
+		var dome := PackedVector2Array()
+		for k in 9:
+			var a := PI + PI * k / 8.0
+			dome.append(c + Vector2(cos(a) * r * 0.4, sin(a) * r * 0.3 - r * 0.05))
+		ci.draw_colored_polygon(dome, hull.lightened(0.08))
+		ci.draw_rect(Rect2(c + Vector2(-r * 0.08, r * 0.15), Vector2(r * 0.16, r * 0.5)), hull.darkened(0.2))   # torre de atracação
+		for k in 6:
+			PedroDraw.dot(ci, c + Vector2(-r * 0.75 + k * r * 0.3, r * 0.02), 1.5 + layer, Color(0.5, 0.9, 1.0, 0.35))
+
+# --- Abismo: rochas do fundo do mar com corais e conchas (chão)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+func _reef(ci: CanvasItem, w: float, h: float, layer: int) -> void:
+	var rock: Color = [Color(0.4, 0.16, 0.45), Color(0.36, 0.13, 0.4)][layer]
+	var coral: Color = [Color(0.9, 0.35, 0.7, 0.9), Color(0.85, 0.3, 0.65, 1.0)][layer]
+	var floor_y := h * (0.82 + 0.06 * layer)
+	for g in _items.reef[layer]:
+		var c := Vector2(g[0] * w, floor_y)
+		var r: float = g[2]
+		ci.draw_set_transform(c + Vector2(0, sin(time * 0.7 + g[3]) * 0.0 * r), sin(time * 0.5 + g[3]) * 0.05, Vector2.ONE)   # balança e gira devagar
+		c = Vector2.ZERO
+		var body := _lumpy(c, r, g[3], 12, 0.15, 0.6)
+		ci.draw_colored_polygon(body, rock)
+		body.append(body[0])
+		ci.draw_polyline(body, rock.lightened(0.25), 2.0)
+		for k in 3:   # leque de coral
+			var b := c + Vector2(-r * 0.4 + k * r * 0.4, -r * 0.45)
+			var tip := b + Vector2(sin(g[3] + k) * r * 0.3, -r * (0.5 + 0.2 * (k % 2)))
+			ci.draw_line(b, tip, coral, 4.0 - layer)
+			ci.draw_line(b.lerp(tip, 0.5), b.lerp(tip, 0.5) + Vector2(r * 0.2, -r * 0.2), coral, 3.0 - layer)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	ci.draw_rect(Rect2(0, floor_y + 4, w, h), rock)
+
+# --- Cristal: gemas facetadas flutuando (face clara e face escura)
+func _gems(ci: CanvasItem, w: float, h: float, layer: int) -> void:
+	var a0: float = [0.88, 1.0][layer]
+	for g in _items.gems[layer]:
+		var c := Vector2(g[0] * w, g[1] * h)
+		var r: float = g[2]
+		ci.draw_set_transform(c + Vector2(0, sin(time * 0.7 + g[3]) * 0.12 * r), sin(time * 0.5 + g[3]) * 0.16, Vector2.ONE)   # balança e gira devagar
+		c = Vector2.ZERO
+		var rot: float = g[3] * 0.3
+		var top := c + Vector2(0, -r * 1.4).rotated(rot)
+		var bot := c + Vector2(0, r * 1.1).rotated(rot)
+		var l := c + Vector2(-r * 0.7, 0).rotated(rot)
+		var m := c + Vector2(r * 0.05, r * 0.15).rotated(rot)
+		var rr := c + Vector2(r * 0.7, 0).rotated(rot)
+		ci.draw_colored_polygon(PackedVector2Array([top, l, m]), Color(0.55, 0.72, 1.0, a0))
+		ci.draw_colored_polygon(PackedVector2Array([top, m, rr]), Color(0.36, 0.46, 0.8, a0))
+		ci.draw_colored_polygon(PackedVector2Array([l, bot, m]), Color(0.4, 0.5, 0.85, a0))
+		ci.draw_colored_polygon(PackedVector2Array([m, bot, rr]), Color(0.24, 0.3, 0.58, a0))
+		ci.draw_line(top, m, Color(0.7, 0.85, 1.0, a0 * 0.5), 1.0)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -1,0 +1,11 @@
+{
+ "id": "missoes2",
+ "nome": "Missões: Grupo 2",
+ "versao": "1.3",
+ "autor": "Pedro",
+ "categoria": "Jogos",
+ "descricao": "Mais missões para a Nave: uma fase bônus de doces no espaço e 5 fases novas (Vulcões de Plasma, Cidade Neon, Selva de Esporos, Tempestade Elétrica e Núcleo do Vírus), com mais inimigos, 6 alienígenas novos e 5 chefões. Aparece no botão Missão da Nave.",
+ "godot": "4.7",
+ "principal": "res://apps/missoes2/main.gd",
+ "permissoes": ["world", "som"]
+}

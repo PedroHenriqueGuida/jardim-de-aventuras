@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baixar o PedroOS</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #eaf6ff;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(70, 90, 255, .25), transparent 45%),
+      radial-gradient(circle at 85% 75%, rgba(190, 60, 220, .2), transparent 45%),
+      #05060f;
+  }
+  main {
+    width: min(560px, 92vw); padding: 32px 28px; border-radius: 20px;
+    background: rgba(140, 190, 255, .08); border: 1px solid rgba(210, 235, 255, .3);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
+  }
+  h1 { margin: 0 0 4px; font-size: 2rem; letter-spacing: .04em; color: #9eebff; }
+  .sub { margin: 0 0 24px; opacity: .7; }
+  a.btn {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin: 12px 0; padding: 16px 18px; border-radius: 14px; text-decoration: none;
+    color: #fff; font-weight: 600; font-size: 1.1rem;
+    background: rgba(90, 240, 190, .16); border: 2px solid rgba(90, 240, 190, .65);
+    transition: background .15s;
+  }
+  a.btn:hover, a.btn:focus { background: rgba(90, 240, 190, .3); }
+  a.btn.alt { background: rgba(158, 235, 255, .12); border-color: rgba(158, 235, 255, .55); }
+  a.btn small { font-weight: 400; opacity: .7; font-size: .85rem; }
+  .ver { margin-top: 22px; font-size: .9rem; opacity: .75; }
+  .notas { margin-top: 6px; font-size: .9rem; opacity: .85; }
+  .dica { margin-top: 18px; font-size: .8rem; opacity: .55; line-height: 1.4; }
+</style>
+</head>
+<body>
+<main>
+  <h1>PedroOS</h1>
+  <p class="sub">Um sistema com jogo de nave, loja de apps e muito mais.</p>
+
+  <a class="btn" href="https://github.com/PedroHenriqueGuida/PedroStore/releases/latest/download/PedroOS-windows.zip">
+    Baixar para Windows <small>.zip</small></a>
+  <a class="btn" href="https://github.com/PedroHenriqueGuida/PedroStore/releases/latest/download/PedroOS.apk">
+    Baixar para Android <small>.apk</small></a>
+  <a class="btn" href="https://github.com/PedroHenriqueGuida/PedroStore/releases/latest/download/PedroOS-linux.zip">
+    Baixar para Linux <small>.zip (64 bits)</small></a>
+  <p class="dica">Computador antigo? Se aparecer “CPU with SSE 4.2 instruction set support is required”, use a versão de 32 bits:
+    <a href="https://github.com/PedroHenriqueGuida/PedroStore/releases/latest/download/PedroOS-windows32.zip">Windows 32 bits</a> •
+    <a href="https://github.com/PedroHenriqueGuida/PedroStore/releases/latest/download/PedroOS-linux32.zip">Linux 32 bits</a></p>
+  <a class="btn alt" href="../nave/">Jogar a Nave Espacial no navegador <small>só o jogo</small></a>
+  <a class="btn alt" href="../">Abrir o PedroOS no navegador <small>sem instalar</small></a>
+
+  <div class="ver" id="ver">Versão mais recente</div>
+  <div class="notas" id="notas"></div>
+  <p class="dica">
+    Windows: descompacte e abra o PedroOS.exe. Android: permita instalar apps de fora da loja quando o celular pedir.
+    Linux: descompacte e abra o PedroOS.x86_64 (se não abrir com dois cliques, rode <code>./PedroOS.x86_64</code> no terminal; na de 32 bits, <code>./PedroOS.x86_32</code>).
+    Depois de instalado, o PedroOS se atualiza sozinho.
+  </p>
+</main>
+<script>
+  fetch("../versao.json?t=" + Date.now()).then(r => r.json()).then(v => {
+    document.getElementById("ver").textContent = "Versão " + v.versao;
+    if (v.notas) document.getElementById("notas").textContent = v.notas;
+  }).catch(() => {});
+</script>
+</body>
+</html>

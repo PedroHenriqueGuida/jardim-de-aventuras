@@ -1,0 +1,10 @@
+{
+ "id": "breakout",
+ "nome": "Breakout",
+ "versao": "1.1",
+ "autor": "Pedro",
+ "descricao": "Breakout jogado no desktop inteiro: as janelas abertas e os ícones são os tijolos. Cada batida faz o app reagir como a um tiro; janela leva 3 batidas, ícone 1. No fim do jogo tudo volta ao lugar.",
+ "godot": "4.7",
+ "principal": "res://apps/breakout/main.gd",
+ "permissoes": ["world", "som"]
+}

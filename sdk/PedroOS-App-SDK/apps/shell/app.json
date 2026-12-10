@@ -1,0 +1,10 @@
+{
+ "id": "shell",
+ "nome": "PedroShell",
+ "versao": "1.0",
+ "autor": "Pedro",
+ "descricao": "Terminal do PedroOS: arquivos (ls, cd, ver, criar, renomear, apagar para a Lixeira), abrir apps, contas, sons e comandos do World (atirar, asteroide). Um tiro corrompe a linha atingida; desfazer conserta e também traz de volta o que foi apagado.",
+ "godot": "4.7",
+ "principal": "res://apps/shell/main.gd",
+ "permissoes": ["world", "som", "arquivos"]
+}

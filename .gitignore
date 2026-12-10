@@ -1,0 +1,14 @@
+# Godot
+.godot/
+sdk/PedroOS-App-SDK/.godot/
+sdk/PedroOS-App-SDK/dist/
+*.tmp
+# Exportações
+export/
+*.apk
+*.aab
+build/
+*.keystore
+
+# Modelo do Android (Nave Play): reinstala com --install-android-build-template
+android/

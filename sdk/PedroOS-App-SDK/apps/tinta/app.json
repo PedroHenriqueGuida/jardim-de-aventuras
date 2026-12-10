@@ -1,0 +1,10 @@
+{
+ "id": "tinta",
+ "nome": "Tinta",
+ "versao": "1.0",
+ "autor": "Pedro",
+ "descricao": "Desenhe com o dedo. Os tiros que atravessam o desktop deixam manchas de tinta. Desfazer tira o último traço ou mancha.",
+ "godot": "4.7",
+ "principal": "res://apps/tinta/main.gd",
+ "permissoes": ["world", "som"]
+}

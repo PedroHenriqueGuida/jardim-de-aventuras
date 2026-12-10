@@ -1,0 +1,77 @@
+{
+ "_leia_me": "Tema sonoro do PedroOS. Cada evento toca um trecho da musica (segundos). Mude inicio/fim/fade a vontade; evento sem trecho usa o som sintetizado.",
+ "arquivo": "res://sons/arrebenta_porta_4.mp3",
+ "eventos": {
+  "ligar": {
+   "inicio": 0.0,
+   "fim": 7.35,
+   "fade": 0.3,
+   "descricao": "contagem 1-2-3-4 + introducao, termina na pausa antes da proxima parte"
+  },
+  "abrir_janela": {
+   "inicio": 46.37,
+   "fim": 46.85,
+   "fade": 0.12,
+   "descricao": "batida forte logo apos uma pequena pausa (energia subindo)"
+  },
+  "fechar_janela": {
+   "inicio": 51.0,
+   "fim": 51.85,
+   "fade": 0.25,
+   "descricao": "fim de frase com a energia caindo"
+  },
+  "aviso": {
+   "inicio": 26.5,
+   "fim": 27.05,
+   "fade": 0.15,
+   "descricao": "a virada curta entre as duas primeiras partes"
+  },
+  "erro": {
+   "inicio": 105.4,
+   "fim": 106.6,
+   "fade": 0.3,
+   "descricao": "batida seguida de parada (primeira parada do final)"
+  },
+  "desligar": {
+   "inicio": 139.17,
+   "fim": 142.6,
+   "fade": 0.3,
+   "descricao": "ultimas batidas ate o som morrer"
+  },
+  "minimizar": {
+   "inicio": 112.74,
+   "fim": 113.49,
+   "fade": 0.2,
+   "descricao": "frase que cai e some (energia descendo)"
+  },
+  "maximizar": {
+   "inicio": 132.55,
+   "fim": 133.3,
+   "fade": 0.15,
+   "descricao": "subida que termina numa batida forte"
+  },
+  "instalar": {
+   "inicio": 59.2,
+   "fim": 59.9,
+   "fade": 0.2,
+   "descricao": "batida forte e brilhante (comemoração)"
+  },
+  "conectar": {
+   "inicio": 30.41,
+   "fim": 31.0,
+   "fade": 0.2,
+   "descricao": "golpe cheio do refrão (dois aparelhos ligados)"
+  }
+ },
+ "abertura": {
+  "_leia_me": "Tempos da animacao de inicializacao, em segundos desde o inicio do trecho 'ligar'.",
+  "contagem": [
+   0.05,
+   0.43,
+   0.82,
+   1.22
+  ],
+  "entrada": 1.61,
+  "batida": 0.401
+ }
+}
