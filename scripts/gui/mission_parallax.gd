@@ -156,6 +156,9 @@ func _on_resized() -> void:
 
 
 func _clear_layers() -> void:
+	_flower_layer = null
+	_fl_anim.clear()
+	_petals.clear()
 	for l in _layers:
 		var top: Node = l.para if l.para else l
 		remove_child(top)   # sai já (não desenha mais um quadro com o cenário novo)
@@ -262,7 +265,9 @@ func _build_layers() -> void:
 			_layer(_grass.bind(0), _ground_depth_frac(0.655), 0.0, 0, true)
 			_layer(_grass.bind(1), _ground_depth_frac(0.78), 0.0, 0, true)
 			_layer(_grass.bind(2), _ground_depth_frac(0.93), 0.0, 0, true)
-			_layer(_pantano_near, _ground_depth_frac(0.9), 0.0, 0, true)        # flores (por cima da grama) e folhas
+			_layer(_pantano_near, _ground_depth_frac(0.9), 0.0, 0, true)        # caules das flores e folhas
+			_layer(_flower_heads, _ground_depth_frac(0.9), 0.0, 1, true)        # cabeças das flores (animadas: levam tiro)
+			_flower_layer = _layers[-1]
 			_layer(_floaters.bind("bubbles", Color(1.0, 0.95, 0.7), -18.0, false, 14.0), 0.6, 0.0, 2)   # pólen
 		"nebulosa":
 			_layer(_grad_sky.bind(Color(0.05, 0.01, 0.1), Color(0.14, 0.03, 0.2)))
@@ -632,6 +637,107 @@ func ground_active() -> bool:
 	return visible and level >= 0 and theme_for(level) == "pantano"
 
 
+# ---------------------------------------------------------------- flores que levam tiro
+# As cabeças das flores são desenhadas a cada quadro (num lote só de
+# triângulos). Tiro nelas: a flor balança, dá um pulinho e solta pétalas
+# voando; o mundo toca o som de pétala e a missão pode soltar prêmios.
+const FLOWER_COLORS := [Color(0.95, 0.4, 0.55), Color(1.0, 0.85, 0.3), Color(0.75, 0.55, 1.0), Color(1.0, 1.0, 1.0)]
+var _flower_layer = null
+var _fl_anim := {}      ## índice -> {"t": hora do tiro, "dir": direção do tiro}
+var _petals: Array = [] ## pétalas soltas voando (coordenadas da camada)
+var _ft := PedroDraw.Tris.new()
+
+
+func _flower_head(i: int, w: float, h: float) -> Array:
+	var m: Array = _items.shrooms[i]
+	var base: float = h * (0.86 + 0.04 * m[3])
+	return [Vector2(m[0] * w, base - m[1] * 2.6), float(m[2])]
+
+
+func _flower_heads(ci: CanvasItem, w: float, h: float) -> void:
+	if _items.is_empty() or not _items.has("shrooms"):
+		return
+	var t := _ft
+	for i in _items.shrooms.size():
+		var fh := _flower_head(i, w, h)
+		var c: Vector2 = fh[0]
+		var r: float = fh[1]
+		var col: Color = FLOWER_COLORS[i % FLOWER_COLORS.size()]
+		var spin := 0.0
+		var sc := 1.0
+		if _fl_anim.has(i):
+			var k: float = time - float(_fl_anim[i].t)
+			if k > 1.2:
+				_fl_anim.erase(i)
+			else:
+				var dmp := exp(-k * 5.0)
+				spin = sin(k * 22.0) * 0.6 * dmp                       # balança
+				c += Vector2(_fl_anim[i].dir) * 10.0 * sin(k * 18.0) * dmp   # empurrada pelo tiro
+				sc = 1.0 + 0.3 * exp(-k * 9.0)                          # pulinho
+		t.dot(c, r * 1.5 * sc, Color(col, 0.18))   # brilho em volta: aparece no meio da grama
+		for k2 in 7:
+			var a := TAU * k2 / 7.0 + spin
+			t.dot(c + Vector2.from_angle(a) * r * 0.78 * sc, r * 0.52 * sc, col.darkened(0.25))
+			t.dot(c + Vector2.from_angle(a) * r * 0.72 * sc, r * 0.44 * sc, col)
+		t.dot(c, r * 0.45 * sc, Color(1.0, 0.7, 0.15))
+		t.dot(c + Vector2(-r * 0.12, -r * 0.12) * sc, r * 0.15 * sc, Color(1, 1, 1, 0.4))
+	# pétalas soltas: caem girando e somem
+	var dt := 1.0 / maxf(1.0, Engine.get_frames_per_second())
+	for p in _petals:
+		p.vel.y += 260.0 * dt
+		p.vel.x *= 0.98
+		p.pos += p.vel * dt
+		p.rot += p.spin * dt
+		p.life -= dt
+		var d := Vector2.from_angle(p.rot)
+		var s: float = p.size
+		var a := clampf(p.life / 0.4, 0.0, 1.0)
+		t.poly(PackedVector2Array([p.pos - d * s, p.pos + d.orthogonal() * s * 0.45, p.pos + d * s, p.pos - d.orthogonal() * s * 0.45]), Color(p.col, a))
+	_petals = _petals.filter(func(p): return p.life > 0.0)
+	t.flush(ci)
+
+
+## Um tiro de `a` a `b` (globais) passou por uma flor? Devolve o índice ou -1.
+func flower_hit(a: Vector2, b: Vector2) -> int:
+	if not ground_active() or _flower_layer == null or not is_instance_valid(_flower_layer) or not _items.has("shrooms"):
+		return -1
+	var r := get_global_rect()
+	var w := r.size.x
+	var d: float = _flower_layer.depth
+	var off := r.position + Vector2(-cam.x * d, -cam.y * d * GROUND_CAM_Y)
+	for i in _items.shrooms.size():
+		var fh := _flower_head(i, w, r.size.y)
+		var rad: float = float(fh[1]) * 1.1
+		for rep_k in [-1.0, 0.0, 1.0]:
+			var c: Vector2 = off + fh[0] + Vector2(rep_k * w, 0)
+			if Geometry2D.get_closest_point_to_segment(c, a, b).distance_to(c) < rad:
+				return i
+	return -1
+
+
+## Centro (global) da flor i, onde ela está agora.
+func flower_center(i: int) -> Vector2:
+	var r := get_global_rect()
+	var d: float = _flower_layer.depth
+	var fh := _flower_head(i, r.size.x, r.size.y)
+	var c: Vector2 = r.position + fh[0] + Vector2(-cam.x * d, -cam.y * d * GROUND_CAM_Y)
+	c.x = r.position.x + fposmod(c.x - r.position.x, r.size.x)
+	return c
+
+
+## A flor i levou um tiro na direção `dir`: balança e solta pétalas.
+func bump_flower(i: int, dir: Vector2) -> void:
+	_fl_anim[i] = {"t": time, "dir": dir.normalized()}
+	var fh := _flower_head(i, size.x, size.y)
+	var col: Color = FLOWER_COLORS[i % FLOWER_COLORS.size()]
+	for k in randi_range(2, 4):
+		if _petals.size() > 60:
+			break
+		_petals.append({"pos": fh[0] + Vector2(randf_range(-6, 6), randf_range(-6, 6)), "rot": randf() * TAU, "spin": randf_range(-8, 8),
+			"vel": dir.normalized() * randf_range(60, 140) + Vector2(randf_range(-60, 60), randf_range(-170, -60)),
+			"size": float(fh[1]) * randf_range(0.35, 0.5), "life": randf_range(0.9, 1.4), "col": col})
+
+
 ## Profundidade do chão numa altura dada como fração da tela (0..1).
 func _ground_depth_frac(fy: float) -> float:
 	return lerpf(GROUND_D_FAR, GROUND_D_NEAR, clampf((fy - GROUND_H) / (1.0 - GROUND_H), 0.0, 1.0))
@@ -757,16 +863,7 @@ func _pantano_near(ci: CanvasItem, w: float, h: float) -> void:
 		# folhinha no caule
 		var lf := Vector2(x, lerpf(base, top, 0.45))
 		ci.draw_colored_polygon(PackedVector2Array([lf, lf + Vector2(m[2] * 0.9, -m[2] * 0.5), lf + Vector2(m[2] * 1.3, -m[2] * 0.05), lf + Vector2(m[2] * 0.5, m[2] * 0.15)]), Color(0.28, 0.62, 0.22))
-		var col: Color = petals[i % petals.size()]
-		var r: float = m[2]
-		PedroDraw.dot(ci, Vector2(x, top), r * 1.5, Color(col, 0.18))   # brilho em volta: aparece no meio da grama
-		for k in 7:   # pétalas
-			var a := TAU * k / 7.0
-			PedroDraw.dot(ci, Vector2(x, top) + Vector2.from_angle(a) * r * 0.78, r * 0.52, col.darkened(0.25))
-			PedroDraw.dot(ci, Vector2(x, top) + Vector2.from_angle(a) * r * 0.72, r * 0.44, col)
-		PedroDraw.dot(ci, Vector2(x, top), r * 0.45, Color(1.0, 0.7, 0.15))
-		PedroDraw.dot(ci, Vector2(x, top) + Vector2(-r * 0.12, -r * 0.12), r * 0.15, Color(1, 1, 1, 0.4))
-		i += 1
+		i += 1   # a cabeça (pétalas) fica em _flower_heads, que mexe quando leva tiro
 	for v in _items.vines:   # folhas penduradas
 		var x: float = v[0] * w
 		var len: float = v[1] * h

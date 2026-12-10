@@ -1539,6 +1539,39 @@ func on_icon_hit(icon: Node, pt: Vector2) -> bool:
 	return false
 
 
+## Jardim: tiro numa flor. Algumas flores seguidas (FLOWER_HITS tiros na mesma
+## flor em pouco tempo) soltam itens; de vez em quando, um power-up.
+const FLOWER_HITS := 4
+const FLOWER_LOOT_COOLDOWN := 5.0
+const FLOWER_POWER_COOLDOWN := 20.0
+var _flower_hits := {}
+var _last_flower_loot := -99.0
+var _last_flower_power := -99.0
+
+func on_flower_hit(i: int, pt: Vector2) -> bool:
+	if not state in ["wave", "pause", "boss", "bonus"]:
+		return false
+	var h: Array = _flower_hits.get(i, [0, -99.0])
+	if time - float(h[1]) > 3.0:
+		h[0] = 0
+	h[0] = int(h[0]) + 1
+	h[1] = time
+	_flower_hits[i] = h
+	if int(h[0]) < FLOWER_HITS:
+		return false
+	_flower_hits[i] = [0, -99.0]
+	if time - _last_flower_power >= FLOWER_POWER_COOLDOWN:
+		_last_flower_power = time
+		drop_power(pt)
+		world.spawn_glyphs(pt, "!", Color(1.0, 0.9, 0.3), 26)
+		return true
+	if time - _last_flower_loot >= FLOWER_LOOT_COOLDOWN:
+		_last_flower_loot = time
+		drop_loot(pt, 2 + rng.randi_range(0, 2))
+		return true
+	return false
+
+
 ## Um tiro acertou uma janela (já filtrado pelo WINDOW_HIT_GAP do mundo).
 ## Janela apanhando demais solta itens de pontos, com tempo de espera.
 func on_window_hit(win: Node, pt: Vector2) -> bool:

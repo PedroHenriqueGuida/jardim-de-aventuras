@@ -320,6 +320,10 @@ func _make_sounds() -> void:
 	sounds["clique"] = _synth(0.025, func(t, k): return sin(TAU * 1800.0 * t) * 0.3 * (1.0 - k))
 	sounds["impacto"] = _synth(0.18, func(t, k):
 		return sin(TAU * lerpf(140.0, 50.0, k) * t) * 0.8 * (1.0 - k))
+	# Jardim: tiro na flor. Ruído marrom (só graves, sem chiado agudo): uma
+	# batida seca e curta nas pétalas + um sopro de vento que vem e vai
+	sounds["petala"] = _petal(0.32, 11)
+	sounds["petala2"] = _petal(0.28, 29)
 	sounds["voar"] = _synth(0.45, func(t, k):
 		return sin(TAU * lerpf(200.0, 900.0, k) * t) * 0.25 * sin(PI * k))
 
@@ -392,6 +396,42 @@ func _noise(dur: float, smooth: float, gain: float) -> AudioStreamWAV:
 		y = y * smooth + rng.randf_range(-1.0, 1.0) * (1.0 - smooth)
 		var v := clampf(y * 6.0 * gain * pow(1.0 - k, 2.0), -1.0, 1.0)
 		data.encode_s16(i * 2, int(v * 32000.0))
+	return _wav(data)
+
+
+## Pétala: ruído marrom (branco integrado com vazamento = quase só graves),
+## passado de novo por um filtro para tirar o que sobrou de agudo.
+## Batida: envelope bem rápido (seco). Vento: o mesmo ruído mais lento,
+## subindo e descendo (seno), mais baixo. Um "tum" curtinho de 150 Hz embaixo.
+func _petal(dur: float, seed: int) -> AudioStreamWAV:
+	var n := int(dur * RATE)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var brown := 0.0
+	var lo := 0.0
+	var wind := 0.0
+	var buf := PackedFloat32Array()
+	buf.resize(n)
+	for i in n:
+		var t := float(i) / RATE
+		var k := float(i) / n
+		var white := rng.randf_range(-1.0, 1.0)
+		brown = brown * 0.985 + white * 0.09
+		lo = lo * 0.82 + brown * 0.18                       # tira os agudos
+		wind = wind * 0.996 + white * 0.03                  # bem grave, o "vento"
+		var attack := minf(1.0, t / 0.004)
+		var hit := lo * exp(-t * 26.0) * attack * 2.6
+		var air := wind * pow(sin(PI * k), 1.6) * 2.2
+		var tum := sin(TAU * 150.0 * t) * exp(-t * 45.0) * 0.25 * attack
+		buf[i] = hit + air + tum
+	# normaliza: pico em 75% (sem estourar)
+	var peak := 0.0001
+	for v in buf:
+		peak = maxf(peak, absf(v))
+	for i in n:
+		data.encode_s16(i * 2, int(buf[i] / peak * 0.75 * 32000.0))
 	return _wav(data)
 
 

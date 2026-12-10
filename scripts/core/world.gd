@@ -998,6 +998,15 @@ func _update_projectiles(delta: float, bounds: Rect2) -> void:
 					bounced = true
 				else:
 					hit = true
+		# Jardim: flores (o tiro acaba nelas; a flor balança e solta pétalas)
+		if not hit and not bounced and mission != null and not p.get("remote", false) and desktop and desktop.mission_bg:
+			var fi: int = desktop.mission_bg.flower_hit(p.pos, p.pos + step)
+			if fi >= 0:
+				var fc: Vector2 = desktop.mission_bg.flower_center(fi)
+				desktop.mission_bg.bump_flower(fi, p.vel)
+				PedroAudio.play("petala" if randf() < 0.5 else "petala2", fc, PedroAudio.SYSTEM_BUS, randf_range(0.85, 1.15), -2.0)
+				mission.on_flower_hit(fi, fc)
+				hit = true
 		# janelas, ícones e asteroides: subpassos só se o caminho passa perto de algo
 		var n := 0 if hit or bounced else maxi(1, ceili(step.length() / SUBSTEP))
 		if n > 0 and _rocks.is_empty() and not _path_near_anything(p.pos, p.pos + step):

@@ -45,7 +45,11 @@ func _run() -> void:
 	var cpos: Vector2 = d.world.ship_state.pos - d.world.fx_layer.get_global_rect().position
 	img.get_region(Rect2i(Vector2i(cpos) - Vector2i(90, 70), Vector2i(180, 140))).save_png("/home/claude/shots/jogador_perto.png")
 	m.invuln = 999.0
-	await create_timer(1.1).timeout
+	for fi in [4, 7, 10]:
+		d.mission_bg.bump_flower(fi, Vector2(1, -0.3))
+	await create_timer(0.15).timeout
+	await _shot("flores_tiro")
+	await create_timer(0.95).timeout
 	for t in ["gosma", "gosma", "olhudo", "olhudo", "mastigador", "mastigador"]:
 		m.spawn_enemy(t, d.world.play_area().get_center() + Vector2(randf_range(-500, 500), randf_range(-250, 150)))
 	d.world.ship_state.pos = Vector2(640, 560)
