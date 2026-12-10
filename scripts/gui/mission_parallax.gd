@@ -168,6 +168,7 @@ func _on_resized() -> void:
 
 
 func _clear_layers() -> void:
+	_obj_data.clear()
 	_flower_layer = null
 	_petal_pool = null   # os emissores eram filhos das camadas (somem junto)
 	_flowers_dirty = true
@@ -283,6 +284,7 @@ func _build_layers() -> void:
 			_layer(func(ci, w, h): _grass(ci, w, h, 2); _pantano_near(ci, w, h), _ground_depth_frac(0.91), 0.0, 0, true)   # grama da frente do chão + caules e folhas
 			_layer(_flower_heads, _ground_depth_frac(0.91), 0.0, -1, true)       # cabeças das flores (imagens prontas; redesenha só quando anima)
 			_flower_layer = _layers[-1]
+			_make_petal_pool()
 			_layer(func(_ci, _w, _h): pass, 0.6, 0.0, -1)   # pólen: partículas do Godot (ver _add_pollen)
 			_add_pollen(_layers[-1])
 		"nebulosa":
@@ -342,6 +344,7 @@ func _build_layers() -> void:
 ## Objetos com animação por dentro (luz piscando etc.) devem usar _shine_layer.
 func _obj_layer(drawer: Callable, items: Array, depth: float, speed: float, rot_amp := 0.16, bob := 0.12) -> void:
 	var data := {"items": items, "tex": [], "w": 0.0, "h": 0.0, "amp": rot_amp, "bob": bob, "pending": false, "drawer": drawer}
+	_obj_data.append(data)
 	_shine_layer(_obj_draw.bind(data), depth, speed, 3)
 
 
@@ -465,6 +468,30 @@ func _bake_static() -> void:
 
 func baked_count() -> int:
 	return _layers.filter(func(l): return l.tex != null).size()
+
+
+## Tudo da fase `lv` já pronto (camadas viraram imagem, grama da frente,
+## nuvens)? O World espera isto antes de começar (sem engasgar depois).
+func warm_ready(lv: int) -> bool:
+	if DisplayServer.get_name() == "headless":
+		return true
+	if level != lv or alpha < 0.99 or _built_size != size:
+		return false
+	for l in _layers:
+		if not is_instance_valid(l) or l.every != 0 or l.depth <= 0.0 or l.drawer.get_method() == "_stars":
+			continue
+		if l.tex == null:
+			return false
+	for d in _obj_data:
+		if d.pending or (d.tex as Array).size() != (d.items as Array).size():
+			return false
+	if current_theme() == "pantano":
+		if _front_tex == null:
+			if not _front_pending:
+				_bake_front.call_deferred(size.x)
+			return false
+		_ensure_flower_tex()
+	return true
 
 
 # ================================================================ formas sorteadas
@@ -674,6 +701,13 @@ var _petal_pool = null        ## GardenFX.Pool das pétalas
 var _flowers_dirty := true
 
 
+func _make_petal_pool() -> void:
+	if _petal_pool == null and _flower_layer != null and is_instance_valid(_flower_layer):
+		_petal_pool = GardenFX.Pool.new(_flower_layer, {"amount": 3, "lifetime": 1.0, "texture": GardenFX.tex("petal"),
+			"spread": 55.0, "vel": Vector2(80, 170), "gravity": Vector2(0, 280), "spin": Vector2(-420, 420),
+			"scale": Vector2(1.0, 1.6), "damping": 25.0, "local_coords": true}, 4, _fx_gpu())
+
+
 func _fx_gpu() -> bool:
 	return GardenFX.use_gpu(world != null and world.light_mode)
 
@@ -833,10 +867,7 @@ func bump_flower(i: int, dir: Vector2) -> void:
 	var fh := _flower_head(i, size.x, size.y)
 	var col: Color = FLOWER_COLORS[i % FLOWER_COLORS.size()]
 	# pétalas: partículas do Godot (GPU ou CPU), presas na camada das flores
-	if _petal_pool == null and _flower_layer != null and is_instance_valid(_flower_layer):
-		_petal_pool = GardenFX.Pool.new(_flower_layer, {"amount": 3, "lifetime": 1.0, "texture": GardenFX.tex("petal"),
-			"spread": 55.0, "vel": Vector2(80, 170), "gravity": Vector2(0, 280), "spin": Vector2(-420, 420),
-			"scale": Vector2(1.0, 1.6), "damping": 25.0, "local_coords": true}, 4, _fx_gpu())
+	_make_petal_pool()
 	if _petal_pool:
 		_petal_pool.fire(fh[0], col, (dir.normalized() + Vector2(0, -1.3)).normalized())
 
@@ -873,6 +904,7 @@ func screen_to_ground(s: Vector2, near_g: Vector2) -> Vector2:
 	return r.position + Vector2(p.x + cam.x * d, p.y + cam.y * d * GROUND_CAM_Y)
 
 
+var _obj_data: Array = []   ## dados das camadas de objetos (para saber se já viraram imagem)
 var _front_tex: Texture2D
 var _front_pending := false
 const FRONT_H := 170   ## altura da faixa de grama da frente na imagem pronta

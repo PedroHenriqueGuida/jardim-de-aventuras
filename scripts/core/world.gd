@@ -362,6 +362,34 @@ func _fx_ready() -> void:
 	fx_layer.add_child(_fx_trail)
 
 
+## Começo de fase: espera as imagens prontas (bichos, vistas, cenário, grama,
+## flores) e os efeitos, com o som em silêncio para não picotar enquanto a
+## máquina trabalha. A fase fica parada ("Preparando o jardim...") até lá.
+var _warm_id := 0
+
+func warmup(m) -> void:
+	_warm_id += 1
+	var my := _warm_id
+	m.loading = true
+	var master := AudioServer.get_bus_index("Master")
+	AudioServer.set_bus_mute(master, true)
+	_fx_ready()
+	var t0 := Time.get_ticks_msec()
+	while true:
+		await get_tree().process_frame
+		if my != _warm_id or mission != m:
+			break
+		var sp_ok: bool = sprites == null or sprites.pending_count() == 0
+		var bg_ok: bool = desktop == null or desktop.mission_bg == null or desktop.mission_bg.warm_ready(m.level)
+		if (sp_ok and bg_ok) or Time.get_ticks_msec() - t0 > 6000:
+			break
+	await get_tree().process_frame   # um quadro a mais: tudo já desenhado uma vez
+	if my == _warm_id:
+		AudioServer.set_bus_mute(master, false)
+		if is_instance_valid(m):
+			m.loading = false
+
+
 ## Liga/desliga GPU: refaz todos os emissores.
 func fx_rebuild() -> void:
 	for pool in [_fx_bits, _fx_dust]:

@@ -420,6 +420,8 @@ func start(p_world, p_game, p_level: int, seed := -1, p_carry := {}) -> void:
 	_banner(cur.get("titulo", "Fase %d" % (level + 1)), cur.name, 2.2)
 	if world.get("sprites"):
 		world.sprites.bake_all(self)
+	if world.has_method("warmup"):   # prepara tudo antes de jogar (sem picotar)
+		world.warmup(self)
 	_bus_play("voar", Vector2.INF, 0.6)
 
 
@@ -537,7 +539,7 @@ func show_help() -> void:
 
 ## Toque depois de vencer/perder (ou na tela de instruções): continua.
 func wants_tap() -> bool:
-	return state in ["won", "over", "help"] and time - end_t > (0.4 if state == "help" else 0.8)
+	return not loading and state in ["won", "over", "help"] and time - end_t > (0.4 if state == "help" else 0.8)
 
 
 func on_tap() -> void:
@@ -570,7 +572,13 @@ func continue_after_download() -> void:
 		world.dock_ship()
 
 
+## Preparando as imagens da fase (World.warmup): o jogo espera parado.
+var loading := false
+
+
 func update(delta: float, ship_pos: Vector2) -> void:
+	if loading:
+		return
 	if replica:
 		_update_replica(delta)
 		return
@@ -1902,7 +1910,8 @@ func _draw_help(ci: CanvasItem, font: Font, area: Rect2) -> void:
 			HORIZONTAL_ALIGNMENT_LEFT, text_w, fs - 1, -1, Color(1, 1, 1, 0.85))
 		y += h
 	var blink := 0.75 + 0.25 * sin(time * 4.0)
-	_text(ci, font, Vector2(panel.get_center().x, panel.end.y - 14.0), "Toque para começar" if touch else "Clique para começar", 17, Color(0.6, 1.0, 0.7, blink))
+	var go_txt := ("Toque para começar" if touch else "Clique para começar") if not loading else "Preparando o jardim..."
+	_text(ci, font, Vector2(panel.get_center().x, panel.end.y - 14.0), go_txt, 17, Color(0.6, 1.0, 0.7, blink) if not loading else Color(1.0, 0.9, 0.6, 0.9))
 
 
 ## O texto da tela "Como jogar" (em grupo, mais duas linhas sobre a sala).
@@ -3681,7 +3690,19 @@ func _draw_biter(ci: CanvasItem, c: Vector2, r: float, e: Dictionary, hit: float
 
 ## Placar de cima (pontos, fase, corações, inventário): camada própria do mundo,
 ## que fica quase transparente quando a nave ou um inimigo passa por baixo.
+func _draw_loading(ci: CanvasItem) -> void:
+	var font := ThemeDB.fallback_font
+	var a: Rect2 = world.play_area()
+	var txt := "Preparando o jardim" + ".".repeat(1 + int(Time.get_ticks_msec() / 350) % 3)
+	var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	var p: Vector2 = Vector2(a.get_center().x - w / 2.0, a.end.y - 70.0) - world.fx_layer.get_global_rect().position
+	ci.draw_string_outline(font, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, Color(0, 0, 0, 0.7))
+	ci.draw_string(font, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1.0, 0.95, 0.7))
+
+
 func draw_hud_top(ci: CanvasItem, origin: Vector2) -> void:
+	if loading:
+		_draw_loading(ci)
 	var k := hud_scales(world.play_area().size).x
 	_begin_scale(ci, k)
 	_draw_hud(ci, origin, k)

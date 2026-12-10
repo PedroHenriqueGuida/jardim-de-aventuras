@@ -152,6 +152,15 @@ func bake_all(mission) -> void:
 	var b: String = str(mission.cur.get("boss", ""))
 	if mission.bosses.has(b):
 		request(mission, b, true, float(mission.bosses[b].r))
+	# Jardim: as vistas de costas e de frente também, já no começo (senão
+	# seriam geradas no meio do jogo, na primeira vez que o bicho vira)
+	for t in mission.types:
+		if t in mission.VIEW_TYPES or t in mission.GROUND:
+			for v in ["_costas", "_frente"]:
+				request(mission, t + v, false, float(mission.types[t].r))
+	if b in mission.VIEW_TYPES and mission.bosses.has(b):
+		for v in ["_costas", "_frente"]:
+			request(mission, b + v, true, float(mission.bosses[b].r))
 
 
 # ================================================================ itens (doces, peças)
@@ -331,16 +340,23 @@ func _bake(mission, type: String, boss: bool, r: float, k: String) -> void:
 	add_child(vp)
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
-	var img := vp.get_texture().get_image()
-	vp.queue_free()
+	# SEM ler a imagem de volta (get_image trava o navegador e picota o som):
+	# a tela escondida fica viva, desenhada uma vez só, e a própria textura
+	# dela é usada para desenhar (fica tudo na placa de vídeo)
 	_pending.erase(k)
-	if img == null or img.is_empty() or img.is_invisible():
+	if not is_instance_valid(vp):
 		return
-	var sheet := img.get_region(Rect2i(0, 0, cell * frames, cell * dirs))
-	_tex[k] = {"tex": ImageTexture.create_from_image(sheet), "cell": cell, "frames": frames, "dirs": dirs}
+	var vt := vp.get_texture()
+	_tex[k] = {"tex": vt, "cell": cell, "frames": frames, "dirs": dirs, "vp": vp}
 	if segs:
-		var gi := img.get_region(Rect2i(cell * frames, 0, seg, seg))
-		_seg[k] = {"tex": ImageTexture.create_from_image(gi), "size": seg}
+		var at := AtlasTexture.new()
+		at.atlas = vt
+		at.region = Rect2(cell * frames, 0, seg, seg)
+		_seg[k] = {"tex": at, "size": seg}
+
+
+func pending_count() -> int:
+	return _pending.size() + (1 if _pk_pending else 0)
 
 
 func count() -> int:
