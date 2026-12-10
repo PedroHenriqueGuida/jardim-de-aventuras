@@ -600,6 +600,53 @@ var _front: Array = []
 var _front_tris := PedroDraw.Tris.new()
 const FRONT_DEPTH := 1.6
 
+## -1 = nave lá no alto, 1 = lá embaixo (o mesmo que _place_layers usa).
+func tilt() -> float:
+	return clampf(cam.y / maxf(1.0, size.y * 0.5 * CAM_RANGE.y), -1.0, 1.0)
+
+
+# ---------------------------------------------------------------- chão que anda com a câmera
+# Os bichos de chão ficam "presos" no chão do cenário: guardam a posição no
+# chão (gpos, sem câmera) e a posição na tela é calculada como a das camadas
+# de chão (deslocamento da câmera × profundidade + o achatamento a partir da
+# base). A profundidade vai de GROUND_D_FAR (horizonte) a GROUND_D_NEAR (base).
+const GROUND_D_FAR := 0.9
+const GROUND_D_NEAR := 1.3
+const GROUND_H := 0.58   ## horizonte do chão (igual a _field)
+
+func ground_active() -> bool:
+	return visible and level >= 0 and theme_for(level) == "pantano"
+
+
+func _ground_depth(local_y: float) -> float:
+	var h := size.y
+	var f := clampf((local_y - h * GROUND_H) / maxf(1.0, h * (1.0 - GROUND_H)), 0.0, 1.0)
+	return lerpf(GROUND_D_FAR, GROUND_D_NEAR, f)
+
+
+## Ponto do chão (coordenadas globais, sem câmera) -> onde aparece na tela.
+func ground_to_screen(g: Vector2) -> Vector2:
+	if not ground_active():
+		return g
+	var r := get_global_rect()
+	var p := g - r.position
+	var d := _ground_depth(p.y)
+	var k := 1.0 - tilt() * d * PERSPECTIVE
+	return r.position + Vector2(p.x - cam.x * d, r.size.y * (1.0 - k) + p.y * k - cam.y * d)
+
+
+## O contrário: onde está na tela -> ponto do chão. near_g: o ponto do chão de
+## antes (para saber a profundidade).
+func screen_to_ground(s: Vector2, near_g: Vector2) -> Vector2:
+	if not ground_active():
+		return s
+	var r := get_global_rect()
+	var d := _ground_depth(near_g.y - r.position.y)
+	var k := 1.0 - tilt() * d * PERSPECTIVE
+	var p := s - r.position
+	return r.position + Vector2(p.x + cam.x * d, (p.y + cam.y * d - r.size.y * (1.0 - k)) / maxf(0.1, k))
+
+
 func draw_front(ci: CanvasItem, origin: Vector2) -> void:
 	if not visible or level < 0 or theme_for(level) != "pantano":
 		return
@@ -610,13 +657,17 @@ func draw_front(ci: CanvasItem, origin: Vector2) -> void:
 			_front.append([(i + rng.randf()) / 22.0, rng.randf_range(38.0, 78.0), rng.randf() * TAU, rng.randi_range(6, 10)])
 	var r := get_global_rect()
 	var w := r.size.x
-	var base_y := r.end.y - origin.y + 8.0
+	# a nave sobe: a câmera sobe e a grama da frente desce e encolhe (fica lá
+	# embaixo); a nave desce: a grama sobe e cresce (chegando perto do chão)
+	var tl := tilt()
+	var hfac := clampf(1.0 + tl * 0.55, 0.4, 1.5)
+	var base_y := r.end.y - origin.y + 8.0 + maxf(0.0, -cam.y * FRONT_DEPTH)
 	var span := w + 160.0
 	var t := _front_tris
 	var cols := [Color(0.1, 0.3, 0.09, alpha), Color(0.2, 0.45, 0.14, alpha), Color(0.14, 0.38, 0.11, alpha)]
 	for g in _front:
 		var x: float = fposmod(g[0] * span - time * 14.0 * FRONT_DEPTH - cam.x * FRONT_DEPTH, span) - 80.0 + r.position.x - origin.x
-		var s: float = g[1]
+		var s: float = g[1] * hfac
 		var n: int = g[3]
 		for b in n:
 			var f := float(b) / (n - 1) - 0.5

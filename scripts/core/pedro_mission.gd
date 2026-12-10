@@ -2237,6 +2237,7 @@ func spawn_enemy(type: String, pos: Vector2, delay := 0.0) -> Dictionary:
 		var top := a.position.y + a.size.y * GROUND_TOP
 		if e.pos.y < top:   # nasceu no ar: desce para um lugar do chão
 			e.pos.y = rng.randf_range(top + 20.0, a.end.y - 30.0)
+		e.gpos = e.pos   # nasce num ponto do chão (sem câmera)
 		_ground(e, a)
 	enemies.append(e)
 	return e
@@ -2353,6 +2354,8 @@ func _kill(i: int) -> void:
 # ================================================================ comportamento
 
 func _update_enemy(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> void:
+	if e.has("gpos"):   # bicho de chão: anda junto com o chão do cenário (câmera)
+		e.pos = _bg_ground_to_screen(e.gpos)
 	e.t += delta
 	e.flash -= delta
 	if e.t < 0.0:
@@ -2388,9 +2391,10 @@ func _update_enemy(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> v
 				if type_pack.has(e.type):
 					type_pack[e.type].update_enemy(self, e, delta, area, ship)
 		e.pos += e.vel * delta
-		_bounce(e, area)
 		if e.has("r0"):
-			_ground(e, area)
+			_ground(e, area)   # bicho de chão: bate nas bordas do CHÃO (não da tela)
+		else:
+			_bounce(e, area)
 		# tiros
 		if info.shoot > 0.0 and ship_alive() and e.t > 1.0:
 			e.cool -= delta
@@ -2549,14 +2553,37 @@ func _update_boss(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> vo
 
 
 ## Mantém o bicho de chão na faixa de baixo e ajusta o tamanho pela "distância".
+## Tudo no ponto do chão (gpos, sem câmera); a posição na tela sai dele.
 func _ground(e: Dictionary, area: Rect2) -> void:
+	var g: Vector2 = _bg_screen_to_ground(e.pos, e.get("gpos", e.pos))
 	var top := area.position.y + area.size.y * GROUND_TOP
-	if e.pos.y < top:
-		e.pos.y = top
-		if e.vel.y < 0.0:
-			e.vel.y = -e.vel.y
-	var k := clampf((e.pos.y - top) / maxf(1.0, area.end.y - top), 0.0, 1.0)
+	var lo := Vector2(area.position.x + e.r0, top)
+	var hi := area.end - Vector2(e.r0, e.r0 * 0.5)
+	if g.y < lo.y and e.vel.y < 0.0 or g.y > hi.y and e.vel.y > 0.0:
+		e.vel.y = -e.vel.y
+	if g.x < lo.x and e.vel.x < 0.0 or g.x > hi.x and e.vel.x > 0.0:
+		e.vel.x = -e.vel.x
+	g = g.clamp(lo, hi)
+	e.gpos = g
+	e.pos = _bg_ground_to_screen(g)
+	var k := clampf((g.y - top) / maxf(1.0, area.end.y - top), 0.0, 1.0)
 	e.r = float(e.r0) * lerpf(GROUND_FAR, GROUND_NEAR, k)
+
+
+func _bg() -> MissionParallax:
+	if world and world.desktop and world.desktop.get("mission_bg"):
+		return world.desktop.mission_bg
+	return null
+
+
+func _bg_ground_to_screen(g: Vector2) -> Vector2:
+	var bg := _bg()
+	return bg.ground_to_screen(g) if bg else g
+
+
+func _bg_screen_to_ground(s: Vector2, near_g: Vector2) -> Vector2:
+	var bg := _bg()
+	return bg.screen_to_ground(s, near_g) if bg else s
 
 
 func _bounce(e: Dictionary, area: Rect2) -> void:
