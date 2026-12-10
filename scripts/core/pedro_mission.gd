@@ -2936,6 +2936,44 @@ func draw_hud(ci: CanvasItem, origin: Vector2) -> void:
 var _sorted: Array = []
 var _sorted_frame := -1
 
+## Bichos que voam e têm desenho de costas e de frente (além do de perfil).
+const VIEW_TYPES := ["rainha", "olhudo"]
+
+
+## Velocidade da profundidade (por segundo), medida no desenho (funciona igual
+## para quem hospeda e para quem é convidado). Suavizada.
+func _z_speed(e: Dictionary) -> float:
+	var now := Time.get_ticks_msec() / 1000.0
+	var z := float(e.get("z", 0.0))
+	var dt := now - float(e.get("zlt", now))
+	if dt > 0.004:
+		var raw := (z - float(e.get("zl", z))) / dt
+		e.zv = lerpf(float(e.get("zv", 0.0)), raw, clampf(dt * 8.0, 0.0, 1.0))
+		e.zl = z
+		e.zlt = now
+	elif not e.has("zlt"):
+		e.zl = z
+		e.zlt = now
+	return float(e.get("zv", 0.0))
+
+
+## Perfil e (de costas / de frente) misturados: um some enquanto o outro aparece.
+func _sprite_views(sp, ci: CanvasItem, e: Dictionary, c: Vector2, ship: Vector2, flash: Color, volume: bool, vk: float, vname: String) -> bool:
+	var ok := true
+	if vk < 0.99:
+		var m := flash
+		m.a *= 1.0 - vk
+		ok = sp.draw(ci, self, e, c, ship, m, volume)
+	if vk > 0.01 and vname != "":
+		e.view = vname
+		var m2 := flash
+		m2.a *= vk
+		var ok2: bool = sp.draw(ci, self, e, c, ship, m2, volume and vk > 0.99)
+		e.erase("view")
+		ok = ok and ok2 if vk < 0.99 else ok2
+	return ok
+
+
 static func zlayer(e: Dictionary) -> int:
 	var z := float(e.get("z", 0.0))
 	return -1 if z <= -Z_HIT else (1 if z >= Z_HIT else 0)
@@ -3004,7 +3042,14 @@ func _draw_enemy(ci: CanvasItem, e: Dictionary, c: Vector2, ship: Vector2, volum
 		for k in 12:
 			var a0 := TAU * k / 12.0 + time
 			ci.draw_arc(c, rr, a0, a0 + TAU / 26.0, 4, Color(1, 1, 1, 0.45), 2.0)
-	if sp == null or not sp.draw(ci, self, e, c, ship, flash, volume):
+	# indo para longe: um pouco de costas; vindo para perto: um pouco de frente
+	var vk := 0.0
+	var vname := ""
+	if e.type in VIEW_TYPES:
+		var zv := _z_speed(e)
+		vk = smoothstep(0.12, 0.55, absf(zv))
+		vname = e.type + ("_costas" if zv < 0.0 else "_frente")
+	if sp == null or not _sprite_views(sp, ci, e, c, ship, flash, volume, vk, vname):
 		_draw_enemy_shape(ci, e, c, ship)
 	if e.boss:
 		ci.draw_arc(c, e.r * float(e.get("zs", 1.0)) + 8.0 + 3.0 * sin(time * 5.0), 0.0, TAU, 40, Color(_color_of(e.type), 0.35 * flash.a), 3.0)
@@ -3023,6 +3068,14 @@ func _draw_enemy_shape(ci: CanvasItem, e: Dictionary, c: Vector2, ship: Vector2)
 			_draw_ant(ci, c, r, PI / 2.0, hit, e.seed, true)
 		"olhudo":
 			_draw_wasp(ci, c, r, e, hit, look)
+		"olhudo_costas":
+			_draw_wasp_view(ci, c, r, e, hit, false)
+		"olhudo_frente":
+			_draw_wasp_view(ci, c, r, e, hit, true)
+		"rainha_costas":
+			_draw_queen_view(ci, c, r, e, hit, false)
+		"rainha_frente":
+			_draw_queen_view(ci, c, r, e, hit, true)
 		"mastigador":
 			_draw_beetle(ci, c, r, e, hit)
 		"rainha_gosma_antiga":
@@ -3157,6 +3210,106 @@ func _draw_wasp(ci: CanvasItem, c: Vector2, r: float, e: Dictionary, hit: float,
 	# asa de cá
 	var a1 := -PI * 0.92 + w * 0.95
 	_ell(ci, root + Vector2.from_angle(a1) * r * 0.38, r * 0.42, r * 0.12, Color(0.88, 0.94, 1.0, 0.5), a1)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Rainha Formiga vista DE COSTAS (indo para longe: barrigão perto de nós,
+## cabeça lá no fundo) ou DE FRENTE (vindo: cara grande, coroa, pinças).
+func _draw_queen_view(ci: CanvasItem, c: Vector2, r: float, e: Dictionary, hit: float, front: bool) -> void:
+	ci.draw_set_transform(c, 0.0, Vector2.ONE)
+	var body := Color(0.62, 0.16, 0.1).lerp(Color.WHITE, hit)
+	var dark := body.darkened(0.55)
+	var w := 0.5 + 0.5 * sin(time * 5.0 + e.seed)
+	var lw := maxf(1.8, r * 0.06)
+	# asas abertas para os dois lados, batendo
+	for s in [-1.0, 1.0]:
+		for kk in 2:
+			var a: float = -PI / 2.0 + s * (0.75 + kk * 0.5 + w * 0.35)
+			_ell(ci, Vector2(0, -r * 0.1) + Vector2.from_angle(a) * r * (0.55 - kk * 0.08), r * (0.55 - kk * 0.12), r * 0.15,
+				Color(0.85, 0.9, 1.0, 0.35), a)
+	# pernas abertas, penduradas (de frente: as da frente esticadas para nós)
+	for s in [-1.0, 1.0]:
+		for i in 3:
+			var hip := Vector2(s * r * 0.12, r * (0.0 + i * 0.08))
+			var sw := sin(time * 4.0 + i * 2.0 + s) * r * 0.04
+			var knee := hip + Vector2(s * r * (0.35 + i * 0.05), -r * 0.12 + sw)
+			var foot := knee + Vector2(s * r * 0.12, r * (0.38 + (0.12 if front and i == 0 else 0.0)))
+			ci.draw_polyline(PackedVector2Array([hip, knee, foot]), dark, lw)
+	if front:
+		# barriga lá atrás (aparece um pedaço por cima da cabeça), tórax, cara grande
+		_ell(ci, Vector2(0, -r * 0.42), r * 0.42, r * 0.3, body.darkened(0.25))
+		_ell(ci, Vector2(0, -r * 0.12), r * 0.3, r * 0.22, body.darkened(0.1))
+		var head := Vector2(0, r * 0.12)
+		PedroDraw.dot(ci, head, r * 0.36, body)
+		for s in [-1.0, 1.0]:
+			_ell(ci, head + Vector2(s * r * 0.17, -r * 0.06), r * 0.1, r * 0.13, Color(0.05, 0.02, 0.02))   # olhos
+			PedroDraw.dot(ci, head + Vector2(s * r * 0.14, -r * 0.1), r * 0.035, Color(1, 1, 1, 0.85))
+			var bite := 0.15 + 0.15 * absf(sin(time * 6.0 + e.seed))
+			ci.draw_polyline(PackedVector2Array([head + Vector2(s * r * 0.12, r * 0.25), head + Vector2(s * r * (0.22 - bite * 0.3), r * 0.45),
+				head + Vector2(s * r * 0.02, r * 0.5)]), dark, maxf(2.0, r * 0.07))   # pinças
+			var aw := sin(time * 4.0 + s) * 0.1
+			ci.draw_polyline(PackedVector2Array([head + Vector2(s * r * 0.1, -r * 0.25), head + Vector2(s * r * 0.3, -r * 0.6).rotated(aw),
+				head + Vector2(s * r * 0.55, -r * 0.5).rotated(aw)]), dark, maxf(1.4, r * 0.05))   # antenas
+		# coroa de frente
+		var cb := head + Vector2(0, -r * 0.32)
+		var crown := PackedVector2Array([cb + Vector2(-r * 0.24, 0)])
+		for n in 5:
+			crown.append(cb + Vector2(-r * 0.24 + r * 0.12 * n, -r * (0.26 if n % 2 == 0 else 0.1)))
+		crown.append(cb + Vector2(r * 0.24, 0))
+		ci.draw_colored_polygon(crown, Color(1.0, 0.85, 0.2))
+		for n in 3:
+			PedroDraw.dot(ci, cb + Vector2(-r * 0.24 + r * 0.24 * n, -r * 0.26), r * 0.04, Color(1.0, 0.3, 0.6))
+	else:
+		# cabeça lá no fundo (pequena, em cima), tórax, barrigão listrado perto de nós
+		var head := Vector2(0, -r * 0.42)
+		PedroDraw.dot(ci, head, r * 0.18, body.darkened(0.2))
+		var cb := head + Vector2(0, -r * 0.14)
+		ci.draw_colored_polygon(PackedVector2Array([cb + Vector2(-r * 0.14, 0), cb + Vector2(-r * 0.14, -r * 0.14), cb + Vector2(-r * 0.05, -r * 0.06),
+			cb + Vector2(0, -r * 0.16), cb + Vector2(r * 0.05, -r * 0.06), cb + Vector2(r * 0.14, -r * 0.14), cb + Vector2(r * 0.14, 0)]), Color(0.85, 0.7, 0.15))
+		for s in [-1.0, 1.0]:
+			ci.draw_line(head + Vector2(s * r * 0.08, -r * 0.1), head + Vector2(s * r * 0.3, -r * 0.35), dark, maxf(1.4, r * 0.05))
+		_ell(ci, Vector2(0, -r * 0.18), r * 0.26, r * 0.18, body.darkened(0.1))
+		var abd := Vector2(0, r * 0.2)
+		PedroDraw.dot(ci, abd, r * 0.48, body)
+		for kk in 3:
+			ci.draw_arc(abd, r * (0.16 + kk * 0.12), PI * 0.15, PI * 0.85, 12, dark, 2.0)
+		PedroDraw.dot(ci, abd + Vector2(-r * 0.15, -r * 0.18), r * 0.1, Color(1, 1, 1, 0.3))
+		PedroDraw.dot(ci, abd + Vector2(0, r * 0.42), r * 0.06, dark)   # pontinha
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Vespa DE COSTAS (barriga listrada com o ferrão apontando para nós) ou
+## DE FRENTE (cara amarela, olhões, antenas).
+func _draw_wasp_view(ci: CanvasItem, c: Vector2, r: float, e: Dictionary, hit: float, front: bool) -> void:
+	ci.draw_set_transform(c, 0.0, Vector2.ONE)
+	r *= 1.3
+	var yellow := Color(1.0, 0.82, 0.12).lerp(Color.WHITE, hit)
+	var black := Color(0.08, 0.06, 0.04)
+	var w := 0.5 + 0.5 * sin(time * 40.0 + e.seed)
+	for s in [-1.0, 1.0]:   # asas para os lados, zumbindo
+		var a: float = -PI / 2.0 + s * (0.9 + w * 0.5)
+		_ell(ci, Vector2(0, -r * 0.08) + Vector2.from_angle(a) * r * 0.4, r * 0.42, r * 0.12, Color(0.85, 0.92, 1.0, 0.45), a)
+	for s in [-1.0, 1.0]:   # pernas penduradas
+		for i in 2:
+			var hip := Vector2(s * r * 0.08, r * (0.05 + i * 0.06))
+			ci.draw_polyline(PackedVector2Array([hip, hip + Vector2(s * r * 0.18, r * 0.12), hip + Vector2(s * r * 0.22, r * 0.32)]), black, maxf(1.2, r * 0.04))
+	if front:
+		PedroDraw.dot(ci, Vector2(0, -r * 0.2), r * 0.18, black)   # tórax atrás
+		var head := Vector2(0, r * 0.02)
+		PedroDraw.dot(ci, head, r * 0.24, yellow)
+		for s in [-1.0, 1.0]:
+			_ell(ci, head + Vector2(s * r * 0.13, -r * 0.04), r * 0.09, r * 0.14, black)
+			PedroDraw.dot(ci, head + Vector2(s * r * 0.11, -r * 0.1), r * 0.03, Color(1, 1, 1, 0.8))
+			ci.draw_polyline(PackedVector2Array([head + Vector2(s * r * 0.06, -r * 0.2), head + Vector2(s * r * 0.18, -r * 0.48), head + Vector2(s * r * 0.32, -r * 0.44)]), black, maxf(1.2, r * 0.04))
+			ci.draw_line(head + Vector2(s * r * 0.05, r * 0.16), head + Vector2(s * r * 0.01, r * 0.27), black, maxf(1.5, r * 0.05))   # mandíbulas
+	else:
+		PedroDraw.dot(ci, Vector2(0, -r * 0.3), r * 0.13, yellow.darkened(0.2))   # cabeça lá no fundo
+		PedroDraw.dot(ci, Vector2(0, -r * 0.12), r * 0.17, black)
+		var abd := Vector2(0, r * 0.15)
+		PedroDraw.dot(ci, abd, r * 0.3, yellow)
+		for kk in 3:
+			ci.draw_arc(abd, r * (0.08 + kk * 0.09), 0.0, TAU, 16, black, r * 0.045)
+		PedroDraw.dot(ci, abd, r * 0.05, black)   # ferrão apontando para nós
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

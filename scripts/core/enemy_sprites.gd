@@ -58,15 +58,16 @@ func draw(ci: CanvasItem, mission, e: Dictionary, c: Vector2, ship: Vector2, mod
 	if not enabled:
 		return false
 	var r0: float = e.get("r0", e.r)   # bicho de chão: a imagem é do tamanho base; e.r muda com a perspectiva
-	var k := key_of(e.type, r0)
+	var tp: String = e.get("view", e.type)   # Jardim: "rainha_costas", "olhudo_frente"... (indo para longe / vindo)
+	var k := key_of(tp, r0)
 	var s: Dictionary = _tex.get(k, {})
 	if s.is_empty():
-		request(mission, e.type, e.boss, r0)
+		request(mission, tp, e.boss, r0)
 		return false
 	var persp: float = e.r / r0 * float(e.get("zs", 1.0))   # chão (perspectiva) × profundidade (eixo Z)
 	var rot := 0.0
 	var mirror := false   ## modo "side": desenho de perfil virado para a esquerda
-	match ROTATE.get(e.type, mission.sprite_hint(e.type).get("rotate", "") if mission.has_method("sprite_hint") else ""):
+	match ROTATE.get(tp, mission.sprite_hint(tp).get("rotate", "") if mission.has_method("sprite_hint") else ""):
 		"spin":
 			rot = e.spin
 		"side":
@@ -120,7 +121,7 @@ func draw(ci: CanvasItem, mission, e: Dictionary, c: Vector2, ship: Vector2, mod
 	# espessura total ~ 45% do raio, espalhada pelas cópias
 	var depth: float = clampf(e.r * 0.65, 7.0, 34.0)
 	var side := Vector2(-sin(yaw), 0.3 - sin(pitch) * 0.8) * (depth / maxf(1.0, layers))
-	var profile: bool = ROTATE.get(e.type, "") in ["side", "side_ship"]
+	var profile: bool = ROTATE.get(tp, "") in ["side", "side_ship"] or tp != e.type
 	if profile:
 		# de perfil: sem girar nem encolher; só uma "espessura" fininha para trás e
 		# para cima (o lado de lá do bicho), sem borrar o desenho

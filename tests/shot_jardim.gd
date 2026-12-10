@@ -63,8 +63,12 @@ func _run() -> void:
 	await create_timer(3.4).timeout
 	await _shot("fase1_chefao")
 	m.boss.zt = 0.0   # a rainha vai para longe agora
-	await create_timer(2.2).timeout
+	await create_timer(0.45).timeout
+	await _shot("rainha_indo")
+	await create_timer(1.75).timeout
 	await _shot("rainha_longe")
-	await create_timer(1.6).timeout
+	await create_timer(0.95).timeout
+	await _shot("rainha_vindo")
+	await create_timer(0.7).timeout
 	await _shot("rainha_perto")
 	quit()
