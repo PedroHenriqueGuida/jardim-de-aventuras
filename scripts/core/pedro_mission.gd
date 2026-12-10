@@ -44,6 +44,14 @@ const BOSSES := {
 
 const MAX_ENEMIES := 14
 
+## Jardim de Aventuras: bichos que não voam (formiga, besouro) andam só no chão,
+## a parte de baixo da tela. Lá em cima do chão é "longe": ficam menores; lá
+## embaixo é "perto": ficam maiores (um pouco de perspectiva).
+const GROUND := ["gosma", "mastigador"]
+const GROUND_TOP := 0.5        ## o chão começa nesta altura da área (0 = topo, 1 = base)
+const GROUND_FAR := 0.7        ## tamanho no fundo do chão
+const GROUND_NEAR := 1.2       ## tamanho na frente
+
 ## POWER-UPS: caem de inimigos grandes ("big"), dos chefões e de um ícone que
 ## leva muitos tiros seguidos (girando sem parar), com tempo mínimo entre eles.
 ## `from` = a partir de qual fase (índice em levels()) o power-up começa a cair:
@@ -2223,6 +2231,13 @@ func spawn_enemy(type: String, pos: Vector2, delay := 0.0) -> Dictionary:
 		"cool": rng.randf_range(1.0, 2.5), "flash": 0.0, "seed": rng.randf() * 10.0,
 		"goal": pos, "goal_t": 0.0, "win": null, "bite": 0.0, "spin": rng.randf() * TAU, "trail": [],
 	}
+	if type in GROUND and world:
+		e.r0 = info.r
+		var a: Rect2 = world.play_area()
+		var top := a.position.y + a.size.y * GROUND_TOP
+		if e.pos.y < top:   # nasceu no ar: desce para um lugar do chão
+			e.pos.y = rng.randf_range(top + 20.0, a.end.y - 30.0)
+		_ground(e, a)
 	enemies.append(e)
 	return e
 
@@ -2374,6 +2389,8 @@ func _update_enemy(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> v
 					type_pack[e.type].update_enemy(self, e, delta, area, ship)
 		e.pos += e.vel * delta
 		_bounce(e, area)
+		if e.has("r0"):
+			_ground(e, area)
 		# tiros
 		if info.shoot > 0.0 and ship_alive() and e.t > 1.0:
 			e.cool -= delta
@@ -2529,6 +2546,17 @@ func _update_boss(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> vo
 	e.vel = e.vel.lerp((e.goal - e.pos) * 1.6, delta * float(e.get("accel", 2.0))).limit_length(float(e.get("max_speed", 220.0)))   # pacotes podem dar uma investida
 	e.pos += e.vel * delta
 	e.pos = e.pos.clamp(area.position + Vector2(e.r, e.r) * 0.6, area.end - Vector2(e.r, e.r) * 0.6)
+
+
+## Mantém o bicho de chão na faixa de baixo e ajusta o tamanho pela "distância".
+func _ground(e: Dictionary, area: Rect2) -> void:
+	var top := area.position.y + area.size.y * GROUND_TOP
+	if e.pos.y < top:
+		e.pos.y = top
+		if e.vel.y < 0.0:
+			e.vel.y = -e.vel.y
+	var k := clampf((e.pos.y - top) / maxf(1.0, area.end.y - top), 0.0, 1.0)
+	e.r = float(e.r0) * lerpf(GROUND_FAR, GROUND_NEAR, k)
 
 
 func _bounce(e: Dictionary, area: Rect2) -> void:

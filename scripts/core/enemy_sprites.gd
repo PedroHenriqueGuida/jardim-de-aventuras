@@ -55,11 +55,13 @@ func has(type: String, r: float) -> bool:
 func draw(ci: CanvasItem, mission, e: Dictionary, c: Vector2, ship: Vector2, modulate := Color.WHITE, volume := true) -> bool:
 	if not enabled:
 		return false
-	var k := key_of(e.type, e.r)
+	var r0: float = e.get("r0", e.r)   # bicho de chão: a imagem é do tamanho base; e.r muda com a perspectiva
+	var k := key_of(e.type, r0)
 	var s: Dictionary = _tex.get(k, {})
 	if s.is_empty():
-		request(mission, e.type, e.boss, e.r)
+		request(mission, e.type, e.boss, r0)
 		return false
+	var persp: float = e.r / r0
 	var rot := 0.0
 	match ROTATE.get(e.type, mission.sprite_hint(e.type).get("rotate", "") if mission.has_method("sprite_hint") else ""):
 		"spin":
@@ -91,6 +93,8 @@ func draw(ci: CanvasItem, mission, e: Dictionary, c: Vector2, ship: Vector2, mod
 		row = posmod(roundi(angle_difference(rot, (ship - c).angle()) / (TAU / s.dirs)), s.dirs)
 	var src := Rect2(i * cell, row * cell, cell, cell)
 	var dst := Rect2(-cell / 2.0, -cell / 2.0, cell, cell)
+	if persp != 1.0:
+		dst = Rect2(dst.position * persp, dst.size * persp)
 	# "3D" de mentira (sprite stacking): cópias mais escuras atrás formam a
 	# lateral, como se o alienígena fosse extrudado; ele gira um pouquinho em
 	# volta de si (a largura encolhe) e a lateral aparece do lado para onde virou.

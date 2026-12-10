@@ -14,7 +14,7 @@ const LIST := [
 ]
 const DEFAULT := "joaninha"
 ## Escala usada durante o jogo (a nave tinha ~26 px; o raio de colisão continua o mesmo).
-const GAME_SCALE := 1.15
+const GAME_SCALE := 1.6
 
 
 static func ids() -> Array:

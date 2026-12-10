@@ -36,8 +36,12 @@ func _run() -> void:
 	await create_timer(0.5).timeout
 	m = d.world.mission
 	m.start(d.world, game, 0, 3)
+	m.invuln = 0.0
+	d.world.ship_state.pos = d.world.play_area().get_center()
+	await create_timer(1.0).timeout
+	await _shot("fase1_jogador")
 	m.invuln = 999.0
-	await create_timer(2.1).timeout
+	await create_timer(1.1).timeout
 	for t in ["gosma", "gosma", "olhudo", "olhudo", "mastigador", "mastigador"]:
 		m.spawn_enemy(t, d.world.play_area().get_center() + Vector2(randf_range(-500, 500), randf_range(-250, 150)))
 	d.world.ship_state.pos = Vector2(640, 560)

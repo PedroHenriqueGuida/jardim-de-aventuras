@@ -413,7 +413,10 @@ func dock_ship() -> void:
 ## Começa uma fase do modo Missão (a nave sai voando se ainda estiver em casa).
 ## Zoom da missão: 0 = igual ao do sistema; senão a escala (1.0 = 100%).
 ## Automático (padrão) = zoom do aparelho: celular 125%, tablet 112%, computador 100%.
-const MISSION_ZOOMS := [[0.0, "Automático"], [1.0, "100%"], [1.12, "112%"], [1.25, "125%"], [1.5, "150%"]]
+const MISSION_ZOOMS := [[0.0, "Automático"], [1.0, "100%"], [1.12, "112%"], [1.25, "125%"], [1.5, "150%"], [1.75, "175%"], [2.0, "200%"]]
+## Jardim de Aventuras: o Automático é 20% maior que o zoom do aparelho
+## (celular 150%, tablet 134%, computador 120%), para tudo ficar maior.
+const AUTO_ZOOM_BOOST := 1.2
 ## Tamanho do placar na missão (vezes). Cresce até onde cabe na tela.
 const HUD_SIZES := [[1.0, "Pequeno"], [2.0, "Médio"], [3.0, "Grande"]]
 var _saved_scale := 0.0   ## zoom do sistema guardado enquanto a missão usa o dela
@@ -425,7 +428,11 @@ static func mission_zoom_setting() -> float:
 
 static func mission_zoom() -> float:
 	var z := mission_zoom_setting()
-	return z if z > 0.0 else PedroSettings.default_scale()
+	return z if z > 0.0 else auto_zoom()
+
+
+static func auto_zoom() -> float:
+	return minf(2.0, snappedf(PedroSettings.default_scale() * AUTO_ZOOM_BOOST, 0.01))
 
 
 static func hud_size() -> float:
@@ -608,7 +615,7 @@ func _open_mission_menu() -> void:
 	pm.add_separator("Zoom na missão")
 	var cur_z := mission_zoom_setting()
 	for z in MISSION_ZOOMS:
-		var label: String = z[1] if z[0] > 0.0 else "Automático (%s: %d%%)" % [PedroSettings.device_kind(), roundi(PedroSettings.default_scale() * 100.0)]
+		var label: String = z[1] if z[0] > 0.0 else "Automático (%s: %d%%)" % [PedroSettings.device_kind(), roundi(auto_zoom() * 100.0)]
 		pm.add_radio_check_item(label, pm.item_count)
 		pm.set_item_metadata(pm.item_count - 1, ["zoom", z[0]])
 		pm.set_item_checked(pm.item_count - 1, is_equal_approx(cur_z, z[0]))
