@@ -45,8 +45,42 @@ static func set_current(id: String) -> void:
 ## Desenha o inseto `id` em `c`, com a cabeça virada para `facing`.
 ## tint (alfa > 0): puxa as cores para essa (jogo em grupo: a cor do amigo).
 ## flap: velocidade das asas (1 = normal).
+## Indo para os lados aparece DE PERFIL (virado para onde vai, com o nariz
+## subindo ou descendo um pouco); indo para cima ou para baixo aparece visto
+## de cima. No meio do caminho um some e o outro aparece.
 static func draw(ci: CanvasItem, id: String, c: Vector2, facing: Vector2, t: float, scale := 1.0,
 		alpha := 1.0, tint := Color(0, 0, 0, 0), flap := 1.0) -> void:
+	var side := 0.0
+	if facing.length() > 0.001:
+		side = smoothstep(0.45, 0.75, absf(facing.normalized().x))
+	if side < 0.99:
+		_draw_top(ci, id, c, facing, t, scale, alpha * (1.0 - side), tint, flap)
+	if side > 0.01:
+		draw_side(ci, id, c, facing, t, scale, alpha * side, tint, flap)
+
+
+## Só o desenho de perfil (virado para facing.x; inclina com facing.y).
+static func draw_side(ci: CanvasItem, id: String, c: Vector2, facing: Vector2, t: float, scale := 1.0,
+		alpha := 1.0, tint := Color(0, 0, 0, 0), flap := 1.0) -> void:
+	var f := facing.normalized() if facing.length() > 0.001 else Vector2.RIGHT
+	var flip := f.x < 0.0
+	var tilt := atan2(f.y, absf(f.x)) * 0.6
+	ci.draw_set_transform_matrix(Transform2D(-tilt if flip else tilt, Vector2(-scale if flip else scale, scale), 0.0, c))
+	var k := {"a": alpha, "tint": tint}
+	match id:
+		"libelula":
+			_libelula_side(ci, t, flap, k)
+		"abelha":
+			_abelha_side(ci, t, flap, k)
+		"vagalume":
+			_vagalume_side(ci, t, flap, k)
+		_:
+			_joaninha_side(ci, t, flap, k)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+static func _draw_top(ci: CanvasItem, id: String, c: Vector2, facing: Vector2, t: float, scale: float,
+		alpha: float, tint: Color, flap: float) -> void:
 	var ang := facing.angle() + PI / 2.0 if facing.length() > 0.001 else 0.0
 	ci.draw_set_transform(c, ang, Vector2(scale, scale))
 	var k := {"a": alpha, "tint": tint}
@@ -228,3 +262,110 @@ static func _vagalume(ci: CanvasItem, t: float, flap: float, k: Dictionary) -> v
 	for s in [-1.0, 1.0]:
 		_dot(ci, Vector2(s * 1.8, -10.3), 0.9, _col(Color(1, 1, 1, 0.9), k))
 	_antennae(ci, -11.5, 3.5, 5.0, t, brown)
+
+
+# ---------------------------------------------------------------- de perfil
+# Olhando para +X, com as costas para cima (-Y). Uns 34 px de comprimento.
+
+## Asa vista de lado: sobe (para cima e para trás) e desce batendo.
+static func _side_wing(ci: CanvasItem, root: Vector2, length: float, width: float, w: float, col: Color, vein: Color) -> void:
+	var ang := -PI * 0.95 + w * PI * 0.42
+	_wing_shape(ci, root, length, width, ang, col, vein)
+
+
+static func _side_legs(ci: CanvasItem, xs: Array, y0: float, y1: float, t: float, col: Color, width := 1.1) -> void:
+	for i in xs.size():
+		var x: float = xs[i]
+		var sw := sin(t * 3.0 + i * 1.7) * 1.2
+		var knee := Vector2(x + 1.5 + sw * 0.3, lerpf(y0, y1, 0.55))
+		ci.draw_polyline(PackedVector2Array([Vector2(x, y0), knee, Vector2(x - 1.0 + sw, y1)]), col, width)
+
+
+static func _libelula_side(ci: CanvasItem, t: float, flap: float, k: Dictionary) -> void:
+	var wing_c := _col(Color(0.85, 0.97, 1.0, 0.45), k)
+	var far_c := _col(Color(0.7, 0.85, 0.95, 0.35), k)
+	var vein := _col(Color(0.6, 0.85, 1.0, 0.7), k)
+	var w1 := _wing(t, 7.0 * flap)
+	var w2 := _wing(t, 7.0 * flap, 1.4)
+	_side_wing(ci, Vector2(-1.5, -3.0), 15.0, 3.0, w2, far_c, vein)   # par de lá (atrás do corpo)
+	_side_wing(ci, Vector2(1.0, -3.0), 16.0, 3.2, w1, far_c, vein)
+	_side_legs(ci, [-1.0, 1.0, 3.0], 2.5, 7.0, t, _col(Color(0.1, 0.3, 0.35), k))
+	var body := _col(Color(0.18, 0.72, 0.85), k)
+	var band := _col(Color(0.08, 0.35, 0.5), k)
+	for i in 7:   # abdômen comprido para trás
+		var x := -5.0 - i * 3.0
+		_dot(ci, Vector2(x, sin(t * 3.0 - i * 0.6) * 0.18 * i + i * 0.15), 2.8 - i * 0.2, band if i % 2 else body)
+	_ell(ci, Vector2(0.5, 0), 5.0, 4.4, _col(Color(0.14, 0.58, 0.72), k))
+	_dot(ci, Vector2(7.0, -0.5), 3.8, _col(Color(0.12, 0.5, 0.62), k))
+	_dot(ci, Vector2(8.0, -1.6), 3.0, _col(Color(0.08, 0.3, 0.45), k))   # olhão
+	_dot(ci, Vector2(8.8, -2.6), 0.9, _col(Color(1, 1, 1, 0.9), k))
+	_side_wing(ci, Vector2(-1.5, -3.5), 15.0, 3.0, w2, wing_c, vein)   # par de cá
+	_side_wing(ci, Vector2(1.0, -3.5), 16.0, 3.3, w1, wing_c, vein)
+
+
+static func _joaninha_side(ci: CanvasItem, t: float, flap: float, k: Dictionary) -> void:
+	var w := _wing(t, 6.0 * flap)
+	var wing_c := _col(Color(0.92, 0.9, 1.0, 0.4), k)
+	var vein := _col(Color(0.5, 0.45, 0.5, 0.6), k)
+	var dark := _col(Color(0.08, 0.06, 0.06), k)
+	_side_wing(ci, Vector2(-1.0, -3.0), 15.0, 4.0, _wing(t, 6.0 * flap, 0.5), _col(Color(0.8, 0.78, 0.9, 0.3), k), vein)
+	_side_legs(ci, [-3.0, 0.0, 3.0], 3.0, 8.0, t, dark, 1.3)
+	_ell(ci, Vector2(0, 2.5), 8.5, 3.6, dark)   # barriga
+	_dot(ci, Vector2(7.5, 1.5), 3.6, dark)       # cabeça
+	_dot(ci, Vector2(8.8, 0.6), 1.2, _col(Color(1, 1, 1), k))
+	for s in [0.0, 1.0]:   # antenas
+		var a := Vector2(9.0, -0.5)
+		ci.draw_line(a, a + Vector2(3.5 + s, -4.0 + sin(t * 3.0 + s) * 0.6), dark, 1.0)
+	# carapaça (domo) levantada para trás, abrindo para as asas baterem
+	var open := 0.32 + 0.06 * sin(t * 6.0 * flap)
+	var pivot := Vector2(5.0, 0.0)
+	var dome := PackedVector2Array()
+	for i in 13:
+		var a := PI + PI * i / 12.0
+		dome.append(pivot + (Vector2(-1.0 + cos(a) * 9.5, 1.5 + sin(a) * 8.5) - pivot).rotated(-open))
+	ci.draw_colored_polygon(dome, _col(Color(0.92, 0.18, 0.14), k))
+	for sp in [Vector2(-5.0, -3.0), Vector2(-1.0, -5.5), Vector2(2.5, -3.0), Vector2(-6.5, 0.5)]:
+		_dot(ci, pivot + (sp - pivot).rotated(-open), 1.7, dark)
+	_dot(ci, pivot + (Vector2(-2.0, -6.0) - pivot).rotated(-open), 1.2, _col(Color(1, 1, 1, 0.5), k))
+	_side_wing(ci, Vector2(0.0, -3.5), 15.0, 4.2, w, wing_c, vein)
+
+
+static func _abelha_side(ci: CanvasItem, t: float, flap: float, k: Dictionary) -> void:
+	var yellow := _col(Color(1.0, 0.8, 0.15), k)
+	var black := _col(Color(0.1, 0.08, 0.05), k)
+	var w := _wing(t, 11.0 * flap)
+	var wing_c := _col(Color(0.88, 0.95, 1.0, 0.5), k)
+	var vein := _col(Color(0.6, 0.75, 0.9, 0.7), k)
+	_side_wing(ci, Vector2(0.0, -4.0), 11.0, 4.0, _wing(t, 11.0 * flap, 0.6), _col(Color(0.75, 0.85, 0.95, 0.35), k), vein)
+	_side_legs(ci, [-1.0, 2.0, 4.5], 3.0, 8.5, t, black)
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(-12.5, 2.0), Vector2(-12.0, 5.0), Vector2(-16.5, 5.0)]), black)   # ferrão
+	_ell(ci, Vector2(-6.0, 2.0), 7.5, 6.0, yellow, 0.25)
+	for x in [-9.5, -6.0, -2.5]:   # listras
+		var f: float = sqrt(maxf(0.0, 1.0 - pow((x + 6.0) / 7.5, 2.0)))
+		_ell(ci, Vector2(x, 2.0 + (x + 6.0) * 0.25), 1.4, 5.8 * f, black, 0.25, 10)
+	_dot(ci, Vector2(2.0, -0.5), 4.8, _col(Color(0.78, 0.55, 0.15), k))   # tórax peludo
+	for i in 6:
+		_dot(ci, Vector2(2.0, -0.5) + Vector2.from_angle(i * 1.05) * 4.0, 1.4, _col(Color(0.9, 0.68, 0.25), k))
+	_dot(ci, Vector2(7.5, 0.5), 3.6, black)
+	_dot(ci, Vector2(8.5, -0.5), 1.2, _col(Color(1, 1, 1, 0.9), k))
+	ci.draw_line(Vector2(9.0, -2.0), Vector2(12.0, -6.0 + sin(t * 3.0) * 0.6), black, 1.0)
+	_side_wing(ci, Vector2(1.0, -4.5), 12.0, 4.6, w, wing_c, vein)
+
+
+static func _vagalume_side(ci: CanvasItem, t: float, flap: float, k: Dictionary) -> void:
+	var pulse := 0.5 + 0.5 * sin(t * 2.6)
+	_dot(ci, Vector2(-9.0, 1.0), 12.0 + pulse * 5.0, _col(Color(0.8, 1.0, 0.3, 0.12 + pulse * 0.1), k))
+	_dot(ci, Vector2(-9.0, 1.0), 7.0 + pulse * 2.0, _col(Color(0.85, 1.0, 0.4, 0.25 + pulse * 0.15), k))
+	var brown := _col(Color(0.3, 0.2, 0.14), k)
+	var w := _wing(t, 6.5 * flap)
+	var vein := _col(Color(0.6, 0.65, 0.5, 0.6), k)
+	_side_legs(ci, [-2.0, 1.0, 4.0], 2.0, 7.0, t, brown)
+	_ell(ci, Vector2(-9.0, 1.0), 5.0, 3.6, _col(Color(0.75, 0.95, 0.3).lerp(Color(1.0, 1.0, 0.7), pulse * 0.6), k))   # rabinho aceso
+	_ell(ci, Vector2(-1.0, 0.5), 7.0, 3.4, brown)
+	_side_wing(ci, Vector2(0.0, -2.5), 14.0, 3.6, w, _col(Color(0.9, 0.95, 0.85, 0.38), k), vein)
+	_ell(ci, Vector2(-2.0, -3.5), 7.5, 2.3, brown, -0.35)   # élitro levantado
+	ci.draw_line(Vector2(4.0, -4.0), Vector2(-8.5, -0.5), _col(Color(0.95, 0.75, 0.35, 0.8), k), 0.8)
+	_ell(ci, Vector2(4.5, -1.5), 3.6, 3.0, _col(Color(0.95, 0.48, 0.2), k))   # escudo laranja
+	_dot(ci, Vector2(8.0, 0.0), 2.6, brown)
+	_dot(ci, Vector2(8.8, -0.6), 0.9, _col(Color(1, 1, 1, 0.9), k))
+	ci.draw_line(Vector2(9.0, -1.5), Vector2(12.5, -5.5 + sin(t * 3.0) * 0.6), brown, 1.0)

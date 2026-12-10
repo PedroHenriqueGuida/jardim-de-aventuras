@@ -2918,141 +2918,145 @@ func _draw_enemy_shape(ci: CanvasItem, e: Dictionary, c: Vector2, ship: Vector2)
 				type_pack[e.type].draw_enemy(ci, e, c, ship, self)
 
 
-## Formiga olhando para +X (a imagem pronta gira para onde ela anda).
-## queen: a Rainha Formiga (asas, coroa, barrigão), olhando para `rot`.
-func _draw_ant(ci: CanvasItem, c: Vector2, r: float, rot: float, hit: float, seed: float, queen: bool) -> void:
-	ci.draw_set_transform(c, rot, Vector2.ONE)
+# ---------------------------------------------------------------- bichos do jardim, de perfil
+# Todos desenhados DE LADO, olhando para +X, costas para cima. A imagem pronta
+# é espelhada para o lado em que o bicho anda (ou para o jogador): EnemySprites
+# modo "side". Pernas do lado de lá mais escuras, para dar profundidade.
+
+static func _ell(ci: CanvasItem, c: Vector2, rx: float, ry: float, col: Color, rot := 0.0, n := 18) -> void:
+	var pts := PackedVector2Array()
+	for i in n:
+		var a := TAU * i / n
+		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry).rotated(rot))
+	ci.draw_colored_polygon(pts, col)
+
+
+## Pernas andando: 3 do lado de lá (escuras) ou de cá. hips: x de cada quadril.
+func _walk_legs(ci: CanvasItem, hips: Array, hip_y: float, foot_y: float, r: float, walk: float, col: Color, width: float, far: bool) -> void:
+	for i in hips.size():
+		var ph := walk + i * 2.1 + (PI if far else 0.0)
+		var sw := sin(ph) * r * 0.16
+		var lift := maxf(0.0, cos(ph)) * r * 0.1
+		var hip := Vector2(hips[i], hip_y)
+		var out := r * (0.22 - i * 0.22)   # da frente para a frente, de trás para trás
+		var knee := Vector2(hip.x + out * 0.6 + sw * 0.4, hip_y - r * 0.18)
+		var foot := Vector2(hip.x + out + sw, foot_y - lift)
+		ci.draw_polyline(PackedVector2Array([hip, knee, foot]), col, width)
+
+
+## Formiga (queen = Rainha Formiga: asas, coroa e barrigão).
+func _draw_ant(ci: CanvasItem, c: Vector2, r: float, _rot: float, hit: float, seed: float, queen: bool) -> void:
+	ci.draw_set_transform(c, 0.0, Vector2.ONE)
 	var body := (Color(0.62, 0.16, 0.1) if queen else Color(0.78, 0.2, 0.12)).lerp(Color.WHITE, hit)
 	var dark := body.darkened(0.55)
 	var walk := time * (6.0 if queen else 14.0) + seed
-	# asas da rainha (transparentes, batendo devagar)
+	var lw := maxf(1.6, r * 0.07)
+	var hips := [r * 0.18, r * 0.06, -r * 0.06]
+	var wing_t := 0.5 + 0.5 * sin(time * 5.0)
+	if queen:   # asa de lá
+		_ell(ci, Vector2(-r * 0.35, -r * 0.42) , r * 0.6, r * 0.16, Color(0.8, 0.85, 0.95, 0.3), -0.35 - wing_t * 0.25)
+	_walk_legs(ci, hips, -r * 0.02, r * 0.5, r, walk, dark.darkened(0.3), lw, true)
+	# barriga levantada atrás, cintura, tórax, cabeça
+	var abd := Vector2(-r * (0.62 if queen else 0.56), -r * 0.12)
+	_ell(ci, abd, r * (0.55 if queen else 0.42), r * (0.38 if queen else 0.3), body, -0.25)
 	if queen:
-		var w := 0.5 + 0.5 * sin(time * 5.0)
-		for s in [-1.0, 1.0]:
-			for k in 2:
-				var a: float = PI + s * (0.55 + k * 0.45 + w * 0.2)
-				var mid := Vector2(-r * 0.05, s * r * 0.1) + Vector2.from_angle(a) * r * (0.55 - k * 0.1)
-				var pts := PackedVector2Array()
-				for i in 14:
-					var t := TAU * i / 14.0
-					pts.append(mid + Vector2(cos(t) * r * (0.55 - k * 0.12), sin(t) * r * 0.16).rotated(a))
-				ci.draw_colored_polygon(pts, Color(0.9, 0.95, 1.0, 0.35))
-	# pernas (3 pares), andando
-	for s in [-1.0, 1.0]:
-		for i in 3:
-			var hip := Vector2(r * (0.22 - i * 0.18), 0)
-			var swing: float = sin(walk + i * 2.1 + (0.0 if s > 0.0 else PI)) * 0.35
-			var knee := hip + Vector2.from_angle(s * (PI / 2.0 - 0.5 + i * 0.5) + swing) * r * 0.5
-			var foot := knee + Vector2.from_angle(s * (PI / 2.0 + 0.1 + i * 0.45) + swing) * r * 0.42
-			ci.draw_polyline(PackedVector2Array([hip, knee, foot]), dark, maxf(1.5, r * 0.08))
-	# barriga, cintura, tórax e cabeça
-	var abd := Vector2(-r * (0.62 if queen else 0.55), 0)
-	PedroDraw.dot(ci, abd, r * (0.5 if queen else 0.42), body)
-	if queen:   # listras do barrigão
-		for k in 3:
-			ci.draw_arc(abd + Vector2(r * 0.18 - k * r * 0.18, 0), r * 0.42, -1.1, 1.1, 10, dark, 2.0)
-	PedroDraw.dot(ci, Vector2(-r * 0.12, 0), r * 0.12, body)
-	PedroDraw.dot(ci, Vector2(r * 0.12, 0), r * 0.24, body)
-	var head := Vector2(r * 0.62, 0)
-	PedroDraw.dot(ci, head, r * 0.3, body)
-	PedroDraw.dot(ci, abd + Vector2(-r * 0.1, -r * 0.18), r * 0.12, Color(1, 1, 1, 0.3))   # brilho
-	# olhos, mandíbulas e antenas
-	for s in [-1.0, 1.0]:
-		PedroDraw.dot(ci, head + Vector2(r * 0.1, s * r * 0.16), r * 0.08, Color(0.05, 0.02, 0.02))
-		var bite: float = 0.25 + 0.2 * absf(sin(time * 5.0 + seed))
-		ci.draw_line(head + Vector2(r * 0.25, s * r * 0.1), head + Vector2(r * 0.45, s * r * (0.1 - bite * 0.3)), dark, maxf(1.5, r * 0.07))
-		var ant_a: float = s * (0.6 + 0.15 * sin(time * 4.0 + seed + s))
-		var elbow := head + Vector2.from_angle(ant_a) * r * 0.45
-		ci.draw_polyline(PackedVector2Array([head + Vector2(r * 0.15, s * r * 0.1), elbow, elbow + Vector2.from_angle(ant_a * 0.2) * r * 0.4]), dark, maxf(1.2, r * 0.05))
-	if queen:   # coroa vista de cima: uma estrela dourada na cabeça, com pedrinhas
-		var crown := PackedVector2Array()
-		for n in 14:
-			var a := TAU * n / 14.0
-			crown.append(head + Vector2.from_angle(a) * r * (0.3 if n % 2 == 0 else 0.19))
+		for kk in 3:
+			ci.draw_arc(abd + Vector2(r * 0.25 - kk * r * 0.22, 0), r * 0.36, -1.0, 1.0, 10, dark, 2.0)
+	PedroDraw.dot(ci, abd + Vector2(-r * 0.1, -r * 0.14), r * 0.1, Color(1, 1, 1, 0.3))
+	PedroDraw.dot(ci, Vector2(-r * 0.14, -r * 0.08), r * 0.09, body)
+	_ell(ci, Vector2(r * 0.08, -r * 0.1), r * 0.26, r * 0.16, body, 0.15)
+	var head := Vector2(r * 0.55, -r * 0.2)
+	PedroDraw.dot(ci, head, r * 0.24, body)
+	PedroDraw.dot(ci, head + Vector2(r * 0.07, -r * 0.06), r * 0.075, Color(0.05, 0.02, 0.02))
+	PedroDraw.dot(ci, head + Vector2(r * 0.09, -r * 0.08), r * 0.025, Color(1, 1, 1, 0.8))
+	var bite := 0.06 * sin(time * 6.0 + seed) * r
+	ci.draw_line(head + Vector2(r * 0.18, r * 0.1), head + Vector2(r * 0.38, r * 0.16 + bite), dark, lw)
+	var aw := sin(time * 4.0 + seed) * 0.15
+	var elbow := head + Vector2(r * 0.12, -r * 0.5).rotated(aw)
+	ci.draw_polyline(PackedVector2Array([head + Vector2(r * 0.05, -r * 0.2), elbow, elbow + Vector2(r * 0.35, r * 0.1).rotated(aw)]), dark, maxf(1.2, r * 0.05))
+	_walk_legs(ci, hips, -r * 0.02, r * 0.5, r, walk, dark, lw, false)
+	if queen:
+		# asa de cá
+		_ell(ci, Vector2(-r * 0.3, -r * 0.5), r * 0.62, r * 0.17, Color(0.9, 0.95, 1.0, 0.4), -0.3 - wing_t * 0.3)
+		# coroa de perfil em cima da cabeça
+		var cb := head + Vector2(-r * 0.2, -r * 0.2)
+		var crown := PackedVector2Array([cb])
+		for n in 5:
+			crown.append(cb + Vector2(r * 0.1 * n, -r * (0.28 if n % 2 == 0 else 0.12)))
+		crown.append(cb + Vector2(r * 0.4, 0))
 		ci.draw_colored_polygon(crown, Color(1.0, 0.85, 0.2))
-		PedroDraw.dot(ci, head, r * 0.13, body)
-		for n in 7:
-			PedroDraw.dot(ci, head + Vector2.from_angle(TAU * n / 7.0) * r * 0.27, r * 0.045, Color(1.0, 0.3, 0.6))
+		for n in 3:
+			PedroDraw.dot(ci, cb + Vector2(r * 0.2 * n, -r * 0.28), r * 0.04, Color(1.0, 0.3, 0.6))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-## Vespa: olha para o jogador (a imagem pronta tem 8 direções) e atira ferroadas.
-func _draw_wasp(ci: CanvasItem, c: Vector2, r: float, e: Dictionary, hit: float, look: Vector2) -> void:
-	ci.draw_set_transform(c, look.angle(), Vector2.ONE)
+## Vespa de perfil: barriga listrada caída para trás com ferrão, asas zumbindo.
+func _draw_wasp(ci: CanvasItem, c: Vector2, r: float, e: Dictionary, hit: float, _look: Vector2) -> void:
+	ci.draw_set_transform(c, 0.0, Vector2.ONE)
 	r *= 1.3   # vespa é fininha: desenha maior para aparecer
 	var yellow := Color(1.0, 0.82, 0.12).lerp(Color.WHITE, hit)
 	var black := Color(0.08, 0.06, 0.04)
-	# ferrão e barriga listrada (atrás, em -X)
-	var abd := Vector2(-r * 0.5, 0)
-	ci.draw_colored_polygon(PackedVector2Array([abd + Vector2(-r * 0.45, -r * 0.1), abd + Vector2(-r * 0.45, r * 0.1), abd + Vector2(-r * 0.8, 0)]), black)
-	var pts := PackedVector2Array()
-	for i in 16:
-		var a := TAU * i / 16.0
-		var rx := r * 0.55 * (1.0 - 0.25 * maxf(0.0, -cos(a)))   # pontuda atrás
-		pts.append(abd + Vector2(cos(a) * rx, sin(a) * r * 0.34))
-	ci.draw_colored_polygon(pts, yellow)
-	for k in 3:
-		var x := abd.x + r * 0.28 - k * r * 0.28
-		var hh := r * 0.32 * sqrt(maxf(0.0, 1.0 - pow((x - abd.x) / (r * 0.55), 2.0)))
-		ci.draw_line(Vector2(x, -hh), Vector2(x, hh), black, r * 0.12)
-	# tórax e cabeça
-	PedroDraw.dot(ci, Vector2(r * 0.12, 0), r * 0.24, black)
-	PedroDraw.dot(ci, Vector2(r * 0.12, 0), r * 0.12, yellow)
-	var head := Vector2(r * 0.55, 0)
-	PedroDraw.dot(ci, head, r * 0.26, yellow)
-	for s in [-1.0, 1.0]:
-		PedroDraw.dot(ci, head + Vector2(r * 0.06, s * r * 0.15), r * 0.12, black)   # olhões
-		PedroDraw.dot(ci, head + Vector2(r * 0.1, s * r * 0.12), r * 0.04, Color(1, 1, 1, 0.8))
-		ci.draw_line(head + Vector2(r * 0.18, s * r * 0.08), head + Vector2(r * 0.55, s * r * 0.32), black, maxf(1.2, r * 0.05))
-	# asas zumbindo (por cima)
 	var w := 0.5 + 0.5 * sin(time * 40.0 + e.seed)
-	for s in [-1.0, 1.0]:
-		var a: float = PI + s * (1.0 + w * 0.5)
-		var mid := Vector2(r * 0.1, 0) + Vector2.from_angle(a) * r * 0.45
-		var wp := PackedVector2Array()
-		for i in 12:
-			var t := TAU * i / 12.0
-			wp.append(mid + Vector2(cos(t) * r * 0.48, sin(t) * r * 0.17 * (0.6 + 0.4 * w)).rotated(a))
-		ci.draw_colored_polygon(wp, Color(0.85, 0.92, 1.0, 0.45))
+	var root := Vector2(0, -r * 0.16)
+	# asa de lá
+	var a2 := -PI * 0.9 + (1.0 - w) * 0.9
+	_ell(ci, root + Vector2.from_angle(a2) * r * 0.36, r * 0.4, r * 0.11, Color(0.75, 0.82, 0.95, 0.35), a2)
+	# pernas penduradas
+	for i in 3:
+		var hip := Vector2(r * (0.08 - i * 0.08), r * 0.1)
+		var sw := sin(time * 3.0 + i + e.seed) * r * 0.04
+		ci.draw_polyline(PackedVector2Array([hip, hip + Vector2(-r * 0.05 + sw, r * 0.2), hip + Vector2(-r * 0.12 + sw, r * 0.36)]), black, maxf(1.2, r * 0.04))
+	# barriga em gomos, caindo para trás
+	var dir := Vector2.from_angle(PI - 0.35)
+	for i in 5:
+		var p := Vector2(-r * 0.12, r * 0.04) + dir * r * (0.16 + i * 0.15)
+		_ell(ci, p, r * (0.13 - i * 0.012), r * (0.22 - i * 0.03), black if i % 2 else yellow, -0.35)
+	var tip := Vector2(-r * 0.12, r * 0.04) + dir * r * 0.88
+	ci.draw_colored_polygon(PackedVector2Array([tip + dir.orthogonal() * r * 0.05, tip - dir.orthogonal() * r * 0.05, tip + dir * r * 0.2]), black)
+	# tórax e cabeça
+	_ell(ci, Vector2(r * 0.02, -r * 0.02), r * 0.2, r * 0.18, black)
+	PedroDraw.dot(ci, Vector2(r * 0.02, -r * 0.1), r * 0.07, yellow)
+	var head := Vector2(r * 0.36, 0)
+	PedroDraw.dot(ci, head, r * 0.18, yellow)
+	_ell(ci, head + Vector2(r * 0.03, -r * 0.04), r * 0.09, r * 0.13, black)   # olhão
+	PedroDraw.dot(ci, head + Vector2(r * 0.05, -r * 0.09), r * 0.03, Color(1, 1, 1, 0.8))
+	ci.draw_polyline(PackedVector2Array([head + Vector2(r * 0.05, -r * 0.15), head + Vector2(r * 0.18, -r * 0.42), head + Vector2(r * 0.32, -r * 0.38)]), black, maxf(1.2, r * 0.04))
+	# asa de cá
+	var a1 := -PI * 0.92 + w * 0.95
+	_ell(ci, root + Vector2.from_angle(a1) * r * 0.38, r * 0.42, r * 0.12, Color(0.88, 0.94, 1.0, 0.5), a1)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-## Besouro: carapaça brilhante e duas pinças que abrem e fecham. Olha para +X
-## (a imagem pronta gira para onde ele corre). Morde como o antigo come-come.
+## Besouro de perfil: carapaça em domo brilhante e pinças abrindo e fechando.
 func _draw_beetle(ci: CanvasItem, c: Vector2, r: float, e: Dictionary, hit: float) -> void:
 	ci.draw_set_transform(c, 0.0, Vector2.ONE)
 	var shell := Color(0.12, 0.5, 0.38).lerp(Color.WHITE, hit)
 	var dark := Color(0.05, 0.12, 0.1)
 	var walk: float = time * 12.0 + e.seed
-	for s in [-1.0, 1.0]:   # pernas
-		for i in 3:
-			var hip := Vector2(r * (0.25 - i * 0.3), s * r * 0.4)
-			var swing: float = sin(walk + i * 2.0 + (0.0 if s > 0.0 else PI)) * 0.3
-			var foot := hip + Vector2.from_angle(s * (PI / 2.0 - 0.3 + i * 0.35) + swing) * r * 0.55
-			ci.draw_line(hip, foot, dark, maxf(2.0, r * 0.1))
-	# pinças abrindo e fechando
-	var open := 0.15 + 0.45 * absf(sin(time * 7.0 + e.seed))
+	var lw := maxf(2.0, r * 0.09)
+	var hips := [r * 0.3, 0.0, -r * 0.3]
+	_walk_legs(ci, hips, r * 0.2, r * 0.58, r, walk, Color(0.02, 0.05, 0.04), lw, true)
+	_ell(ci, Vector2(0, r * 0.2), r * 0.72, r * 0.2, dark)   # barriga
+	# pinças (abrem para cima e para baixo)
+	var open := 0.12 + 0.4 * absf(sin(time * 7.0 + e.seed))
 	for s in [-1.0, 1.0]:
-		var base := Vector2(r * 0.85, s * r * 0.18)
-		var tip := base + Vector2.from_angle(s * open) * r * 0.5
-		var hook := tip + Vector2.from_angle(s * (open - 1.6)) * r * 0.22
-		ci.draw_polyline(PackedVector2Array([base, tip, hook]), dark, maxf(2.5, r * 0.13))
-	PedroDraw.dot(ci, Vector2(r * 0.72, 0), r * 0.26, dark)   # cabeça
-	# carapaça em duas metades
-	var pts := PackedVector2Array()
-	for i in 20:
-		var a := TAU * i / 20.0
-		pts.append(Vector2(-r * 0.1 + cos(a) * r * 0.75, sin(a) * r * 0.58))
-	ci.draw_colored_polygon(pts, shell)
-	pts.append(pts[0])
-	ci.draw_polyline(pts, shell.darkened(0.5), 2.0)
-	ci.draw_line(Vector2(r * 0.55, 0), Vector2(-r * 0.85, 0), shell.darkened(0.55), 2.0)
-	PedroDraw.dot(ci, Vector2(r * 0.4, 0), r * 0.2, shell.darkened(0.25))   # "pescoço"
-	# reflexo furta-cor
-	PedroDraw.dot(ci, Vector2(-r * 0.05, -r * 0.28), r * 0.16, Color(0.6, 1.0, 0.95, 0.45))
-	PedroDraw.dot(ci, Vector2(-r * 0.3, r * 0.26), r * 0.1, Color(0.7, 0.6, 1.0, 0.35))
-	for s in [-1.0, 1.0]:
-		PedroDraw.dot(ci, Vector2(r * 0.84, s * r * 0.13), r * 0.07, Color(1.0, 0.9, 0.3))   # olhinhos
+		var base := Vector2(r * 0.88, r * 0.08)
+		var tip := base + Vector2.from_angle(s * open) * r * 0.45
+		var hook := tip + Vector2.from_angle(s * (open - 1.7)) * r * 0.18
+		ci.draw_polyline(PackedVector2Array([base, tip, hook]), dark if s > 0.0 else Color(0.02, 0.05, 0.04), maxf(2.5, r * 0.12))
+	PedroDraw.dot(ci, Vector2(r * 0.72, r * 0.08), r * 0.22, dark)   # cabeça
+	PedroDraw.dot(ci, Vector2(r * 0.8, -r * 0.02), r * 0.06, Color(1.0, 0.9, 0.3))
+	# carapaça em domo
+	var dome := PackedVector2Array()
+	for i in 17:
+		var a := PI + PI * i / 16.0
+		dome.append(Vector2(-r * 0.05 + cos(a) * r * 0.78, r * 0.18 + sin(a) * r * 0.66))
+	ci.draw_colored_polygon(dome, shell)
+	ci.draw_polyline(dome, shell.darkened(0.5), 2.0)
+	ci.draw_line(dome[0], dome[dome.size() - 1], shell.darkened(0.5), 2.0)
+	_ell(ci, Vector2(-r * 0.2, -r * 0.25), r * 0.3, r * 0.09, Color(0.6, 1.0, 0.95, 0.45), -0.35)   # reflexo
+	_ell(ci, Vector2(r * 0.25, -r * 0.05), r * 0.12, r * 0.05, Color(0.7, 0.6, 1.0, 0.35), 0.5)
+	_walk_legs(ci, hips, r * 0.2, r * 0.6, r, walk, dark, lw, false)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

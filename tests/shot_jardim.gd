@@ -39,7 +39,11 @@ func _run() -> void:
 	m.invuln = 0.0
 	d.world.ship_state.pos = d.world.play_area().get_center()
 	await create_timer(1.0).timeout
+	d.world.ship_state.aim = Vector2(1, -0.2).normalized()
 	await _shot("fase1_jogador")
+	var img: Image = root.get_texture().get_image()
+	var cpos: Vector2 = d.world.ship_state.pos - d.world.fx_layer.get_global_rect().position
+	img.get_region(Rect2i(Vector2i(cpos) - Vector2i(90, 70), Vector2i(180, 140))).save_png("/home/claude/shots/jogador_perto.png")
 	m.invuln = 999.0
 	await create_timer(1.1).timeout
 	for t in ["gosma", "gosma", "olhudo", "olhudo", "mastigador", "mastigador"]:

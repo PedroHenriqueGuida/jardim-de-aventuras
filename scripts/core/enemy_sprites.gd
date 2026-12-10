@@ -22,10 +22,12 @@ const PERIOD := TAU / 4.0     ## a maioria das animações usa sin(tempo * 4)
 const ROTATE := {
 	"cristal": "spin", "lasca": "spin", "imperador": "spin", "espinho": "spin",
 	"bala": "spin", "pirulito": "spin", "donut": "spin",
-	"mastigador": "dir", "larva": "dir", "gosma": "dir", "verme": "dir", "verme_colossal": "dir",
+	"mastigador": "side", "larva": "dir", "gosma": "side",
+	# Jardim: bichos de perfil, espelhados para o lado em que andam / do jogador
+	"olhudo": "side_ship", "rainha": "side_ship", "verme": "dir", "verme_colossal": "dir",
 }
 ## Tipos cujo olhar acompanha a nave (folha com 8 direções).
-const LOOKS := ["olhudo", "olho", "verme", "verme_colossal"]
+const LOOKS := ["olho", "verme", "verme_colossal"]
 ## Tipos com corpo em gomos (e.trail).
 const SEGMENTS := ["verme", "verme_colossal"]
 
@@ -63,9 +65,17 @@ func draw(ci: CanvasItem, mission, e: Dictionary, c: Vector2, ship: Vector2, mod
 		return false
 	var persp: float = e.r / r0
 	var rot := 0.0
+	var mirror := false   ## modo "side": desenho de perfil virado para a esquerda
 	match ROTATE.get(e.type, mission.sprite_hint(e.type).get("rotate", "") if mission.has_method("sprite_hint") else ""):
 		"spin":
 			rot = e.spin
+		"side":
+			var vx: float = e.vel.x
+			if absf(vx) > 3.0:
+				e["face"] = -1.0 if vx < 0.0 else 1.0   # guarda: parado não fica trocando de lado
+			mirror = float(e.get("face", 1.0)) < 0.0
+		"side_ship":
+			mirror = ship.x < c.x
 		"dir":
 			var v: Vector2 = e.vel
 			if v.length() > 5.0:
@@ -110,11 +120,21 @@ func draw(ci: CanvasItem, mission, e: Dictionary, c: Vector2, ship: Vector2, mod
 	# espessura total ~ 45% do raio, espalhada pelas cópias
 	var depth: float = clampf(e.r * 0.65, 7.0, 34.0)
 	var side := Vector2(-sin(yaw), 0.3 - sin(pitch) * 0.8) * (depth / maxf(1.0, layers))
+	var profile: bool = ROTATE.get(e.type, "") in ["side", "side_ship"]
+	if profile:
+		# de perfil: sem girar nem encolher; só uma "espessura" fininha para trás e
+		# para cima (o lado de lá do bicho), sem borrar o desenho
+		sx = 1.0
+		sy = 1.0
+		layers = mini(layers, 4)
+		side = Vector2(-0.1 if not mirror else 0.1, -0.22) * (depth / maxf(1.0, layers))
+	if mirror:
+		sx = -sx
 	for j in range(layers, 0, -1):
 		var dk := 0.25 + 0.45 * (1.0 - float(j) / layers)   # o fundo mais escuro
 		ci.draw_set_transform(c + side * j, rot, Vector2(sx, sy))
 		ci.draw_texture_rect_region(s.tex, dst, src, Color(dk, dk, dk, modulate.a) * Color(modulate, 1.0))
-	ci.draw_set_transform(c, rot, Vector2(sx, sy) if stack_3d else Vector2.ONE)   # a sombra gira junto
+	ci.draw_set_transform(c, rot, Vector2(sx, sy) if stack_3d else Vector2(-1.0 if mirror else 1.0, 1.0))   # a sombra gira junto
 	ci.draw_texture_rect_region(s.tex, dst, src, modulate)
 	ci.draw_set_transform(Vector2.ZERO)
 	return true

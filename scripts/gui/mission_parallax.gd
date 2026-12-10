@@ -454,7 +454,7 @@ func _gen(th: String) -> Dictionary:
 			it.goo = [_shape_list(7, 0.1, 0.32, 24.0, 40.0), _shape_list(5, 0.2, 0.4, 48.0, 80.0)]
 			# graminhas: [x, y (fração da altura), tamanho, semente] em 3 faixas de profundidade
 			it.grass = [[], [], []]
-			var bands := [[0.59, 0.72, 70, 5.0, 9.0], [0.7, 0.86, 46, 10.0, 16.0], [0.84, 1.02, 26, 18.0, 30.0]]
+			var bands := [[0.59, 0.72, 70, 8.0, 14.0], [0.7, 0.86, 46, 16.0, 26.0], [0.84, 1.02, 26, 30.0, 50.0]]
 			for b in 3:
 				var bd: Array = bands[b]
 				for i in int(bd[2]):
@@ -607,7 +607,7 @@ func draw_front(ci: CanvasItem, origin: Vector2) -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 4242
 		for i in 22:
-			_front.append([(i + rng.randf()) / 22.0, rng.randf_range(26.0, 58.0), rng.randf() * TAU, rng.randi_range(5, 9)])
+			_front.append([(i + rng.randf()) / 22.0, rng.randf_range(38.0, 78.0), rng.randf() * TAU, rng.randi_range(6, 10)])
 	var r := get_global_rect()
 	var w := r.size.x
 	var base_y := r.end.y - origin.y + 8.0
