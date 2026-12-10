@@ -58,6 +58,20 @@ func _run() -> void:
 	d.world.ship_state.pos = d.world.play_area().end - Vector2(640, 40)   # nave lá embaixo
 	await create_timer(2.0).timeout
 	await _shot("fase1_baixo")
+	# bichos de chão subindo (de costas) e descendo (de frente)
+	d.world.ship_state.pos = d.world.play_area().position + Vector2(640, 200)
+	await create_timer(1.0).timeout
+	for e in m.enemies.duplicate():
+		m.enemies.erase(e)
+	var a: Rect2 = d.world.play_area()
+	var cx := a.get_center().x
+	for i in 4:
+		var t := "gosma" if i < 2 else "mastigador"
+		var e1 := m.spawn_enemy(t, Vector2(cx - 360 + i * 240, a.position.y + a.size.y * 0.78))
+		e1.t = 1.0
+		e1.vel = Vector2(0, -60.0 if i % 2 == 0 else 60.0)
+	await create_timer(0.6).timeout
+	await _shot("chao_vistas")
 	m.invuln = 999.0
 	m._spawn_boss()
 	await create_timer(3.4).timeout
