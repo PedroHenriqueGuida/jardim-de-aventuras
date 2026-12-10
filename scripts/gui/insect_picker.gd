@@ -5,8 +5,8 @@ extends Control
 ## Os 4 insetos lado a lado. O escolhido fica grande, pulsando (cresce e
 ## diminui) e faz a sua animação: a libélula voa em "8", a joaninha dá voltas,
 ## a abelha zumbe em zigue-zague e o vaga-lume flutua piscando com faíscas.
-## Escolher: toque / clique, setas ← → (ou A / D). Confirmar: Enter, Espaço,
-## botão "VOAR!" ou tocar de novo no que já está escolhido. Esc = voltar.
+## Escolher: toque / clique, setas ← → (ou A / D). Confirmar: botão "VOAR!" ou
+## Enter (tocar no inseto só escolhe, para não começar sem querer). Esc = voltar.
 
 signal chosen(id: String)
 signal back
@@ -97,10 +97,7 @@ func _gui_input(ev: InputEvent) -> void:
 	for i in InsectArt.LIST.size():
 		var c := _slot_center(i)
 		if absf(p.x - c.x) < slot_w / 2.0 and absf(p.y - c.y) < size.y * 0.3:
-			if i == selected:
-				_confirm()   # tocou de novo no escolhido: vai
-			else:
-				select(i)
+			select(i)   # tocar só escolhe; quem começa é o botão VOAR!
 			return
 
 
@@ -112,7 +109,7 @@ func _input(ev: InputEvent) -> void:
 			select(selected - 1)
 		KEY_RIGHT, KEY_D:
 			select(selected + 1)
-		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+		KEY_ENTER, KEY_KP_ENTER:
 			_confirm()
 		KEY_ESCAPE:
 			back.emit()
@@ -205,7 +202,7 @@ func _draw() -> void:
 	# setinhas e descrição do escolhido
 	var sel: Dictionary = InsectArt.LIST[selected]
 	_text(font, sel.desc, Vector2(0, size.y * 0.46 + 128.0 * k), size.x, int(15 * k), Color(1, 1, 1, 0.85))
-	var hint := "Toque num inseto para escolher, toque de novo para voar" if DisplayServer.is_touchscreen_available() \
+	var hint := "Toque num inseto para escolher e depois em VOAR!" if DisplayServer.is_touchscreen_available() \
 		else "Setas para escolher  •  Enter para voar"
 	_text(font, hint, Vector2(0, 46.0 * k + 26.0 * k), size.x, int(12 * k), Color(1, 1, 1, 0.5))
 

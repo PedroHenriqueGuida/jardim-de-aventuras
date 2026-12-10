@@ -54,7 +54,12 @@ const GROUND := ["gosma", "mastigador"]
 ## levam tiro, encostam em você e atiram. Longe: menores e mais escuros, atrás
 ## dos tiros. Perto: maiores e meio transparentes, por cima de tudo.
 const Z_HIT := 0.3
-const Z_SCALE := 0.5   ## tamanho = 1 + z * Z_SCALE
+const Z_SCALE := 0.5   ## tamanho = 1 + z * Z_SCALE (para longe)
+const Z_SCALE_NEAR := 0.85   ## para perto cresce mais (rasante bem grande)
+
+
+static func z_scale(z: float) -> float:
+	return 1.0 + z * (Z_SCALE_NEAR if z > 0.0 else Z_SCALE)
 const GROUND_TOP := 0.55       ## o chão começa nesta altura da área (0 = topo, 1 = base)
 const GROUND_FAR := 0.62       ## tamanho no fundo do chão
 const GROUND_NEAR := 1.35      ## tamanho na frente
@@ -2603,14 +2608,14 @@ func _queen_depth(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> vo
 			e.goal = Vector2(float(e.zx), area.position.y + area.size.y * 0.25)
 			if e.zt <= 0.0:
 				e.zst = "rasante"
-				e.zt = 2.2
-				# cruza a tela de um lado ao outro, passando pela altura do jogador
+				e.zt = 2.6
+				# cruza a tela inteira de um lado ao outro, descendo até a altura do jogador
 				var left: bool = e.pos.x > area.get_center().x
-				e.zx = area.position.x + 60.0 if left else area.end.x - 60.0
-				e.zy = clampf(ship.y, area.position.y + area.size.y * 0.35, area.end.y - 80.0)
+				e.zx = area.position.x - 40.0 if left else area.end.x + 40.0
+				e.zy = clampf(ship.y, area.position.y + area.size.y * 0.4, area.end.y - 60.0)
 		"rasante":
-			_z_to(e, 0.9, 3.5, delta)
-			e.max_speed = 460.0
+			_z_to(e, 1.0, 3.5, delta)
+			e.max_speed = 560.0
 			e.goal = Vector2(float(e.zx), float(e.zy))
 			if e.zt <= 0.0:
 				e.zst = "volta"
@@ -2996,7 +3001,7 @@ func depth_target(from: Vector2, vel: Vector2) -> Array:
 		var score := ang + dist / 2500.0
 		if score < best:
 			best = score
-			var sc: float = float(e.r) / float(e.get("r0", e.r)) * (1.0 + float(e.get("z", 0.0)) * Z_SCALE)
+			var sc: float = float(e.r) / float(e.get("r0", e.r)) * z_scale(float(e.get("z", 0.0)))
 			out = [sc, dist]
 	return out
 
@@ -3058,12 +3063,18 @@ func _draw_enemy(ci: CanvasItem, e: Dictionary, c: Vector2, ship: Vector2, volum
 	var sp = world.sprites if world and world.get("sprites") else null
 	var flash := Color(1.0 + 2.0 * hit, 1.0 + 2.0 * hit, 1.0 + 2.0 * hit)
 	var z := float(e.get("z", 0.0))
-	e["zs"] = 1.0 + z * Z_SCALE
+	e["zs"] = z_scale(z)
 	if z < 0.0:   # longe: mais escuro e um pouco azulado (ar entre nós)
 		var dk := lerpf(1.0, 0.5, clampf(-z, 0.0, 1.0))
 		flash = flash * Color(dk, dk, dk * 1.15)
-	elif z > Z_HIT:   # perto, passando na frente: meio transparente
-		flash.a = lerpf(1.0, 0.6, clampf((z - Z_HIT) / (1.0 - Z_HIT), 0.0, 1.0))
+	elif z > 0.0:   # perto: mais claro (pega mais luz) e, passando na frente, um pouco transparente
+		var nk := clampf(z, 0.0, 1.0)
+		var lt := lerpf(1.0, 1.45, nk)
+		flash = flash * Color(lt, lt, lt * 0.95)
+		if z > Z_HIT:
+			flash.a = lerpf(1.0, 0.82, clampf((z - Z_HIT) / (1.0 - Z_HIT), 0.0, 1.0))
+	if z > Z_HIT:
+		volume = false   # sem as cópias escuras do "volume" (deixavam ela escura e borrada)
 	if absf(z) >= Z_HIT and volume:   # fora do plano: contorno tracejado (agora não dá para acertar)
 		var rr: float = e.r * float(e.zs) + 8.0
 		for k in 12:

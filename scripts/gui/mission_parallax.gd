@@ -261,8 +261,8 @@ func _build_layers() -> void:
 			_layer(_field, 0.9, 0.0, 0, true)
 			_layer(_grass.bind(0), _ground_depth_frac(0.655), 0.0, 0, true)
 			_layer(_grass.bind(1), _ground_depth_frac(0.78), 0.0, 0, true)
-			_layer(_pantano_near, _ground_depth_frac(0.9), 0.0, 0, true)        # flores e folhas
 			_layer(_grass.bind(2), _ground_depth_frac(0.93), 0.0, 0, true)
+			_layer(_pantano_near, _ground_depth_frac(0.9), 0.0, 0, true)        # flores (por cima da grama) e folhas
 			_layer(_floaters.bind("bubbles", Color(1.0, 0.95, 0.7), -18.0, false, 14.0), 0.6, 0.0, 2)   # pólen
 		"nebulosa":
 			_layer(_grad_sky.bind(Color(0.05, 0.01, 0.1), Color(0.14, 0.03, 0.2)))
@@ -457,8 +457,8 @@ func _gen(th: String) -> Dictionary:
 		"pantano":
 			it.hills = [_ridge_pts(14, 0.55, 0.12), _ridge_pts(18, 0.68, 0.1), _ridge_pts(24, 0.8, 0.08)]
 			it.shrooms = []
-			for i in 10:
-				it.shrooms.append([_rng.randf(), _rng.randf_range(18, 46), _rng.randf_range(10, 22), _rng.randi_range(1, 2)])
+			for i in 15:
+				it.shrooms.append([(i + _rng.randf_range(0.1, 0.9)) / 15.0, _rng.randf_range(24, 52), _rng.randf_range(13, 24), _rng.randi_range(1, 2)])
 			it.vines = []
 			for i in 6:
 				it.vines.append([_rng.randf(), _rng.randf_range(0.08, 0.3), _rng.randf() * TAU])
@@ -752,16 +752,18 @@ func _pantano_near(ci: CanvasItem, w: float, h: float) -> void:
 	for m in _items.shrooms:
 		var x: float = m[0] * w
 		var base: float = h * (0.86 + 0.04 * m[3])
-		var top: float = base - m[1] * 2.2
-		ci.draw_line(Vector2(x, base + 40), Vector2(x, top), Color(0.2, 0.5, 0.18), 4.0)
+		var top: float = base - m[1] * 2.6
+		ci.draw_line(Vector2(x, base + 40), Vector2(x, top), Color(0.2, 0.5, 0.18), 5.0)
 		# folhinha no caule
 		var lf := Vector2(x, lerpf(base, top, 0.45))
 		ci.draw_colored_polygon(PackedVector2Array([lf, lf + Vector2(m[2] * 0.9, -m[2] * 0.5), lf + Vector2(m[2] * 1.3, -m[2] * 0.05), lf + Vector2(m[2] * 0.5, m[2] * 0.15)]), Color(0.28, 0.62, 0.22))
 		var col: Color = petals[i % petals.size()]
 		var r: float = m[2]
+		PedroDraw.dot(ci, Vector2(x, top), r * 1.5, Color(col, 0.18))   # brilho em volta: aparece no meio da grama
 		for k in 7:   # pétalas
 			var a := TAU * k / 7.0
-			PedroDraw.dot(ci, Vector2(x, top) + Vector2.from_angle(a) * r * 0.75, r * 0.5, col)
+			PedroDraw.dot(ci, Vector2(x, top) + Vector2.from_angle(a) * r * 0.78, r * 0.52, col.darkened(0.25))
+			PedroDraw.dot(ci, Vector2(x, top) + Vector2.from_angle(a) * r * 0.72, r * 0.44, col)
 		PedroDraw.dot(ci, Vector2(x, top), r * 0.45, Color(1.0, 0.7, 0.15))
 		PedroDraw.dot(ci, Vector2(x, top) + Vector2(-r * 0.12, -r * 0.12), r * 0.15, Color(1, 1, 1, 0.4))
 		i += 1

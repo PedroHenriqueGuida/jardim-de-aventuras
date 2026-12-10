@@ -47,6 +47,7 @@ var _glyphs: Array = []          # partículas de texto (ex.: bits caindo)
 var ship_state: Dictionary = {}  # nave voando pelo desktop (vazio = está em casa)
 var _overlay: Control            # captura o ponteiro durante o voo
 var _back_btn: Button
+var _exit_guard_until := 0   ## até quando o botão Sair ignora toques (ms)
 var _pointer_down := false
 var _drag := Vector2.ZERO       # quanto o dedo andou desde o último quadro
 var _pointer_down_touch := false
@@ -105,7 +106,12 @@ func setup(p_desktop, p_fx_layer: Control) -> void:
 	_back_btn = Button.new()
 	_back_btn.text = "Voltar para a janela (Esc)"
 	_back_btn.focus_mode = Control.FOCUS_NONE
-	_back_btn.pressed.connect(func(): dock_ship())
+	_back_btn.pressed.connect(func():
+		# começo da fase: o botão Sair fica onde estava o VOAR! — ignora toques
+		# nos primeiros segundos para não sair sem querer
+		if mission != null and Time.get_ticks_msec() < _exit_guard_until:
+			return
+		dock_ship())
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.1, 0.12, 0.2, 0.92)
 	sb.border_color = Color(0.6, 0.9, 1.0)
@@ -475,6 +481,7 @@ func start_mission(game, level: int, seed := -1, help := false) -> void:
 	if help:
 		mission.show_help()
 	_back_btn.text = "Sair da missão (Esc)"
+	_exit_guard_until = Time.get_ticks_msec() + 2500
 
 
 ## Aplica o zoom da missão (guardando o do sistema para devolver no fim).
