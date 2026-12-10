@@ -604,7 +604,8 @@ func snapshot() -> Dictionary:
 	for i in m.enemies.size():
 		var e: Dictionary = m.enemies[i]
 		names.append(e.type)
-		ef.append_array([e.pos.x, e.pos.y, e.r, e.get("flash", 0.0), e.get("spin", 0.0), e.vel.x, e.vel.y, e.seed, e.t, float(e.hp), float(e.maxhp)])
+		ef.append_array([e.pos.x, e.pos.y, e.r, e.get("flash", 0.0), e.get("spin", 0.0), e.vel.x, e.vel.y, e.seed, e.t, float(e.hp), float(e.maxhp),
+			float(e.get("z", 0.0)), float(e.get("r0", 0.0))])
 		var tr: Array = e.get("trail", [])
 		if not tr.is_empty():
 			var tf := PackedFloat32Array()

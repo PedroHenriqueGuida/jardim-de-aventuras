@@ -48,6 +48,13 @@ const MAX_ENEMIES := 14
 ## a parte de baixo da tela. Lá em cima do chão é "longe": ficam menores; lá
 ## embaixo é "perto": ficam maiores (um pouco de perspectiva).
 const GROUND := ["gosma", "mastigador"]
+
+## PROFUNDIDADE (eixo Z) dos bichos que voam: e.z de -1 (longe, atrás do plano
+## do jogador) a +1 (perto, na frente da tela). Só no plano (|z| < Z_HIT) eles
+## levam tiro, encostam em você e atiram. Longe: menores e mais escuros, atrás
+## dos tiros. Perto: maiores e meio transparentes, por cima de tudo.
+const Z_HIT := 0.3
+const Z_SCALE := 0.5   ## tamanho = 1 + z * Z_SCALE
 const GROUND_TOP := 0.55       ## o chão começa nesta altura da área (0 = topo, 1 = base)
 const GROUND_FAR := 0.62       ## tamanho no fundo do chão
 const GROUND_NEAR := 1.35      ## tamanho na frente
@@ -647,7 +654,7 @@ func update(delta: float, ship_pos: Vector2) -> void:
 			ships.push_front(["", ship_pos])
 		for sp in ships:
 			for e in enemies:
-				if e.t > 0.6 and not types.get(e.type, {}).get("harmless", false) and e.pos.distance_to(sp[1]) < e.r + SHIP_R:
+				if e.t > 0.6 and in_plane(e) and not types.get(e.type, {}).get("harmless", false) and e.pos.distance_to(sp[1]) < e.r + SHIP_R:
 					damage_player(sp[1])
 					break
 
@@ -734,7 +741,7 @@ func _win() -> void:
 func hit_enemy(pt: Vector2, dir: Vector2, proj := {}) -> bool:
 	for i in range(enemies.size() - 1, -1, -1):
 		var e: Dictionary = enemies[i]
-		if e.t < 0.3 or pt.distance_to(e.pos) > e.r:
+		if e.t < 0.3 or pt.distance_to(e.pos) > e.r or not in_plane(e):
 			continue
 		if proj.has("hits") and (proj.hits as Array).has(hash(e.seed)):
 			continue   # laser/ricochete/estilhaço: não acerta o mesmo de novo
@@ -762,7 +769,7 @@ func hit_enemy_seg(a: Vector2, b: Vector2, dir: Vector2, proj := {}) -> Vector2:
 		var ep: Vector2 = e.pos
 		var r: float = e.r
 		r += float(proj.get("rad", 0.0))   # bola do Canhão: acerta com o corpo todo
-		if ep.distance_squared_to(mid) > (r + half) * (r + half) or e.t < 0.3:
+		if ep.distance_squared_to(mid) > (r + half) * (r + half) or e.t < 0.3 or not in_plane(e):
 			continue
 		var t := 0.0 if len2 < 0.0001 else clampf((ep - a).dot(ab) / len2, 0.0, 1.0)
 		if ep.distance_squared_to(a + ab * t) > r * r:
@@ -1229,7 +1236,7 @@ func _update_beam(delta: float) -> void:
 			if i >= enemies.size():
 				continue
 			var e: Dictionary = enemies[i]
-			if e.t >= 0.3 and _seg_dist(e.pos, beam_from, b) < e.r + 10.0:
+			if e.t >= 0.3 and in_plane(e) and _seg_dist(e.pos, beam_from, b) < e.r + 10.0:
 				_damage_enemy(i, beam_dir, 1, e.pos, -12.0)
 	_beam_win -= delta
 	if _beam_win <= 0.0:   # queima janelas e ícones no caminho (menos vezes)
@@ -1254,7 +1261,7 @@ func fire_bolt(from: Vector2, aim: Vector2) -> void:
 		var bd := reach
 		for i in enemies.size():
 			var e: Dictionary = enemies[i]
-			if e.t < 0.4 or used.has(i) or (types.get(e.type, {}).get("harmless", false) and state != "bonus"):
+			if e.t < 0.4 or used.has(i) or not in_plane(e) or (types.get(e.type, {}).get("harmless", false) and state != "bonus"):
 				continue
 			var d: float = at.distance_to(e.pos)
 			if d < bd:
@@ -2371,6 +2378,7 @@ func _update_enemy(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> v
 				e.vel = e.vel.rotated(sin(time * 1.3 + e.seed) * delta * 1.5)
 				e.vel = e.vel.normalized() * sp * (0.6 + 0.6 * absf(sin(time * 3.0 + e.seed)))
 			"olhudo":
+				_wasp_depth(e, delta)
 				e.goal_t -= delta
 				if e.goal_t <= 0.0:
 					e.goal = Vector2(rng.randf_range(area.position.x, area.end.x), rng.randf_range(area.position.y, area.end.y))
@@ -2396,7 +2404,7 @@ func _update_enemy(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> v
 		else:
 			_bounce(e, area)
 		# tiros
-		if info.shoot > 0.0 and ship_alive() and e.t > 1.0:
+		if info.shoot > 0.0 and ship_alive() and e.t > 1.0 and in_plane(e):
 			e.cool -= delta
 			if e.cool <= 0.0:
 				e.cool = info.shoot * rng.randf_range(0.8, 1.25)
@@ -2408,6 +2416,24 @@ func _update_enemy(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> v
 					"polvo":
 						for a in [-0.3, 0.0, 0.3]:
 							_shoot(e.pos, to_ship.normalized().rotated(a) * 180.0, Color(1.0, 0.45, 0.85), 6.0)
+
+
+## Vespa: no plano balança devagar para dentro e para fora; a cada 9-16 s dá um
+## rasante pela frente da tela ou some um pouco para trás, e volta.
+func _wasp_depth(e: Dictionary, delta: float) -> void:
+	e.zt = float(e.get("zt", rng.randf_range(6.0, 12.0))) - delta
+	var zst := str(e.get("zst", ""))
+	if zst == "" and e.zt <= 0.0:
+		e.zst = "fora"
+		e.zgo = 0.85 if rng.randf() < 0.6 else -0.75
+		e.zt = 1.6
+	elif zst == "fora" and e.zt <= 0.0:
+		e.zst = ""
+		e.zt = rng.randf_range(9.0, 16.0)
+	if str(e.get("zst", "")) == "fora":
+		_z_to(e, float(e.zgo), 4.0, delta)
+	else:
+		_z_to(e, 0.1 * sin(time * 1.1 + e.seed), 3.0, delta)
 
 
 const BITER_CHASE := 260.0   ## nave mais perto que isto: o come-come vai atrás dela
@@ -2481,6 +2507,10 @@ func _update_boss(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> vo
 	match e.type:
 		"rainha":
 			e.goal = top + Vector2(sin(time * 0.5) * area.size.x * 0.32, sin(time * 0.9) * 50.0 + 40.0)
+			_queen_depth(e, delta, area, ship)
+			if not in_plane(e):   # longe ou passando na frente: não atira nem chama formigas
+				e.cool = maxf(e.cool, 0.6)
+				e.cool2 = maxf(e.cool2, 1.0)
 			if e.cool <= 0.0:
 				e.cool = 2.4
 				for n in 12:
@@ -2550,6 +2580,47 @@ func _update_boss(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> vo
 	e.vel = e.vel.lerp((e.goal - e.pos) * 1.6, delta * float(e.get("accel", 2.0))).limit_length(float(e.get("max_speed", 220.0)))   # pacotes podem dar uma investida
 	e.pos += e.vel * delta
 	e.pos = e.pos.clamp(area.position + Vector2(e.r, e.r) * 0.6, area.end - Vector2(e.r, e.r) * 0.6)
+
+
+## Rainha Formiga e a profundidade:
+## - parada (no plano): vai e volta para dentro e para fora bem de leve;
+## - "longe": levanta voo para trás (encolhe e escurece; os tiros passam por cima);
+## - "rasante": volta pela FRENTE, enorme, cruzando a tela por cima de você;
+## - "volta": desce de novo para o plano e recomeça a atacar.
+func _queen_depth(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> void:
+	var st := str(e.get("zst", "plano"))
+	e.zt = float(e.get("zt", 7.0)) - delta
+	match st:
+		"plano":
+			_z_to(e, 0.12 * sin(time * 0.9), 2.5, delta)
+			e.max_speed = 220.0
+			if e.zt <= 0.0:
+				e.zst = "longe"
+				e.zt = 2.8
+				e.zx = rng.randf_range(area.position.x + 120, area.end.x - 120)
+		"longe":
+			_z_to(e, -0.9, 2.2, delta)
+			e.goal = Vector2(float(e.zx), area.position.y + area.size.y * 0.25)
+			if e.zt <= 0.0:
+				e.zst = "rasante"
+				e.zt = 2.2
+				# cruza a tela de um lado ao outro, passando pela altura do jogador
+				var left: bool = e.pos.x > area.get_center().x
+				e.zx = area.position.x + 60.0 if left else area.end.x - 60.0
+				e.zy = clampf(ship.y, area.position.y + area.size.y * 0.35, area.end.y - 80.0)
+		"rasante":
+			_z_to(e, 0.9, 3.5, delta)
+			e.max_speed = 460.0
+			e.goal = Vector2(float(e.zx), float(e.zy))
+			if e.zt <= 0.0:
+				e.zst = "volta"
+				e.zt = 1.6
+		"volta":
+			_z_to(e, 0.0, 3.0, delta)
+			e.max_speed = 260.0
+			if e.zt <= 0.0:
+				e.zst = "plano"
+				e.zt = rng.randf_range(8.0, 11.0) if e.phase == 1 else rng.randf_range(5.5, 7.5)
 
 
 ## Mantém o bicho de chão na faixa de baixo e ajusta o tamanho pela "distância".
@@ -2734,7 +2805,8 @@ func draw(ci: CanvasItem, origin: Vector2, ship: Vector2) -> void:
 			ci.draw_line(a, b, Color(1.0, 0.85, 0.9, k), 7.0)
 
 	for e in _by_type():
-		_draw_enemy(ci, e, e.pos - origin, ship - origin)
+		if zlayer(e) == 0:   # os de longe e de perto são desenhados em draw_depth
+			_draw_enemy(ci, e, e.pos - origin, ship - origin)
 	_draw_boss_bar(ci, origin)
 	_draw_weapons(ci, origin, ship)
 
@@ -2864,6 +2936,28 @@ func draw_hud(ci: CanvasItem, origin: Vector2) -> void:
 var _sorted: Array = []
 var _sorted_frame := -1
 
+static func zlayer(e: Dictionary) -> int:
+	var z := float(e.get("z", 0.0))
+	return -1 if z <= -Z_HIT else (1 if z >= Z_HIT else 0)
+
+
+static func in_plane(e: Dictionary) -> bool:
+	return absf(float(e.get("z", 0.0))) < Z_HIT
+
+
+## Desenha só os bichos de uma camada de profundidade (-1 longe, 1 perto). O
+## mundo chama a de longe antes dos tiros e a de perto depois do jogador.
+func draw_depth(ci: CanvasItem, origin: Vector2, ship: Vector2, layer: int) -> void:
+	for e in _by_type():
+		if zlayer(e) == layer:
+			_draw_enemy(ci, e, e.pos - origin, ship - origin)
+
+
+## Vai levando e.z até `target` (macio). rate: quanto maior, mais rápido.
+func _z_to(e: Dictionary, target: float, rate: float, delta: float) -> void:
+	e.z = lerpf(float(e.get("z", 0.0)), target, 1.0 - exp(-delta * rate))
+
+
 func _by_type() -> Array:
 	var f := Engine.get_frames_drawn()
 	if f != _sorted_frame or _sorted.size() != enemies.size():
@@ -2898,10 +2992,22 @@ func _draw_enemy(ci: CanvasItem, e: Dictionary, c: Vector2, ship: Vector2, volum
 	var hit: float = clampf(e.flash / 0.12, 0.0, 1.0)
 	var sp = world.sprites if world and world.get("sprites") else null
 	var flash := Color(1.0 + 2.0 * hit, 1.0 + 2.0 * hit, 1.0 + 2.0 * hit)
+	var z := float(e.get("z", 0.0))
+	e["zs"] = 1.0 + z * Z_SCALE
+	if z < 0.0:   # longe: mais escuro e um pouco azulado (ar entre nós)
+		var dk := lerpf(1.0, 0.5, clampf(-z, 0.0, 1.0))
+		flash = flash * Color(dk, dk, dk * 1.15)
+	elif z > Z_HIT:   # perto, passando na frente: meio transparente
+		flash.a = lerpf(1.0, 0.6, clampf((z - Z_HIT) / (1.0 - Z_HIT), 0.0, 1.0))
+	if absf(z) >= Z_HIT and volume:   # fora do plano: contorno tracejado (agora não dá para acertar)
+		var rr: float = e.r * float(e.zs) + 8.0
+		for k in 12:
+			var a0 := TAU * k / 12.0 + time
+			ci.draw_arc(c, rr, a0, a0 + TAU / 26.0, 4, Color(1, 1, 1, 0.45), 2.0)
 	if sp == null or not sp.draw(ci, self, e, c, ship, flash, volume):
 		_draw_enemy_shape(ci, e, c, ship)
 	if e.boss:
-		ci.draw_arc(c, e.r + 8.0 + 3.0 * sin(time * 5.0), 0.0, TAU, 40, Color(_color_of(e.type), 0.35), 3.0)
+		ci.draw_arc(c, e.r * float(e.get("zs", 1.0)) + 8.0 + 3.0 * sin(time * 5.0), 0.0, TAU, 40, Color(_color_of(e.type), 0.35 * flash.a), 3.0)
 
 
 ## O desenho de cada alienígena (usado ao vivo e para gerar as imagens prontas).
@@ -3418,17 +3524,17 @@ func apply_snapshot(sn: Dictionary, co) -> void:
 	banner_t = float(sn.get("bt", 0.0))
 	wave = int(sn.get("wa", wave))
 	timer = float(sn.get("tm", timer))
-	# alienígenas (11 números cada)
+	# alienígenas (13 números cada)
 	var names: PackedStringArray = sn.get("en", PackedStringArray())
 	var ef: PackedFloat32Array = sn.get("e", PackedFloat32Array())
 	var n := names.size()
-	if ef.size() != n * 11:
+	if ef.size() != n * 13:
 		return
 	while enemies.size() > n:
 		enemies.pop_back()
 	var trails: Dictionary = sn.get("tr", {})
 	for i in n:
-		var b := i * 11
+		var b := i * 13
 		var target: Vector2 = co.to_guest(Vector2(ef[b], ef[b + 1]))
 		var e: Dictionary
 		if i < enemies.size() and enemies[i].type == names[i]:
@@ -3449,6 +3555,9 @@ func apply_snapshot(sn: Dictionary, co) -> void:
 		e.t = ef[b + 8]
 		e.hp = int(ef[b + 9])
 		e.maxhp = int(ef[b + 10])
+		e.z = ef[b + 11]
+		if ef[b + 12] > 0.0:
+			e.r0 = ef[b + 12] * k   # bicho de chão: a imagem é do tamanho base
 		e.boss = false
 		var tr: Array = []
 		if trails.has(i):

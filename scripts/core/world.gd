@@ -20,6 +20,9 @@ enum Interaction {
 	WORLD,  ## pode ser atingido por corpos vindos de outros apps
 }
 
+## Jardim: o inseto do jogador fica um pouco menor lá no alto e maior embaixo.
+const PLAYER_FAR := 0.85
+const PLAYER_NEAR := 1.15
 const LAYER_BULLET := 1
 const LAYER_ROCK := 2
 const LAYER_SHIP := 4
@@ -1783,6 +1786,10 @@ func _on_fx_draw() -> void:
 		pts.append(pts[0])
 		fx_layer.draw_polyline(pts, Color(0.75, 0.65, 0.55), 2.0)
 
+	# bichos LONGE (atrás do plano): antes dos tiros, que passam por cima deles
+	if mission != null and is_ship_flying():
+		mission.draw_depth(fx_layer, origin, ship_state.pos, -1)
+
 	# tiros: os rastros entram num lote de triângulos e as pontas num lote de
 	# bolinhas — 2 chamadas de desenho para todos os tiros
 	var t := _fx_tris
@@ -1842,7 +1849,11 @@ func _on_fx_draw() -> void:
 		var rr := Vector2(-f.y, f.x)
 		# Jardim de Aventuras: o inseto escolhido no lugar da nave (acelerando, as asas batem mais rápido)
 		var flap := 1.6 if ship_state.get("accel", false) and not me_ghost else 1.0
-		InsectArt.draw(fx_layer, InsectArt.current(), c, f, Time.get_ticks_msec() / 1000.0, InsectArt.GAME_SCALE, ga, Color(0, 0, 0, 0), flap)
+		# um pouco de perspectiva: lá no alto parece mais longe (menor), embaixo mais perto
+		var pa := play_area()
+		var yk := clampf((ship_state.pos.y - pa.position.y) / maxf(1.0, pa.size.y), 0.0, 1.0)
+		var psc := InsectArt.GAME_SCALE * lerpf(PLAYER_FAR, PLAYER_NEAR, yk)
+		InsectArt.draw(fx_layer, InsectArt.current(), c, f, Time.get_ticks_msec() / 1000.0, psc, ga, Color(0, 0, 0, 0), flap)
 		if me_ghost:
 			var prog: float = mission.my_revive if coop and coop.is_guest() else float(mission.revive.get("", 0.0)) / PedroMission.REVIVE_T
 			_draw_revive_ring(c, prog)
@@ -1852,6 +1863,9 @@ func _on_fx_draw() -> void:
 			fx_layer.draw_string_outline(font, c + Vector2(-hw / 2.0, 46), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.7))
 			fx_layer.draw_string(font, c + Vector2(-hw / 2.0, 46), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.85, 0.9, 1.0, 0.9))
 	_draw_other_ships(origin)
+	# bichos PERTO (passando na frente da tela): por cima de tudo
+	if mission != null and is_ship_flying():
+		mission.draw_depth(fx_layer, origin, ship_state.pos, 1)
 
 	var font := ThemeDB.fallback_font
 	for g in _glyphs:

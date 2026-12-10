@@ -63,7 +63,7 @@ func draw(ci: CanvasItem, mission, e: Dictionary, c: Vector2, ship: Vector2, mod
 	if s.is_empty():
 		request(mission, e.type, e.boss, r0)
 		return false
-	var persp: float = e.r / r0
+	var persp: float = e.r / r0 * float(e.get("zs", 1.0))   # chão (perspectiva) × profundidade (eixo Z)
 	var rot := 0.0
 	var mirror := false   ## modo "side": desenho de perfil virado para a esquerda
 	match ROTATE.get(e.type, mission.sprite_hint(e.type).get("rotate", "") if mission.has_method("sprite_hint") else ""):

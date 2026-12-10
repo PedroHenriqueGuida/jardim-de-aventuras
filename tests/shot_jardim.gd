@@ -62,4 +62,9 @@ func _run() -> void:
 	m._spawn_boss()
 	await create_timer(3.4).timeout
 	await _shot("fase1_chefao")
+	m.boss.zt = 0.0   # a rainha vai para longe agora
+	await create_timer(2.2).timeout
+	await _shot("rainha_longe")
+	await create_timer(1.6).timeout
+	await _shot("rainha_perto")
 	quit()
