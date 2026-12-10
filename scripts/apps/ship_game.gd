@@ -17,6 +17,7 @@ const BULLET_SPEED := PedroWorld.BULLET_SPEED
 const SPEEDS := [["Lenta", 0.65], ["Normal", 1.0], ["Rápida", 1.45]]
 const FIRE_COOLDOWN := 0.14
 
+var picker: InsectPicker   ## tela de escolha do inseto
 var world: PedroWorld
 var window: PedroWindow
 var desktop
@@ -90,7 +91,15 @@ func _ready() -> void:
 	title = ShipTitle.new()
 	title.placar = placar
 	add_child(title)
-	title.start_pressed.connect(start_missions)
+	# Jardim de Aventuras: antes de começar, a tela de escolha do inseto
+	picker = InsectPicker.new()
+	picker.visible = false
+	add_child(picker)
+	picker.chosen.connect(func(_id):
+		picker.visible = false
+		start_missions())
+	picker.back.connect(func(): picker.visible = false)
+	title.start_pressed.connect(func(): picker.visible = true)
 	title.phases_pressed.connect(open_mission_menu)
 	title.free_pressed.connect(func(): set_free_mode(true))
 	title.coop_pressed.connect(open_coop_menu)
@@ -376,7 +385,12 @@ func _process(delta: float) -> void:
 
 	_hud.position = Vector2(size.x - _hud.size.x - 6, 6)
 	_hud.visible = not in_world and free_mode
-	title.visible = not in_world and not free_mode
+	title.visible = not in_world and not free_mode and not picker.visible
+	if in_world or free_mode:
+		picker.visible = false
+	if picker.size != size:
+		picker.position = Vector2.ZERO
+		picker.size = size
 	if title.size != size:
 		title.position = Vector2.ZERO
 		title.size = size
@@ -437,12 +451,7 @@ func _draw() -> void:
 		return
 	if not free_mode:
 		return
-	var f := aim
-	var r := Vector2(-aim.y, aim.x)
-	var pts := PackedVector2Array([ship + f * 16, ship - f * 10 + r * 10, ship - f * 5, ship - f * 10 - r * 10])
-	draw_colored_polygon(pts, Color(0.6, 0.9, 1.0))
-	pts.append(pts[0])
-	draw_polyline(pts, Color.WHITE, 1.5)
+	InsectArt.draw(self, InsectArt.current(), ship, aim, Time.get_ticks_msec() / 1000.0, InsectArt.GAME_SCALE)
 	if last_result != "":
 		draw_string(ThemeDB.fallback_font, Vector2(0, size.y - 30), last_result, HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Color(0.5, 1.0, 0.5, 0.8))
 	draw_string(ThemeDB.fallback_font, Vector2(8, size.y - 10),

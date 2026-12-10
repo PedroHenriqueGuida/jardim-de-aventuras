@@ -1652,11 +1652,8 @@ func _draw_other_ships(origin: Vector2) -> void:
 		var c := pos - origin
 		var aim: Vector2 = o[1]
 		var f := aim.normalized() if aim != Vector2.ZERO else Vector2.UP
-		var rr := Vector2(-f.y, f.x)
-		var pts := PackedVector2Array([c + f * 16, c - f * 10 + rr * 10, c - f * 5, c - f * 10 - rr * 10])
-		fx_layer.draw_colored_polygon(pts, Color(col, al))
-		pts.append(pts[0])
-		fx_layer.draw_polyline(pts, Color(1, 1, 1, al), 1.5)
+		# amigo: por enquanto joaninha na cor dele (o inseto escolhido ainda não vai pela rede)
+		InsectArt.draw(fx_layer, "joaninha", c, f, mission.time + float(hash(str(o[8])) % 100), InsectArt.GAME_SCALE, al, col)
 		if o[5] and not ghost:
 			fx_layer.draw_arc(c, 24.0 + sin(mission.time * 6.0) * 1.5, 0.0, TAU, 32, Color(0.65, 0.8, 1.0, 0.75), 2.5)
 		if ghost:
@@ -1757,10 +1754,7 @@ func _on_shadow_draw() -> void:
 		if mission != null and is_ship_flying():
 			mission.draw_silhouettes(_shadow, o, ship_state.pos)
 		if is_ship_flying() and (mission == null or mission.ship_alive()):
-			var c: Vector2 = ship_state.pos - o
-			var f: Vector2 = ship_state.aim
-			var rr := Vector2(-f.y, f.x)
-			_shadow.draw_colored_polygon(PackedVector2Array([c + f * 16, c - f * 10 + rr * 10, c - f * 5, c - f * 10 - rr * 10]), Color.WHITE)
+			InsectArt.silhouette(_shadow, ship_state.pos - o, ship_state.aim)
 
 
 func _on_fx_draw() -> void:
@@ -1837,12 +1831,9 @@ func _on_fx_draw() -> void:
 		var c: Vector2 = ship_state.pos - origin
 		var f: Vector2 = ship_state.aim
 		var rr := Vector2(-f.y, f.x)
-		if ship_state.get("accel", false) and not me_ghost:
-			fx_layer.draw_colored_polygon(PackedVector2Array([c - f * 8 + rr * 5, c - f * randf_range(18, 26), c - f * 8 - rr * 5]), Color(1.0, 0.6, 0.15))
-		var pts := PackedVector2Array([c + f * 16, c - f * 10 + rr * 10, c - f * 5, c - f * 10 - rr * 10])
-		fx_layer.draw_colored_polygon(pts, Color(0.6, 0.9, 1.0, ga))
-		pts.append(pts[0])
-		fx_layer.draw_polyline(pts, Color(1, 1, 1, ga), 1.5)
+		# Jardim de Aventuras: o inseto escolhido no lugar da nave (acelerando, as asas batem mais rápido)
+		var flap := 1.6 if ship_state.get("accel", false) and not me_ghost else 1.0
+		InsectArt.draw(fx_layer, InsectArt.current(), c, f, Time.get_ticks_msec() / 1000.0, InsectArt.GAME_SCALE, ga, Color(0, 0, 0, 0), flap)
 		if me_ghost:
 			var prog: float = mission.my_revive if coop and coop.is_guest() else float(mission.revive.get("", 0.0)) / PedroMission.REVIVE_T
 			_draw_revive_ring(c, prog)

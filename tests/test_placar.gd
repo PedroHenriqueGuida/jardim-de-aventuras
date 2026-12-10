@@ -28,7 +28,7 @@ func _run() -> void:
 	await process_frame
 	var game: ShipGame = w.content
 	_ok("abre na tela inicial", game.title.visible and not game.free_mode and not game._hud.visible)
-	_ok("tem botão Iniciar missões", game.title.start_button.text == "INICIAR MISSÕES")
+	_ok("tem botão Começar aventura", game.title.start_button.text == "COMEÇAR AVENTURA")
 	_ok("placar vazio convida a jogar", game.title._table.get_child_count() == 4)
 	_ok("nome padrão do piloto", PedroPlacar.pilot_name() == "Piloto")
 

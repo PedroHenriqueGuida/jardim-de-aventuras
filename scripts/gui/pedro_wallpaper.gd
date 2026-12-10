@@ -6,7 +6,7 @@ extends Control
 ##   {"tipo": "imagem", "valor": "/Imagens/x.png"}   imagem do PedroFS, cobrindo a tela
 ## Guardado em PedroSettings ui/papel. Imagem que sumiu → volta para o tema.
 
-const ANIMATED := [["pantano", "Pântano"], ["nebulosa", "Nebulosa"], ["frota", "Frota"], ["abismo", "Abismo"], ["cristal", "Cristal"]]
+const ANIMATED := [["pantano", "Jardim"], ["nebulosa", "Nebulosa"], ["frota", "Frota"], ["abismo", "Abismo"], ["cristal", "Cristal"]]
 const IMAGE_EXTS := ["png", "jpg", "jpeg", "webp"]
 
 var spec := {"tipo": "tema"}

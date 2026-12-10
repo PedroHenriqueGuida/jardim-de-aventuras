@@ -12,7 +12,7 @@ const SHIP_R := 11.0
 
 ## Cada onda: [tipo, quantidade, tipo, quantidade, ...]
 const LEVELS := [
-	{"id": "0", "theme": "pantano", "group": "Grupo 1", "name": "Pântano de Gosma", "color": Color(0.45, 1.0, 0.4), "boss": "rainha",
+	{"id": "0", "theme": "pantano", "group": "Grupo 1", "name": "Canteiro de Flores", "color": Color(0.45, 1.0, 0.4), "boss": "rainha",
 		"waves": [["gosma", 5], ["gosma", 4, "olhudo", 2], ["gosma", 3, "mastigador", 2, "olhudo", 2]]},
 	{"id": "1", "theme": "nebulosa", "group": "Grupo 1", "name": "Nebulosa dos Olhos", "color": Color(0.85, 0.45, 1.0), "boss": "olho",
 		"waves": [["olhudo", 3, "disquinho", 2], ["olhudo", 3, "gosma", 3, "disquinho", 2], ["olhudo", 4, "mastigador", 2, "disquinho", 3]]},
@@ -35,7 +35,7 @@ const TYPES := {
 }
 
 const BOSSES := {
-	"rainha": {"name": "Rainha Gosma", "hp": 45, "r": 46.0, "score": 500},
+	"rainha": {"name": "Rainha Formiga", "hp": 45, "r": 46.0, "score": 500},
 	"olho": {"name": "Olho Supremo", "hp": 55, "r": 44.0, "score": 600},
 	"nave_mae": {"name": "Nave-Mãe", "hp": 65, "r": 54.0, "score": 700},
 	"kraken": {"name": "Kraken Cósmico", "hp": 75, "r": 50.0, "score": 800},
@@ -2643,8 +2643,10 @@ func _bus_play(name: String, pos: Vector2, pitch := 1.0, db := 0.0) -> void:
 static func _color_of(type: String) -> Color:
 	match type:
 		"gosma", "rainha":
-			return Color(0.45, 1.0, 0.35)
-		"olhudo", "olho":
+			return Color(1.0, 0.45, 0.3)
+		"olhudo":
+			return Color(1.0, 0.85, 0.25)
+		"olho":
 			return Color(0.8, 0.45, 1.0)
 		"disquinho", "nave_mae":
 			return Color(0.45, 0.95, 1.0)
@@ -2653,7 +2655,7 @@ static func _color_of(type: String) -> Color:
 		"cristal", "lasca", "imperador":
 			return Color(0.6, 0.9, 1.0)
 		"mastigador":
-			return Color(1.0, 0.6, 0.2)
+			return Color(0.35, 0.9, 0.65)
 	for pk in _packs:
 		if pk.has_method("color_of"):
 			var c = pk.color_of(type)
@@ -2853,9 +2855,16 @@ func _draw_enemy_shape(ci: CanvasItem, e: Dictionary, c: Vector2, ship: Vector2)
 	var look: Vector2 = (ship - c).normalized() if ship.distance_to(c) > 1.0 else Vector2.DOWN
 	var r: float = e.r
 	match e.type:
+		# Jardim de Aventuras, fase 1: formiga, Rainha Formiga, vespa e besouro
 		"gosma":
-			_draw_blob(ci, c, r, Color(0.3, 0.85, 0.25).lerp(Color.WHITE, hit), e.seed, 2, look)
+			_draw_ant(ci, c, r, 0.0, hit, e.seed, false)
 		"rainha":
+			_draw_ant(ci, c, r, PI / 2.0, hit, e.seed, true)
+		"olhudo":
+			_draw_wasp(ci, c, r, e, hit, look)
+		"mastigador":
+			_draw_beetle(ci, c, r, e, hit)
+		"rainha_gosma_antiga":
 			_draw_blob(ci, c, r, Color(0.3, 0.8, 0.2).lerp(Color.WHITE, hit), e.seed, 3, look)
 			# coroa
 			var crown := PackedVector2Array()
@@ -2868,7 +2877,7 @@ func _draw_enemy_shape(ci: CanvasItem, e: Dictionary, c: Vector2, ship: Vector2)
 			ci.draw_colored_polygon(crown, Color(1.0, 0.85, 0.2))
 			for n in 4:
 				PedroDraw.dot(ci, Vector2(c.x - r * 0.6 + r * 1.2 * n * 2 / 6.0, base_y - r * 0.45), 4.0, Color(1.0, 0.3, 0.6))
-		"olhudo", "olho":
+		"olho":
 			_draw_eye_alien(ci, c, r, e, hit, look)
 		"disquinho", "nave_mae":
 			_draw_saucer(ci, c, r, e, hit)
@@ -2876,11 +2885,147 @@ func _draw_enemy_shape(ci: CanvasItem, e: Dictionary, c: Vector2, ship: Vector2)
 			_draw_octo(ci, c, r, e, hit, look)
 		"cristal", "lasca", "imperador":
 			_draw_crystal(ci, c, r, e, hit)
-		"mastigador":
-			_draw_biter(ci, c, r, e, hit, look)
 		_:
 			if type_pack.has(e.type):
 				type_pack[e.type].draw_enemy(ci, e, c, ship, self)
+
+
+## Formiga olhando para +X (a imagem pronta gira para onde ela anda).
+## queen: a Rainha Formiga (asas, coroa, barrigão), olhando para `rot`.
+func _draw_ant(ci: CanvasItem, c: Vector2, r: float, rot: float, hit: float, seed: float, queen: bool) -> void:
+	ci.draw_set_transform(c, rot, Vector2.ONE)
+	var body := (Color(0.62, 0.16, 0.1) if queen else Color(0.78, 0.2, 0.12)).lerp(Color.WHITE, hit)
+	var dark := body.darkened(0.55)
+	var walk := time * (6.0 if queen else 14.0) + seed
+	# asas da rainha (transparentes, batendo devagar)
+	if queen:
+		var w := 0.5 + 0.5 * sin(time * 5.0)
+		for s in [-1.0, 1.0]:
+			for k in 2:
+				var a: float = PI + s * (0.55 + k * 0.45 + w * 0.2)
+				var mid := Vector2(-r * 0.05, s * r * 0.1) + Vector2.from_angle(a) * r * (0.55 - k * 0.1)
+				var pts := PackedVector2Array()
+				for i in 14:
+					var t := TAU * i / 14.0
+					pts.append(mid + Vector2(cos(t) * r * (0.55 - k * 0.12), sin(t) * r * 0.16).rotated(a))
+				ci.draw_colored_polygon(pts, Color(0.9, 0.95, 1.0, 0.35))
+	# pernas (3 pares), andando
+	for s in [-1.0, 1.0]:
+		for i in 3:
+			var hip := Vector2(r * (0.22 - i * 0.18), 0)
+			var swing: float = sin(walk + i * 2.1 + (0.0 if s > 0.0 else PI)) * 0.35
+			var knee := hip + Vector2.from_angle(s * (PI / 2.0 - 0.5 + i * 0.5) + swing) * r * 0.5
+			var foot := knee + Vector2.from_angle(s * (PI / 2.0 + 0.1 + i * 0.45) + swing) * r * 0.42
+			ci.draw_polyline(PackedVector2Array([hip, knee, foot]), dark, maxf(1.5, r * 0.08))
+	# barriga, cintura, tórax e cabeça
+	var abd := Vector2(-r * (0.62 if queen else 0.55), 0)
+	PedroDraw.dot(ci, abd, r * (0.5 if queen else 0.42), body)
+	if queen:   # listras do barrigão
+		for k in 3:
+			ci.draw_arc(abd + Vector2(r * 0.18 - k * r * 0.18, 0), r * 0.42, -1.1, 1.1, 10, dark, 2.0)
+	PedroDraw.dot(ci, Vector2(-r * 0.12, 0), r * 0.12, body)
+	PedroDraw.dot(ci, Vector2(r * 0.12, 0), r * 0.24, body)
+	var head := Vector2(r * 0.62, 0)
+	PedroDraw.dot(ci, head, r * 0.3, body)
+	PedroDraw.dot(ci, abd + Vector2(-r * 0.1, -r * 0.18), r * 0.12, Color(1, 1, 1, 0.3))   # brilho
+	# olhos, mandíbulas e antenas
+	for s in [-1.0, 1.0]:
+		PedroDraw.dot(ci, head + Vector2(r * 0.1, s * r * 0.16), r * 0.08, Color(0.05, 0.02, 0.02))
+		var bite: float = 0.25 + 0.2 * absf(sin(time * 5.0 + seed))
+		ci.draw_line(head + Vector2(r * 0.25, s * r * 0.1), head + Vector2(r * 0.45, s * r * (0.1 - bite * 0.3)), dark, maxf(1.5, r * 0.07))
+		var ant_a: float = s * (0.6 + 0.15 * sin(time * 4.0 + seed + s))
+		var elbow := head + Vector2.from_angle(ant_a) * r * 0.45
+		ci.draw_polyline(PackedVector2Array([head + Vector2(r * 0.15, s * r * 0.1), elbow, elbow + Vector2.from_angle(ant_a * 0.2) * r * 0.4]), dark, maxf(1.2, r * 0.05))
+	if queen:   # coroa vista de cima: uma estrela dourada na cabeça, com pedrinhas
+		var crown := PackedVector2Array()
+		for n in 14:
+			var a := TAU * n / 14.0
+			crown.append(head + Vector2.from_angle(a) * r * (0.3 if n % 2 == 0 else 0.19))
+		ci.draw_colored_polygon(crown, Color(1.0, 0.85, 0.2))
+		PedroDraw.dot(ci, head, r * 0.13, body)
+		for n in 7:
+			PedroDraw.dot(ci, head + Vector2.from_angle(TAU * n / 7.0) * r * 0.27, r * 0.045, Color(1.0, 0.3, 0.6))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Vespa: olha para o jogador (a imagem pronta tem 8 direções) e atira ferroadas.
+func _draw_wasp(ci: CanvasItem, c: Vector2, r: float, e: Dictionary, hit: float, look: Vector2) -> void:
+	ci.draw_set_transform(c, look.angle(), Vector2.ONE)
+	r *= 1.3   # vespa é fininha: desenha maior para aparecer
+	var yellow := Color(1.0, 0.82, 0.12).lerp(Color.WHITE, hit)
+	var black := Color(0.08, 0.06, 0.04)
+	# ferrão e barriga listrada (atrás, em -X)
+	var abd := Vector2(-r * 0.5, 0)
+	ci.draw_colored_polygon(PackedVector2Array([abd + Vector2(-r * 0.45, -r * 0.1), abd + Vector2(-r * 0.45, r * 0.1), abd + Vector2(-r * 0.8, 0)]), black)
+	var pts := PackedVector2Array()
+	for i in 16:
+		var a := TAU * i / 16.0
+		var rx := r * 0.55 * (1.0 - 0.25 * maxf(0.0, -cos(a)))   # pontuda atrás
+		pts.append(abd + Vector2(cos(a) * rx, sin(a) * r * 0.34))
+	ci.draw_colored_polygon(pts, yellow)
+	for k in 3:
+		var x := abd.x + r * 0.28 - k * r * 0.28
+		var hh := r * 0.32 * sqrt(maxf(0.0, 1.0 - pow((x - abd.x) / (r * 0.55), 2.0)))
+		ci.draw_line(Vector2(x, -hh), Vector2(x, hh), black, r * 0.12)
+	# tórax e cabeça
+	PedroDraw.dot(ci, Vector2(r * 0.12, 0), r * 0.24, black)
+	PedroDraw.dot(ci, Vector2(r * 0.12, 0), r * 0.12, yellow)
+	var head := Vector2(r * 0.55, 0)
+	PedroDraw.dot(ci, head, r * 0.26, yellow)
+	for s in [-1.0, 1.0]:
+		PedroDraw.dot(ci, head + Vector2(r * 0.06, s * r * 0.15), r * 0.12, black)   # olhões
+		PedroDraw.dot(ci, head + Vector2(r * 0.1, s * r * 0.12), r * 0.04, Color(1, 1, 1, 0.8))
+		ci.draw_line(head + Vector2(r * 0.18, s * r * 0.08), head + Vector2(r * 0.55, s * r * 0.32), black, maxf(1.2, r * 0.05))
+	# asas zumbindo (por cima)
+	var w := 0.5 + 0.5 * sin(time * 40.0 + e.seed)
+	for s in [-1.0, 1.0]:
+		var a: float = PI + s * (1.0 + w * 0.5)
+		var mid := Vector2(r * 0.1, 0) + Vector2.from_angle(a) * r * 0.45
+		var wp := PackedVector2Array()
+		for i in 12:
+			var t := TAU * i / 12.0
+			wp.append(mid + Vector2(cos(t) * r * 0.48, sin(t) * r * 0.17 * (0.6 + 0.4 * w)).rotated(a))
+		ci.draw_colored_polygon(wp, Color(0.85, 0.92, 1.0, 0.45))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Besouro: carapaça brilhante e duas pinças que abrem e fecham. Olha para +X
+## (a imagem pronta gira para onde ele corre). Morde como o antigo come-come.
+func _draw_beetle(ci: CanvasItem, c: Vector2, r: float, e: Dictionary, hit: float) -> void:
+	ci.draw_set_transform(c, 0.0, Vector2.ONE)
+	var shell := Color(0.12, 0.5, 0.38).lerp(Color.WHITE, hit)
+	var dark := Color(0.05, 0.12, 0.1)
+	var walk: float = time * 12.0 + e.seed
+	for s in [-1.0, 1.0]:   # pernas
+		for i in 3:
+			var hip := Vector2(r * (0.25 - i * 0.3), s * r * 0.4)
+			var swing: float = sin(walk + i * 2.0 + (0.0 if s > 0.0 else PI)) * 0.3
+			var foot := hip + Vector2.from_angle(s * (PI / 2.0 - 0.3 + i * 0.35) + swing) * r * 0.55
+			ci.draw_line(hip, foot, dark, maxf(2.0, r * 0.1))
+	# pinças abrindo e fechando
+	var open := 0.15 + 0.45 * absf(sin(time * 7.0 + e.seed))
+	for s in [-1.0, 1.0]:
+		var base := Vector2(r * 0.85, s * r * 0.18)
+		var tip := base + Vector2.from_angle(s * open) * r * 0.5
+		var hook := tip + Vector2.from_angle(s * (open - 1.6)) * r * 0.22
+		ci.draw_polyline(PackedVector2Array([base, tip, hook]), dark, maxf(2.5, r * 0.13))
+	PedroDraw.dot(ci, Vector2(r * 0.72, 0), r * 0.26, dark)   # cabeça
+	# carapaça em duas metades
+	var pts := PackedVector2Array()
+	for i in 20:
+		var a := TAU * i / 20.0
+		pts.append(Vector2(-r * 0.1 + cos(a) * r * 0.75, sin(a) * r * 0.58))
+	ci.draw_colored_polygon(pts, shell)
+	pts.append(pts[0])
+	ci.draw_polyline(pts, shell.darkened(0.5), 2.0)
+	ci.draw_line(Vector2(r * 0.55, 0), Vector2(-r * 0.85, 0), shell.darkened(0.55), 2.0)
+	PedroDraw.dot(ci, Vector2(r * 0.4, 0), r * 0.2, shell.darkened(0.25))   # "pescoço"
+	# reflexo furta-cor
+	PedroDraw.dot(ci, Vector2(-r * 0.05, -r * 0.28), r * 0.16, Color(0.6, 1.0, 0.95, 0.45))
+	PedroDraw.dot(ci, Vector2(-r * 0.3, r * 0.26), r * 0.1, Color(0.7, 0.6, 1.0, 0.35))
+	for s in [-1.0, 1.0]:
+		PedroDraw.dot(ci, Vector2(r * 0.84, s * r * 0.13), r * 0.07, Color(1.0, 0.9, 0.3))   # olhinhos
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_blob(ci: CanvasItem, c: Vector2, r: float, col: Color, seed: float, eyes: int, look: Vector2) -> void:

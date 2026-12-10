@@ -92,7 +92,7 @@ func _ready() -> void:
 
 	var title := Label.new()
 	_title = title
-	title.text = "NAVE ESPACIAL"
+	title.text = "JARDIM DE AVENTURAS"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 30)
 	title.add_theme_color_override("font_color", CYAN)
@@ -146,7 +146,7 @@ func _ready() -> void:
 	scroll.add_child(_table)
 
 	start_button = Button.new()
-	start_button.text = "INICIAR MISSÕES"
+	start_button.text = "COMEÇAR AVENTURA"
 	start_button.custom_minimum_size = Vector2(0, 50)
 	style_button(start_button, Color(0.35, 0.95, 0.75), true)
 	start_button.pressed.connect(func(): start_pressed.emit())
@@ -264,7 +264,7 @@ func _ask_test_code() -> void:
 
 
 func _refresh_sub() -> void:
-	var base := "Defenda a galáxia da invasão alienígena" if PedroEdition.play() else "Defenda o PedroOS da invasão alienígena"
+	var base := "Sobreviva no jardim: formigas, vespas, besouros e pássaros"
 	_sub.text = base + ("  •  modo teste: todas as fases abertas" if PedroMission.test_mode() else "")
 
 

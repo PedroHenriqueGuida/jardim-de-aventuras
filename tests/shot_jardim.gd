@@ -1,0 +1,51 @@
+extends SceneTree
+## Capturas do Jardim de Aventuras: tela de escolha e fase 1 (não é teste).
+func _initialize() -> void:
+	_run.call_deferred()
+
+func _shot(name: String) -> void:
+	await process_frame
+	root.get_texture().get_image().save_png("/home/claude/shots/%s.png" % name)
+
+func _run() -> void:
+	root.size = Vector2i(1280, 720)
+	var d = load("res://main.tscn").instantiate()
+	d.restore_session = false
+	d.show_boot = false
+	root.add_child(d)
+	await create_timer(1.0).timeout
+	var w = d.windows_layer.get_children()[0] if d.get("windows_layer") else null
+	var game = null
+	for n in d.find_children("*", "ShipGame", true, false):
+		game = n
+	game.title.start_pressed.emit()
+	await create_timer(0.8).timeout
+	await _shot("escolha_1")
+	game.picker.select(0)
+	await create_timer(0.9).timeout
+	await _shot("escolha_2")
+	game.picker.select(2)
+	await create_timer(1.3).timeout
+	await _shot("escolha_3")
+	game.picker.select(3)
+	await create_timer(1.1).timeout
+	await _shot("escolha_4")
+	game.picker.select(1)
+	game.picker._confirm()
+	var m: PedroMission = d.world.mission
+	await create_timer(0.5).timeout
+	m = d.world.mission
+	m.start(d.world, game, 0, 3)
+	m.invuln = 999.0
+	await create_timer(2.1).timeout
+	for t in ["gosma", "gosma", "olhudo", "olhudo", "mastigador", "mastigador"]:
+		m.spawn_enemy(t, d.world.play_area().get_center() + Vector2(randf_range(-500, 500), randf_range(-250, 150)))
+	d.world.ship_state.pos = Vector2(640, 560)
+	await create_timer(2.6).timeout
+	m.invuln = 0.0
+	await _shot("fase1_ondas")
+	m.invuln = 999.0
+	m._spawn_boss()
+	await create_timer(3.4).timeout
+	await _shot("fase1_chefao")
+	quit()

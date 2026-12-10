@@ -237,15 +237,15 @@ func _build_layers() -> void:
 	_built_size = size
 	match theme_for(level):
 		"pantano":
+			# Jardim de Aventuras: o tema "pantano" virou o Canteiro de Flores
 			_layer(_pantano_sky)
-			_layer(_stars.bind(Color(0.7, 1.0, 0.6)), 0.08, 6.0)
-			_obj_layer(_goo.bind(0), _items.goo[0], 0.15, 14.0)
-			_obj_layer(_goo.bind(1), _items.goo[1], 0.35, 14.0)
-			_layer(_ridge.bind(0, Color(0.06, 0.2, 0.08)), 0.25, 14.0, 0, true)
-			_layer(_ridge.bind(1, Color(0.05, 0.15, 0.06)), 0.55, 14.0, 0, true)
-			_layer(_ridge.bind(2, Color(0.03, 0.1, 0.04)), 0.85, 14.0, 0, true)
-			_layer(_pantano_near, 1.0, 14.0, 0, true)
-			_layer(_floaters.bind("bubbles", Color(0.6, 1.0, 0.5), -40.0, true, 0.0), 0.6, 0.0, 2)
+			_obj_layer(_goo.bind(0), _items.goo[0], 0.15, 14.0, 0.03, 0.05)   # nuvens
+			_obj_layer(_goo.bind(1), _items.goo[1], 0.35, 14.0, 0.03, 0.05)
+			_layer(_ridge.bind(0, Color(0.3, 0.55, 0.32)), 0.25, 14.0, 0, true)   # morros de grama
+			_layer(_ridge.bind(1, Color(0.22, 0.45, 0.22)), 0.55, 14.0, 0, true)
+			_layer(_ridge.bind(2, Color(0.15, 0.34, 0.15)), 0.85, 14.0, 0, true)
+			_layer(_pantano_near, 1.0, 14.0, 0, true)                           # flores e folhas
+			_layer(_floaters.bind("bubbles", Color(1.0, 0.95, 0.7), -18.0, false, 14.0), 0.6, 0.0, 2)   # pólen
 		"nebulosa":
 			_layer(_grad_sky.bind(Color(0.05, 0.01, 0.1), Color(0.14, 0.03, 0.2)))
 			_layer(_stars.bind(Color(1.0, 0.85, 1.0)), 0.1, 8.0)
@@ -564,35 +564,45 @@ func _floaters(ci: CanvasItem, w: float, h: float, key: String, col: Color, vy: 
 			ci.draw_rect(Rect2(x - f[1] * 0.4, y - f[1] * 0.4, f[1] * 0.8, f[1] * 0.8), c)
 
 
-# --- Fase 1: Pântano de Gosma
+# --- Fase 1: Canteiro de Flores (tema "pantano")
 func _pantano_sky(ci: CanvasItem, w: float, h: float) -> void:
-	_grad(ci, w, h, Color(0.02, 0.07, 0.04), Color(0.09, 0.22, 0.08))
-	var moon := Vector2(w * 0.78, h * 0.2)
+	# fim de tarde no jardim: azul em cima, amarelado perto do chão
+	_grad(ci, w, h, Color(0.14, 0.3, 0.5), Color(0.55, 0.62, 0.45))
+	var sun := Vector2(w * 0.78, h * 0.2)
 	for k in 3:
-		PedroDraw.dot(ci, moon, 70.0 + k * 24.0, Color(0.5, 1.0, 0.3, 0.06))
-	PedroDraw.dot(ci, moon, 62.0, Color(0.62, 0.95, 0.35))
-	PedroDraw.dot(ci, moon + Vector2(-18, -10), 14.0, Color(0.45, 0.8, 0.25))
-	PedroDraw.dot(ci, moon + Vector2(20, 18), 9.0, Color(0.45, 0.8, 0.25))
+		PedroDraw.dot(ci, sun, 70.0 + k * 26.0, Color(1.0, 0.9, 0.5, 0.07))
+	PedroDraw.dot(ci, sun, 52.0, Color(1.0, 0.88, 0.5))
 
 
+## Flores de caule comprido no chão e folhas penduradas de um galho lá em cima.
 func _pantano_near(ci: CanvasItem, w: float, h: float) -> void:
+	var petals := [Color(0.95, 0.4, 0.55), Color(1.0, 0.85, 0.3), Color(0.75, 0.55, 1.0), Color(1.0, 1.0, 1.0)]
+	var i := 0
 	for m in _items.shrooms:
 		var x: float = m[0] * w
 		var base: float = h * (0.86 + 0.04 * m[3])
-		var top: float = base - m[1]
-		ci.draw_line(Vector2(x, base), Vector2(x, top), Color(0.75, 0.85, 0.6), 3.0)
-		PedroDraw.dot(ci, Vector2(x, top), m[2] * 1.8, Color(0.4, 1.0, 0.5, 0.1))
-		var cap := PackedVector2Array()
-		for k in 9:
-			var a := PI + PI * k / 8.0
-			cap.append(Vector2(x, top) + Vector2(cos(a) * m[2], sin(a) * m[2] * 0.7))
-		ci.draw_colored_polygon(cap, Color(0.35, 0.95, 0.55))
-	for v in _items.vines:
+		var top: float = base - m[1] * 2.2
+		ci.draw_line(Vector2(x, base + 40), Vector2(x, top), Color(0.2, 0.5, 0.18), 4.0)
+		# folhinha no caule
+		var lf := Vector2(x, lerpf(base, top, 0.45))
+		ci.draw_colored_polygon(PackedVector2Array([lf, lf + Vector2(m[2] * 0.9, -m[2] * 0.5), lf + Vector2(m[2] * 1.3, -m[2] * 0.05), lf + Vector2(m[2] * 0.5, m[2] * 0.15)]), Color(0.28, 0.62, 0.22))
+		var col: Color = petals[i % petals.size()]
+		var r: float = m[2]
+		for k in 7:   # pétalas
+			var a := TAU * k / 7.0
+			PedroDraw.dot(ci, Vector2(x, top) + Vector2.from_angle(a) * r * 0.75, r * 0.5, col)
+		PedroDraw.dot(ci, Vector2(x, top), r * 0.45, Color(1.0, 0.7, 0.15))
+		PedroDraw.dot(ci, Vector2(x, top) + Vector2(-r * 0.12, -r * 0.12), r * 0.15, Color(1, 1, 1, 0.4))
+		i += 1
+	for v in _items.vines:   # folhas penduradas
 		var x: float = v[0] * w
 		var len: float = v[1] * h
 		var end := Vector2(x + sin(v[2]) * 6.0, len)
-		ci.draw_line(Vector2(x, -420), end, Color(0.2, 0.6, 0.15, 0.9), 5.0)
-		PedroDraw.dot(ci, end + Vector2(0, 3), 4.0, Color(0.45, 1.0, 0.3, 0.8))
+		ci.draw_line(Vector2(x, -420), end, Color(0.25, 0.45, 0.15, 0.9), 3.0)
+		for k in 3:
+			var p := Vector2(x, -420).lerp(end, 0.55 + k * 0.2)
+			var sgn := 1.0 if k % 2 == 0 else -1.0
+			ci.draw_colored_polygon(PackedVector2Array([p, p + Vector2(sgn * 16, 6), p + Vector2(sgn * 22, 18), p + Vector2(sgn * 6, 12)]), Color(0.3, 0.6, 0.22, 0.95))
 
 
 # --- Fase 2: Nebulosa dos Olhos
@@ -741,25 +751,18 @@ func _cristal_float(ci: CanvasItem, w: float, h: float) -> void:
 # itens são claros e com contorno, então se destacam por cima. Camadas fixas
 # (viram imagem uma vez em _bake_static).
 
-# --- Pântano: montes de gosma com gotas pingando
+# --- Canteiro de Flores: nuvens (tema "pantano")
 func _goo(ci: CanvasItem, w: float, h: float, layer: int) -> void:
-	var base: Color = [Color(0.14, 0.42, 0.34, 0.9), Color(0.12, 0.36, 0.3, 1.0)][layer]
+	# Jardim de Aventuras: nuvens fofas passando (as mais perto um pouco maiores e mais claras)
+	var base: Color = [Color(1.0, 0.97, 0.92, 0.35), Color(1.0, 0.98, 0.94, 0.5)][layer]
 	for g in _items.goo[layer]:
-		var c := Vector2(g[0] * w, g[1] * h)
+		var c := Vector2(g[0] * w, g[1] * h * 0.8)
 		var r: float = g[2]
-		ci.draw_set_transform(c + Vector2(0, sin(time * 0.7 + g[3]) * 0.12 * r), sin(time * 0.5 + g[3]) * 0.16, Vector2.ONE)   # balança e gira devagar
-		c = Vector2.ZERO
-		var body := _lumpy(c, r, g[3], 18, 0.12, 0.75)
-		ci.draw_colored_polygon(body, base)
-		body.append(body[0])
-		ci.draw_polyline(body, Color(base.lightened(0.35), base.a), 2.0)
-		ci.draw_colored_polygon(_lumpy(c + Vector2(-r * 0.25, -r * 0.25), r * 0.35, g[3] + 1.0, 10, 0.1, 0.7), Color(base.lightened(0.25), base.a * 0.6))
-		for k in 3:   # gotas escorrendo embaixo
-			var x: float = c.x - r * 0.5 + r * 0.5 * k
-			var len: float = r * (0.35 + 0.3 * absf(sin(g[3] + k)))
-			var y: float = c.y + r * 0.6
-			ci.draw_colored_polygon(PackedVector2Array([Vector2(x - 4, y), Vector2(x + 4, y), Vector2(x + 2, y + len), Vector2(x - 2, y + len)]), base)
-			PedroDraw.dot(ci, Vector2(x, y + len + 2), 3.5 + layer, base)
+		ci.draw_set_transform(c + Vector2(0, sin(time * 0.7 + g[3]) * 0.05 * r), sin(time * 0.5 + g[3]) * 0.03, Vector2.ONE)
+		for k in 5:
+			var off := Vector2((k - 2) * r * 0.45, -absf(sin(g[3] * 3.0 + k)) * r * 0.35 * (1.0 if k % 2 else 0.6))
+			PedroDraw.dot(ci, off, r * (0.45 + 0.12 * sin(g[3] + k * 1.7)), base)
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(-r * 1.1, 0), Vector2(r * 1.1, 0), Vector2(r * 0.95, r * 0.3), Vector2(-r * 0.95, r * 0.3)]), base)
 
 # --- Nebulosa: aglomerados de gás em polígonos, alguns com um olho fechado
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -22,7 +22,7 @@ const PERIOD := TAU / 4.0     ## a maioria das animações usa sin(tempo * 4)
 const ROTATE := {
 	"cristal": "spin", "lasca": "spin", "imperador": "spin", "espinho": "spin",
 	"bala": "spin", "pirulito": "spin", "donut": "spin",
-	"mastigador": "dir", "larva": "dir", "verme": "dir", "verme_colossal": "dir",
+	"mastigador": "dir", "larva": "dir", "gosma": "dir", "verme": "dir", "verme_colossal": "dir",
 }
 ## Tipos cujo olhar acompanha a nave (folha com 8 direções).
 const LOOKS := ["olhudo", "olho", "verme", "verme_colossal"]
