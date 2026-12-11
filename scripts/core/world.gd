@@ -143,7 +143,8 @@ func setup(p_desktop, p_fx_layer: Control) -> void:
 
 ## Cria um tiro global. `source_window` é ignorada nas colisões.
 func spawn_projectile(source_window, global_pos: Vector2, velocity: Vector2, remote := false) -> Dictionary:
-	var p := {"source": source_window, "pos": global_pos, "vel": velocity, "life": 3.0, "remote": remote}
+	var p := {"source": source_window, "pos": global_pos, "vel": velocity, "life": 3.0, "remote": remote,
+		"y0": global_pos.y}   # altura de quem atirou (rasteiros só levam tiro de quem está embaixo)
 	if mission != null and is_ship_flying():
 		# Jardim: o tiro "entra" na profundidade do bicho para onde está indo
 		# (só no desenho): sai do tamanho do jogador e vai até o tamanho do alvo

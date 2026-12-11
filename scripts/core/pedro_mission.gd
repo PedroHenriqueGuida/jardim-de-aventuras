@@ -759,6 +759,8 @@ func hit_enemy(pt: Vector2, dir: Vector2, proj := {}) -> bool:
 		var e: Dictionary = enemies[i]
 		if e.t < 0.3 or pt.distance_to(e.pos) > e.r or not in_plane(e):
 			continue
+		if e.get("low", false) and not can_hit_low(float(proj.get("y0", INF))):
+			continue   # rasteiro: o tiro passa por cima
 		if proj.has("hits") and (proj.hits as Array).has(hash(e.seed)):
 			continue   # laser/ricochete/estilhaço: não acerta o mesmo de novo
 		if proj.get("pierce", false):
@@ -787,6 +789,8 @@ func hit_enemy_seg(a: Vector2, b: Vector2, dir: Vector2, proj := {}) -> Vector2:
 		r += float(proj.get("rad", 0.0))   # bola do Canhão: acerta com o corpo todo
 		if ep.distance_squared_to(mid) > (r + half) * (r + half) or e.t < 0.3 or not in_plane(e):
 			continue
+		if e.get("low", false) and not can_hit_low(float(proj.get("y0", INF))):
+			continue   # rasteiro: o tiro passa por cima
 		var t := 0.0 if len2 < 0.0001 else clampf((ep - a).dot(ab) / len2, 0.0, 1.0)
 		if ep.distance_squared_to(a + ab * t) > r * r:
 			continue
@@ -886,9 +890,12 @@ func _damage_kit(ship_pos: Vector2, who := "") -> void:
 func nearest_target(from: Vector2) -> Vector2:
 	var best := Vector2.INF
 	var bd := INF
+	var low_ok := can_hit_low(from.y)
 	for e in enemies:
 		if e.t < 0.4:
 			continue
+		if e.get("low", false) and not low_ok:
+			continue   # rasteiro: só mira quem desceu até embaixo
 		if types.get(e.type, {}).get("harmless", false) and state != "bonus":
 			continue
 		var d: float = from.distance_squared_to(e.pos)
@@ -1252,7 +1259,7 @@ func _update_beam(delta: float) -> void:
 			if i >= enemies.size():
 				continue
 			var e: Dictionary = enemies[i]
-			if e.t >= 0.3 and in_plane(e) and _seg_dist(e.pos, beam_from, b) < e.r + 10.0:
+			if e.t >= 0.3 and in_plane(e) and (not e.get("low", false) or can_hit_low(beam_from.y)) and _seg_dist(e.pos, beam_from, b) < e.r + 10.0:
 				_damage_enemy(i, beam_dir, 1, e.pos, -12.0)
 	_beam_win -= delta
 	if _beam_win <= 0.0:   # queima janelas e ícones no caminho (menos vezes)
@@ -1278,6 +1285,8 @@ func fire_bolt(from: Vector2, aim: Vector2) -> void:
 		for i in enemies.size():
 			var e: Dictionary = enemies[i]
 			if e.t < 0.4 or used.has(i) or not in_plane(e) or (types.get(e.type, {}).get("harmless", false) and state != "bonus"):
+				continue
+			if e.get("low", false) and not can_hit_low(from.y):
 				continue
 			var d: float = at.distance_to(e.pos)
 			if d < bd:
@@ -2681,6 +2690,19 @@ func _queen_depth(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> vo
 
 
 ## Mantém o bicho de chão na faixa de baixo e ajusta o tamanho pela "distância".
+## Rasteiros só levam tiro (e só entram na mira automática) de quem está lá
+## embaixo também: quem atira tem que descer até a parte de baixo da tela.
+const LOW_REACH := 0.74   ## fração da altura da área: daqui para baixo alcança
+
+func low_reach_y() -> float:
+	var a: Rect2 = world.play_area() if world else Rect2(0, 0, 1, 1)
+	return a.position.y + a.size.y * LOW_REACH
+
+
+func can_hit_low(shooter_y: float) -> bool:
+	return shooter_y >= low_reach_y()
+
+
 ## Onde começa a faixa das rasteiras: o último quarto do chão.
 func _low_top(area: Rect2) -> float:
 	var top := area.position.y + area.size.y * GROUND_TOP
