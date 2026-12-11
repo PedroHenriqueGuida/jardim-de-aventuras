@@ -321,19 +321,6 @@ static func gen_meta() -> Dictionary:
 	return _gen
 
 
-## Desenha cada folha pronta uma vez (quase invisível) para subir para a placa.
-func prime(ci: CanvasItem, p: Vector2, col: Color) -> void:
-	for k in _tex:
-		var t = _tex[k].tex
-		if t is Texture2D:
-			ci.draw_texture_rect_region(t, Rect2(p, Vector2(4, 4)), Rect2(Vector2.ZERO, t.get_size()), col)
-	for k in _seg:
-		ci.draw_texture_rect(_seg[k].tex, Rect2(p, Vector2(4, 4)), false, col)
-	for k in _pk:
-		if _pk[k] is Texture2D:
-			ci.draw_texture_rect(_pk[k], Rect2(p, Vector2(4, 4)), false, col)
-
-
 func request(mission, type: String, boss: bool, r: float) -> void:
 	var k := key_of(type, r)
 	if _tex.has(k) or _pending.has(k):

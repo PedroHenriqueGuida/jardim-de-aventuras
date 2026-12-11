@@ -366,19 +366,16 @@ func _fx_ready() -> void:
 ## flores) e os efeitos, com o som em silêncio para não picotar enquanto a
 ## máquina trabalha. A fase fica parada ("Preparando o jardim...") até lá.
 var _warm_id := 0
+var warm_progress := 0.0   ## 0..1 para a barra da tela "Carregando o jardim"
 
 func warmup(m) -> void:
 	_warm_id += 1
 	var my := _warm_id
 	m.loading = true
+	warm_progress = 0.0
 	var master := AudioServer.get_bus_index("Master")
 	AudioServer.set_bus_mute(master, true)
 	_fx_ready()
-	var ghost := Color(1, 1, 1, 0.004)   # primeiro disparo dos efeitos, invisível
-	if _fx_bits:
-		_fx_bits.fire(Vector2(40, 40), ghost)
-	if _fx_dust:
-		_fx_dust.fire(Vector2(40, 40), ghost, Vector2.UP)
 	var t0 := Time.get_ticks_msec()
 	var t_sp := -1
 	var t_bg := -1
@@ -392,8 +389,11 @@ func warmup(m) -> void:
 			t_sp = Time.get_ticks_msec() - t0
 		if bg_ok and t_bg < 0:
 			t_bg = Time.get_ticks_msec() - t0
+		var goal := 0.1 + (0.4 if sp_ok else 0.0) + (0.5 if bg_ok else 0.0)
+		warm_progress = maxf(warm_progress, minf(goal, warm_progress + 0.04))
 		if (sp_ok and bg_ok) or Time.get_ticks_msec() - t0 > 6000:
 			break
+	warm_progress = 1.0
 	await get_tree().process_frame   # um quadro a mais: tudo já desenhado uma vez
 	print("PERF preparo da fase: %d ms (bichos %d ms, cenário %d ms)" % [Time.get_ticks_msec() - t0, t_sp, t_bg])
 	if my == _warm_id:
@@ -1013,7 +1013,7 @@ func _process(delta: float) -> void:
 		_hud_top.queue_redraw()
 		_hud_bombs.queue_redraw()
 		if mission != null:
-			_hud_top.modulate.a = mission.hud_top_alpha
+			_hud_top.modulate.a = 1.0 if mission.loading else mission.hud_top_alpha
 			_hud_bombs.modulate.a = mission.hud_bombs_alpha
 		_fill_batches()
 	_was_busy = busy

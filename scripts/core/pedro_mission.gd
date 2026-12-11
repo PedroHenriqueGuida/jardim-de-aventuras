@@ -3691,29 +3691,38 @@ func _draw_biter(ci: CanvasItem, c: Vector2, r: float, e: Dictionary, hit: float
 ## Placar de cima (pontos, fase, corações, inventário): camada própria do mundo,
 ## que fica quase transparente quando a nave ou um inimigo passa por baixo.
 func _draw_loading(ci: CanvasItem) -> void:
+	# Tela própria de carregamento: cobre tudo enquanto o jardim fica pronto
+	# (o cenário continua sendo montado por baixo). Só retângulos e texto.
 	var font := ThemeDB.fallback_font
-	var a: Rect2 = world.play_area()
-	var txt := "Preparando o jardim" + ".".repeat(1 + int(Time.get_ticks_msec() / 350) % 3)
-	var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-	var p: Vector2 = Vector2(a.get_center().x - w / 2.0, a.end.y - 70.0) - world.fx_layer.get_global_rect().position
-	ci.draw_string_outline(font, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, Color(0, 0, 0, 0.7))
-	ci.draw_string(font, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1.0, 0.95, 0.7))
-	_prime_draw(ci, font, p)
-
-
-## Enquanto prepara: desenha uma vez, quase invisível, tudo que a fase vai usar
-## (folhas dos bichos, letras grandes das faixas). No celular a primeira vez que
-## uma imagem ou um tamanho de letra aparece custa caro (envio para a placa de
-## vídeo); assim isso acontece aqui, e não no começo da onda.
-func _prime_draw(ci: CanvasItem, font: Font, p: Vector2) -> void:
-	var ghost := Color(1, 1, 1, 0.004)
-	if world.get("sprites"):
-		world.sprites.prime(ci, p, ghost)
+	var vr: Rect2 = ci.get_viewport_rect()
+	var off: Vector2 = world.fx_layer.get_global_rect().position
+	var r := Rect2(vr.position - off, vr.size)
+	ci.draw_rect(r, Color(0.10, 0.22, 0.14))
+	ci.draw_rect(Rect2(r.position + Vector2(0, r.size.y * 0.72), Vector2(r.size.x, r.size.y * 0.28)), Color(0.13, 0.30, 0.16))
+	var c := r.get_center()
+	var hk := clampf(r.size.y / 720.0, 0.8, 2.0)
+	var t1 := "Carregando o jardim" + ".".repeat(1 + int(Time.get_ticks_msec() / 350) % 3)
+	var fs := int(34 * hk)
+	var w := font.get_string_size("Carregando o jardim...", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var p := Vector2(c.x - w / 2.0, c.y - 30.0 * hk)
+	ci.draw_string_outline(font, p, t1, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(6 * hk), Color(0, 0, 0, 0.6))
+	ci.draw_string(font, p, t1, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.95, 0.7))
+	var sub: String = str(cur.get("titulo", "Fase %d" % (level + 1))) + "  •  " + str(cur.name)
+	var fs2 := int(20 * hk)
+	var w2 := font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x
+	ci.draw_string(font, Vector2(c.x - w2 / 2.0, c.y + 10.0 * hk), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, Color(0.8, 1.0, 0.8, 0.9))
+	var bw := minf(r.size.x * 0.5, 520.0 * hk)
+	var bar := Rect2(c.x - bw / 2.0, c.y + 40.0 * hk, bw, 14.0 * hk)
+	var k := clampf(float(world.get("warm_progress")), 0.0, 1.0)
+	ci.draw_rect(bar, Color(0, 0, 0, 0.35))
+	ci.draw_rect(Rect2(bar.position, Vector2(bar.size.x * k, bar.size.y)), Color(0.55, 0.9, 0.35))
+	ci.draw_rect(bar, Color(1, 1, 1, 0.5), false, 2.0)
 
 
 func draw_hud_top(ci: CanvasItem, origin: Vector2) -> void:
 	if loading:
 		_draw_loading(ci)
+		return
 	var k := hud_scales(world.play_area().size).x
 	_begin_scale(ci, k)
 	_draw_hud(ci, origin, k)
@@ -3800,16 +3809,7 @@ func _draw_hud(ci: CanvasItem, origin: Vector2, hk: float) -> void:
 ## Faixa central ("Onda 1 de 3", "Arma nova"...): fundo bem transparente e
 ## letras fortes com contorno escuro (legíveis em qualquer fundo).
 func _draw_banner(ci: CanvasItem, origin: Vector2, hk: float) -> void:
-	if loading:   # letras das faixas desenhadas uma vez no mesmo tamanho, quase invisíveis
-		var f := ThemeDB.fallback_font
-		var ar: Rect2 = world.play_area()
-		var cc := (ar.get_center() - origin) / hk
-		var ghost := Color(1, 1, 1, 0.004)
-		for t in ["Onda 1 de 3", "Onda 2 de 3", "Onda 3 de 3", "CHEFÃO", str(bosses.values()[0].name) if not bosses.is_empty() else "", "Atenção!", "Onda 1 concluída"]:
-			_text_outlined(ci, f, cc, t, 26, ghost)
-		for t in ["Um chefão está chegando...", "está furioso!", "Arma nova: Tiro rápido!"]:
-			_text_outlined(ci, f, cc, t, 15, ghost)
-	if banner_t <= 0.0 or banner == "":
+	if banner_t <= 0.0 or banner == "" or loading:
 		return
 	var font := ThemeDB.fallback_font
 	var area: Rect2 = world.play_area()
