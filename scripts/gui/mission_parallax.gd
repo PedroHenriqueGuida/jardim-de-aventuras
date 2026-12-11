@@ -83,6 +83,25 @@ const GSTYLE := {
 		"field": [Color(0.55, 0.45, 0.3), Color(0.44, 0.32, 0.2), Color(0.34, 0.24, 0.14), Color(0.25, 0.16, 0.08, 0.45)],
 		"grass": [[Color(0.42, 0.6, 0.28), Color(0.52, 0.68, 0.32)], [Color(0.3, 0.52, 0.2), Color(0.42, 0.62, 0.26)], [Color(0.22, 0.44, 0.15), Color(0.34, 0.56, 0.2)]],
 		"heads": "horta", "stem": 1.8, "stem_line": false, "vines": false, "fence": true, "front": Color(0.95, 1.0, 0.85), "edge": Color(0.3, 0.2, 0.1)},
+	# Laguinho: manhã fresca, água no meio do chão, taboas e nenúfares
+	"lago": {"sky": [Color(0.28, 0.55, 0.78), Color(0.78, 0.9, 0.88)], "sun": [Vector2(0.84, 0.14), Color(1.0, 0.96, 0.75)],
+		"ridges": [Color(0.38, 0.6, 0.45), Color(0.28, 0.5, 0.36), Color(0.2, 0.4, 0.28)],
+		"field": [Color(0.42, 0.6, 0.42), Color(0.3, 0.48, 0.3), Color(0.24, 0.36, 0.2), Color(0.55, 0.75, 0.85, 0.18)],
+		"grass": [[Color(0.42, 0.62, 0.35), Color(0.55, 0.7, 0.4)], [Color(0.3, 0.55, 0.28), Color(0.45, 0.66, 0.32)], [Color(0.2, 0.45, 0.2), Color(0.35, 0.6, 0.25)]],
+		"heads": "lago", "stem": 2.2, "vines": false, "pond": true, "front": Color(0.9, 1.0, 0.95), "edge": Color(0.15, 0.28, 0.14)},
+	# Árvore Velha: fim de tarde dourado, troncos enormes, chão de folhas e cogumelos
+	"arvore": {"sky": [Color(0.4, 0.5, 0.72), Color(0.98, 0.78, 0.5)], "sun": [Vector2(0.72, 0.3), Color(1.0, 0.75, 0.4)],
+		"ridges": [Color(0.42, 0.5, 0.36), Color(0.32, 0.4, 0.26), Color(0.36, 0.26, 0.16)],
+		"field": [Color(0.55, 0.48, 0.3), Color(0.45, 0.34, 0.2), Color(0.32, 0.23, 0.13), Color(0.75, 0.45, 0.15, 0.3)],
+		"grass": [[Color(0.5, 0.55, 0.3), Color(0.62, 0.6, 0.32)], [Color(0.4, 0.48, 0.22), Color(0.55, 0.55, 0.25)], [Color(0.3, 0.4, 0.16), Color(0.45, 0.5, 0.2)]],
+		"heads": "arvore", "stem": 1.3, "stem_line": false, "vines": true, "trunks": true, "front": Color(1.0, 0.92, 0.75), "edge": Color(0.25, 0.17, 0.08)},
+	# Ninho no Alto: lá em cima da árvore; céu enorme, copas de outras árvores
+	# lá longe, o "chão" é a copa cheia de folhas, com frutinhas e ovos no ninho
+	"ninho": {"sky": [Color(0.3, 0.55, 0.95), Color(0.85, 0.93, 1.0)], "sun": [Vector2(0.15, 0.12), Color(1.0, 0.97, 0.8)],
+		"ridges": [Color(0.55, 0.7, 0.6), Color(0.4, 0.6, 0.42), Color(0.28, 0.48, 0.28)],
+		"field": [Color(0.38, 0.6, 0.3), Color(0.28, 0.5, 0.22), Color(0.2, 0.38, 0.15), Color(0.15, 0.3, 0.1, 0.3)],
+		"grass": [[Color(0.4, 0.65, 0.3), Color(0.52, 0.75, 0.36)], [Color(0.3, 0.56, 0.22), Color(0.44, 0.68, 0.3)], [Color(0.22, 0.46, 0.16), Color(0.36, 0.6, 0.22)]],
+		"heads": "ninho", "stem": 1.4, "stem_line": false, "vines": false, "branch": true, "front": Color(0.9, 1.0, 0.85), "edge": Color(0.32, 0.22, 0.12)},
 }
 
 
@@ -311,11 +330,15 @@ func _build_layers() -> void:
 			_layers[-1].top_hint = 0.25
 			_layer(_ridge.bind(1, gs.ridges[1]), 0.55, 14.0, 0, true)
 			_layers[-1].top_hint = 0.3
-			if gs.get("fence", false):   # horta: cerca de madeira atrás dos canteiros
+			if gs.get("branch", false):   # ninho: galho grosso atravessando lá atrás
+				_layer(func(ci, w, h): _ridge(ci, w, h, 2, gs.ridges[2]); _branch(ci, w, h), 0.85, 14.0, 0, true)
+			elif gs.get("trunks", false):   # árvore velha: troncos enormes lá atrás
+				_layer(func(ci, w, h): _trunks(ci, w, h); _ridge(ci, w, h, 2, gs.ridges[2]), 0.85, 14.0, 0, true)
+			elif gs.get("fence", false):   # horta: cerca de madeira atrás dos canteiros
 				_layer(func(ci, w, h): _ridge(ci, w, h, 2, gs.ridges[2]); _fence(ci, w, h), 0.85, 14.0, 0, true)
 			else:
 				_layer(_ridge.bind(2, gs.ridges[2]), 0.85, 14.0, 0, true)
-			_layers[-1].top_hint = 0.35
+			_layers[-1].top_hint = 0.0 if gs.get("trunks", false) else 0.35   # troncos vão até lá em cima
 			# o chão onde andam formigas e besouros: terra + graminhas em 3 faixas,
 			# as de longe pequenas e lentas, as de perto grandes e rápidas
 			# o chão NÃO anda sozinho (velocidade 0): só a câmera mexe nele, com a
@@ -709,6 +732,49 @@ func _floaters(ci: CanvasItem, w: float, h: float, key: String, col: Color, vy: 
 			ci.draw_rect(Rect2(x - f[1] * 0.4, y - f[1] * 0.4, f[1] * 0.8, f[1] * 0.8), c)
 
 
+# --- Ninho no Alto: um galho grosso cruzando o fundo, com folhas
+func _branch(ci: CanvasItem, w: float, h: float) -> void:
+	var bark := Color(0.42, 0.3, 0.18)
+	var pts := PackedVector2Array()
+	var low := PackedVector2Array()
+	for k in 17:
+		var x := w * k / 16.0
+		var y := h * 0.5 + sin(k * 0.8) * h * 0.02
+		pts.append(Vector2(x, y))
+		low.append(Vector2(x, y + h * 0.05))
+	low.reverse()
+	pts.append_array(low)
+	ci.draw_colored_polygon(pts, bark)
+	for k in 12:
+		var lp := Vector2(w * (k + 0.5) / 12.0, h * 0.5 - 8.0 + sin(k * 2.1) * 6.0)
+		PedroDraw.dot(ci, lp, 22.0 + 6.0 * sin(k * 1.3), Color(0.3, 0.52, 0.25, 0.95))
+
+
+# --- Árvore Velha: troncos e galhos grandes (camada parada: imagem pronta)
+func _trunks(ci: CanvasItem, w: float, h: float) -> void:
+	var bark := Color(0.36, 0.25, 0.16)
+	var dark := Color(0.26, 0.17, 0.1)
+	for t in [[0.25, 0.16], [0.68, 0.2]]:   # longe das beiradas (a camada repete de lado)
+		var x: float = w * t[0]
+		var tw: float = w * t[1] * 0.5
+		var ty := tw * 1.2
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(x - tw * 0.8, ty), Vector2(x + tw * 0.8, ty), Vector2(x + tw * 1.3, h * 0.62), Vector2(x - tw * 1.3, h * 0.62)]), bark)
+		for k in 7:   # casca: riscos
+			var bx := x - tw * 0.9 + k * tw * 0.3
+			ci.draw_line(Vector2(bx, ty), Vector2(bx + (k - 3) * 4.0, h * 0.6), dark, 3.0)
+		for s in [-1.0, 1.0]:   # galho saindo para o lado, com folhas
+			var b0 := Vector2(x + s * tw * 0.7, tw * 1.4 + h * 0.1)
+			var b1 := b0 + Vector2(s * w * 0.15, -h * 0.08)
+			ci.draw_line(b0, b1, bark, 16.0)
+			for k in 4:
+				PedroDraw.dot(ci, b0.lerp(b1, 0.4 + k * 0.2) + Vector2(0, -12), 34.0 - k * 4.0, Color(0.28, 0.42, 0.2, 0.9))
+		# copa: um monte de folhas em cima do tronco (esconde onde a imagem acaba)
+		for k in 9:
+			var lp := Vector2(x + (k - 4) * tw * 0.45, tw * 1.05 + h * 0.03 + sin(k * 2.3) * h * 0.03)   # inteira dentro da imagem (sem corte reto)
+			PedroDraw.dot(ci, lp, tw * (0.75 + 0.25 * sin(k * 1.7)), Color(0.24, 0.38, 0.18))
+			PedroDraw.dot(ci, lp + Vector2(-tw * 0.15, -tw * 0.2), tw * 0.45, Color(0.32, 0.48, 0.22))
+
+
 # --- Horta: cerca de madeira na beira do campo (fica numa camada parada: imagem pronta)
 func _fence(ci: CanvasItem, w: float, h: float) -> void:
 	var base := h * 0.6
@@ -848,6 +914,9 @@ static func _make_flower_tex(col: Color) -> ImageTexture:
 const HEAD_COLORS := {
 	"flor": [Color(0.95, 0.4, 0.55), Color(1.0, 0.85, 0.3), Color(0.75, 0.55, 1.0), Color(1.0, 1.0, 1.0)],
 	"horta": [Color(0.5, 0.8, 0.35), Color(0.95, 0.25, 0.2), Color(1.0, 0.6, 0.15), Color(0.45, 0.75, 0.3)],
+	"lago": [Color(1.0, 0.6, 0.75), Color(0.55, 0.38, 0.2), Color(1.0, 0.85, 0.25), Color(1.0, 1.0, 1.0)],
+	"arvore": [Color(0.95, 0.25, 0.2), Color(0.7, 0.5, 0.3), Color(0.6, 0.4, 0.2), Color(1.0, 0.55, 0.15)],
+	"ninho": [Color(0.75, 0.88, 1.0), Color(0.9, 0.15, 0.3), Color(1.0, 1.0, 1.0), Color(0.55, 0.38, 0.2)],
 }
 
 
@@ -858,6 +927,83 @@ static func _make_head_tex(kind: String, i: int) -> ImageTexture:
 	var r := FLOWER_TEX_R
 	var c := Vector2(S, S) / 2.0
 	var cs: Array = []
+	if kind == "ninho":
+		match i:
+			0:   # ninho com ovinhos azuis
+				for k in 9:
+					cs.append([c + Vector2((k - 4) * r * 0.22, r * 0.35 + absf(k - 4) * -r * 0.05), r * 0.35, Color(0.55, 0.4, 0.22).lerp(Color(0.4, 0.28, 0.14), k % 2)])
+				for x in [-0.35, 0.0, 0.35]:
+					cs.append([c + Vector2(r * x, -r * 0.05 - (0.1 if x == 0.0 else 0.0) * r), r * 0.28, Color(0.7, 0.85, 1.0)])
+					cs.append([c + Vector2(r * x - r * 0.08, -r * 0.15), r * 0.08, Color(1, 1, 1, 0.6)])
+				for k in 7:
+					cs.append([c + Vector2((k - 3) * r * 0.27, r * 0.25), r * 0.22, Color(0.62, 0.46, 0.26)])
+			1:   # cacho de frutinhas vermelhas
+				for k in 3:
+					cs.append([c + Vector2((k - 1) * r * 0.5, -r * 0.45), r * 0.32, Color(0.3, 0.6, 0.25)])
+				for p in [Vector2(-0.3, 0.05), Vector2(0.3, 0.05), Vector2(0, 0.35), Vector2(-0.15, 0.62), Vector2(0.2, 0.6)]:
+					cs.append([c + p * r, r * 0.27, Color(0.85, 0.12, 0.25)])
+					cs.append([c + p * r + Vector2(-r * 0.08, -r * 0.08), r * 0.07, Color(1, 1, 1, 0.6)])
+			2:   # florzinha branca da copa
+				for k in 5:
+					cs.append([c + Vector2.from_angle(TAU * k / 5.0) * r * 0.42, r * 0.33, Color(1, 1, 1)])
+				cs.append([c, r * 0.22, Color(1.0, 0.8, 0.3)])
+			_:   # pinha
+				for k in 5:
+					for j in 3:
+						cs.append([c + Vector2((j - 1) * r * (0.32 - k * 0.04), -r * 0.6 + k * r * 0.3), r * (0.22 - k * 0.015), Color(0.55, 0.36, 0.18).lerp(Color(0.4, 0.25, 0.12), (j + k) % 2)])
+		return _paint_circles(cs)
+	if kind == "arvore":
+		match i:
+			0, 1:   # cogumelo (vermelho de bolinhas / marrom)
+				var cap: Color = Color(0.9, 0.2, 0.15) if i == 0 else Color(0.65, 0.45, 0.28)
+				for k in 4:
+					cs.append([c + Vector2(0, r * 0.75 - k * r * 0.22), r * 0.26, Color(0.95, 0.9, 0.78)])
+				cs.append([c + Vector2(0, -r * 0.05), r * 0.78, cap.darkened(0.2)])
+				for x in [-0.45, 0.0, 0.45]:
+					cs.append([c + Vector2(r * x, -r * 0.2 + absf(x) * r * 0.3), r * 0.5, cap])
+				if i == 0:
+					for p in [Vector2(-0.35, -0.35), Vector2(0.25, -0.5), Vector2(0.05, -0.1), Vector2(0.5, -0.15)]:
+						cs.append([c + p * r, r * 0.12, Color(1, 1, 1)])
+				else:
+					cs.append([c + Vector2(-r * 0.3, -r * 0.4), r * 0.15, Color(1, 1, 1, 0.3)])
+			2:   # bolota
+				cs.append([c + Vector2(0, r * 0.25), r * 0.55, Color(0.6, 0.38, 0.18)])
+				cs.append([c + Vector2(-r * 0.15, r * 0.15), r * 0.15, Color(1, 1, 1, 0.3)])
+				for k in 5:
+					cs.append([c + Vector2((k - 2) * r * 0.2, -r * 0.25), r * 0.3, Color(0.45, 0.32, 0.16)])
+				cs.append([c + Vector2(0, -r * 0.6), r * 0.1, Color(0.35, 0.22, 0.1)])
+			_:   # folha seca no chão
+				for k in 7:
+					var f := float(k) / 6.0
+					cs.append([c + Vector2(lerpf(-r * 0.8, r * 0.8, f), sin(f * PI) * -r * 0.1), r * (0.15 + 0.32 * sin(f * PI)), Color(0.95, 0.5, 0.12).lerp(Color(0.8, 0.3, 0.1), f)])
+				for k in 5:
+					cs.append([c + Vector2(lerpf(-r * 0.7, r * 0.7, k / 4.0), 0), r * 0.05, Color(0.55, 0.25, 0.08)])
+		return _paint_circles(cs)
+	if kind == "lago":
+		match i:
+			0, 3:   # nenúfar (rosa / branco) sobre a folha redonda
+				var pc: Color = HEAD_COLORS.lago[i]
+				cs.append([c + Vector2(0, r * 0.45), r * 1.05, Color(0.22, 0.5, 0.25)])
+				cs.append([c + Vector2(0, r * 0.4), r * 0.95, Color(0.32, 0.62, 0.3)])
+				for k in 6:
+					cs.append([c + Vector2(0, -r * 0.05) + Vector2.from_angle(TAU * k / 6.0 - PI / 2.0) * r * 0.42, r * 0.33, pc.darkened(0.15)])
+				for k in 6:
+					cs.append([c + Vector2(0, -r * 0.1) + Vector2.from_angle(TAU * k / 6.0 - PI / 2.0 + 0.5) * r * 0.32, r * 0.28, pc])
+				cs.append([c + Vector2(0, -r * 0.08), r * 0.22, Color(1.0, 0.8, 0.2)])
+			1:   # taboa: espiga marrom comprida e folhas
+				for k in 3:
+					cs.append([c + Vector2((k - 1) * r * 0.45, r * 0.4), r * 0.3, Color(0.3, 0.6, 0.25)])
+				for k in 6:
+					cs.append([c + Vector2(0, -r * 0.7 + k * r * 0.22), r * 0.28, Color(0.5, 0.33, 0.16)])
+				cs.append([c + Vector2(-r * 0.08, -r * 0.5), r * 0.1, Color(1, 1, 1, 0.25)])
+				cs.append([c + Vector2(0, -r * 1.0), r * 0.08, Color(0.4, 0.3, 0.15)])
+			_:   # íris amarela
+				for k in 3:
+					cs.append([c + Vector2.from_angle(TAU * k / 3.0 - PI / 2.0) * r * 0.45, r * 0.42, Color(0.95, 0.75, 0.15)])
+				for k in 3:
+					cs.append([c + Vector2.from_angle(TAU * k / 3.0 + PI / 6.0) * r * 0.4, r * 0.32, Color(1.0, 0.9, 0.35)])
+				cs.append([c, r * 0.2, Color(0.6, 0.35, 0.6)])
+		return _paint_circles(cs)
 	match i:
 		0:   # repolho: folhas por fora, cabeça clarinha no meio
 			cs.append([c + Vector2(0, r * 0.15), r * 1.25, Color(0.2, 0.45, 0.18)])
@@ -1216,6 +1362,19 @@ func _field(ci: CanvasItem, w: float, h: float) -> void:
 		PackedColorArray([far, far, mid, mid]))
 	ci.draw_polygon(PackedVector2Array([Vector2(0, h * 0.75), Vector2(w, h * 0.75), Vector2(w, h + 420), Vector2(0, h + 420)]),
 		PackedColorArray([mid, mid, near, near]))
+	if gstyle().get("pond", false):   # laguinho: água no meio do chão (2 lagos, emenda na volta)
+		for px in [0.25, 0.78]:
+			var pc := Vector2(w * px, h * 0.69)
+			ci.draw_set_transform(pc, 0.0, Vector2(1.0, 0.16))
+			PedroDraw.dot(ci, Vector2.ZERO, w * 0.24, Color(0.2, 0.38, 0.35))
+			PedroDraw.dot(ci, Vector2(0, -w * 0.01), w * 0.225, Color(0.3, 0.55, 0.7))
+			PedroDraw.dot(ci, Vector2(-w * 0.05, -w * 0.06), w * 0.1, Color(0.6, 0.82, 0.92, 0.5))
+			ci.draw_set_transform(Vector2.ZERO)
+			for k in 5:   # folhas de nenúfar boiando
+				var lp := pc + Vector2((k - 2) * w * 0.07 + sin(k * 3.0) * 12.0, sin(k * 1.7) * h * 0.02)
+				ci.draw_set_transform(lp, 0.0, Vector2(1.0, 0.4))
+				PedroDraw.dot(ci, Vector2.ZERO, 16.0 + k % 2 * 6.0, Color(0.3, 0.6, 0.3))
+				ci.draw_set_transform(Vector2.ZERO)
 	# faixas de terra mais escura (sulcos), cada vez mais grossas para a frente
 	for k in 6:
 		var f := float(k + 1) / 7.0

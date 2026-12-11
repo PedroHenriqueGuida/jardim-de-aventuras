@@ -18,12 +18,17 @@ const LEVELS := [
 		"hazard": "regador",
 		"waves": [["lagarta", 3, "minhoca", 2, "gosma", 2], ["lagarta", 3, "lesminha", 2, "olhudo", 2, "minhoca", 2],
 			["lagarta", 3, "lesminha", 3, "mastigador", 2, "olhudo", 2, "minhoca", 3]]},
-	{"id": "2", "theme": "frota", "group": "Grupo 1", "name": "Frota dos Discos", "color": Color(0.4, 0.95, 1.0), "boss": "nave_mae",
-		"waves": [["disquinho", 5], ["disquinho", 4, "polvo", 1, "olhudo", 2], ["disquinho", 4, "mastigador", 2, "polvo", 2]]},
-	{"id": "3", "theme": "abismo", "group": "Grupo 1", "name": "Abismo dos Polvos", "color": Color(1.0, 0.4, 0.75), "boss": "kraken",
-		"waves": [["polvo", 3, "gosma", 3], ["polvo", 3, "cristal", 2, "disquinho", 2], ["polvo", 3, "mastigador", 3, "cristal", 2, "olhudo", 2]]},
-	{"id": "4", "theme": "cristal", "group": "Grupo 1", "name": "Trono de Cristal", "color": Color(0.55, 0.85, 1.0), "boss": "imperador",
-		"waves": [["cristal", 4, "olhudo", 2], ["cristal", 4, "polvo", 2, "disquinho", 3], ["cristal", 5, "mastigador", 3, "polvo", 2, "olhudo", 2]]},
+	{"id": "2", "theme": "lago", "group": "Grupo 1", "name": "Laguinho", "color": Color(0.45, 0.85, 1.0), "boss": "sapo_guloso",
+		"waves": [["mosquito", 4, "caramujo", 2, "minhoca", 2], ["mosquito", 4, "sapo", 1, "caramujo", 2, "lagarta", 2, "minhoca", 2],
+			["mosquito", 5, "sapo", 2, "caramujo", 3, "olhudo", 2, "minhoca", 3]]},
+	{"id": "3", "theme": "arvore", "group": "Grupo 1", "name": "Árvore Velha", "color": Color(1.0, 0.7, 0.3), "boss": "aranha_tecela",
+		"hazard": "teia",
+		"waves": [["aranha", 3, "centopeia", 2, "gosma", 3, "minhoca", 2], ["aranha", 3, "mastigador", 2, "centopeia", 2, "mosquito", 2, "minhoca", 2],
+			["aranha", 4, "mastigador", 3, "centopeia", 3, "olhudo", 2, "minhoca", 3]]},
+	{"id": "4", "theme": "ninho", "group": "Grupo 1", "name": "Ninho no Alto", "color": Color(0.55, 0.8, 1.0), "boss": "gaviao",
+		"hazard": "vento",
+		"waves": [["passarinho", 3, "tatuzinho", 2, "olhudo", 2, "minhoca", 2], ["passarinho", 3, "tatuzinho", 3, "mosquito", 3, "aranha", 2, "minhoca", 2],
+			["passarinho", 4, "tatuzinho", 3, "mastigador", 2, "olhudo", 3, "sapo", 1, "minhoca", 3]]},
 ]
 
 const TYPES := {
@@ -49,7 +54,7 @@ const MAX_ENEMIES := 14
 ## Jardim de Aventuras: bichos que não voam (formiga, besouro) andam só no chão,
 ## a parte de baixo da tela. Lá em cima do chão é "longe": ficam menores; lá
 ## embaixo é "perto": ficam maiores (um pouco de perspectiva).
-const GROUND := ["gosma", "mastigador", "lagarta", "lesminha", "minhoca"]
+const GROUND := ["gosma", "mastigador", "lagarta", "lesminha", "minhoca", "caramujo", "sapo", "centopeia", "tatuzinho"]
 
 ## PROFUNDIDADE (eixo Z) dos bichos que voam: e.z de -1 (longe, atrás do plano
 ## do jogador) a +1 (perto, na frente da tela). Só no plano (|z| < Z_HIT) eles
@@ -2470,7 +2475,7 @@ func _update_enemy(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> v
 				e.vel = e.vel.normalized() * sp
 			"mastigador":
 				_update_biter(e, delta, ship)
-			"lagarta", "lesminha", "minhoca":
+			"lagarta", "lesminha", "minhoca", "mosquito", "caramujo", "sapo", "aranha", "centopeia", "passarinho", "tatuzinho":
 				GardenBugs.update(self, e, delta, area, ship)
 			_:
 				if type_pack.has(e.type):
@@ -2490,6 +2495,10 @@ func _update_enemy(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> v
 						_shoot(e.pos, to_ship.normalized() * 210.0, Color(1.0, 0.35, 0.5))
 					"disquinho":
 						_shoot(e.pos, (Vector2.DOWN * 2.0 + to_ship.normalized()).normalized() * 240.0, Color(0.4, 1.0, 1.0))
+					"aranha":   # bolinha de teia
+						_shoot(e.pos, (to_ship.normalized() + Vector2.DOWN).normalized() * 170.0, Color(0.95, 0.95, 1.0), 6.0)
+					"mosquito":   # picadinha rápida
+						_shoot(e.pos, to_ship.normalized() * 260.0, Color(1.0, 0.5, 0.45), 4.0)
 					"polvo":
 						for a in [-0.3, 0.0, 0.3]:
 							_shoot(e.pos, to_ship.normalized().rotated(a) * 180.0, Color(1.0, 0.45, 0.85), 6.0)
@@ -2651,7 +2660,7 @@ func _update_boss(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> vo
 					_shoot(e.pos, to_ship.rotated(a) * 220.0, Color(0.75, 0.6, 1.0))
 				if e.phase == 2 and enemies.size() < MAX_ENEMIES:
 					spawn_enemy("cristal", e.pos, 0.0).t = 0.2
-		"lagarta_gigante":
+		"lagarta_gigante", "sapo_guloso", "aranha_tecela", "gaviao":
 			GardenBugs.update_boss(self, e, delta, area, ship, rate, to_ship)
 		_:
 			if type_pack.has(e.type):
@@ -2722,6 +2731,16 @@ const HIGH_ZONE := 0.33    ## bicho acima disto (fração da altura) conta como 
 const HIGH_REACH := 0.58   ## quem atira tem que estar acima disto para alcançar
 
 ## Quem está em `shooter_y` alcança o bicho `e`? (rasteiro / no alto / no meio)
+## Vento (Ninho no Alto): empurrão de lado durante a rajada (px/s).
+func wind_push() -> Vector2:
+	return GardenBugs.wind_push(self) if str(cur.get("hazard", "")) == "vento" else Vector2.ZERO
+
+
+## Teia (Árvore Velha): dentro dela o inseto anda devagar.
+func move_factor(pos: Vector2) -> float:
+	return GardenBugs.move_factor(self, pos) if hazard.has("webs") else 1.0
+
+
 func can_hit(e: Dictionary, shooter_y: float) -> bool:
 	if e.get("hide", false):
 		return false   # minhoca escondida na terra
@@ -2855,7 +2874,10 @@ func _update_lasers(delta: float, ship: Vector2) -> void:
 			if lives > 0:
 				ships.push_front(["", ship])
 			for sp in ships:
-				if _seg_dist(sp[1], l.from, l.from + l.dir * 2000.0) < SHIP_R + 8.0:
+				var reach := 1.0
+				if l.get("tongue", false):   # a língua só pega até onde já esticou
+					reach = sin(clampf((l.t - l.warn) / l.dur, 0.0, 1.0) * PI)
+				if _seg_dist(sp[1], l.from, l.from + l.dir * float(l.get("len", 2000.0)) * reach) < SHIP_R + 8.0:
 					damage_player(sp[1])
 		if l.t > l.warn + l.dur:
 			lasers.remove_at(i)
@@ -2917,7 +2939,19 @@ func draw(ci: CanvasItem, origin: Vector2, ship: Vector2) -> void:
 		GardenBugs.draw_level(self, ci, origin)   # regador e o aviso
 	for l in lasers:
 		var a: Vector2 = l.from - origin
-		var b: Vector2 = a + l.dir * 2000.0
+		var b: Vector2 = a + l.dir * float(l.get("len", 2000.0))
+		if l.get("tongue", false):   # língua de sapo: aviso fininho, depois estica e volta
+			if l.t < l.warn:
+				var bl := 0.25 + 0.25 * sin(l.t * 30.0)
+				ci.draw_line(a, b, Color(1.0, 0.45, 0.6, bl), 2.0)
+			else:
+				var k2: float = (l.t - l.warn) / l.dur
+				var reach: float = sin(clampf(k2, 0.0, 1.0) * PI)
+				var tip: Vector2 = a.lerp(b, reach)
+				ci.draw_line(a, tip, Color(0.85, 0.3, 0.42), 9.0)
+				ci.draw_line(a, tip, Color(1.0, 0.55, 0.65), 4.0)
+				PedroDraw.dot(ci, tip, 8.0, Color(0.95, 0.4, 0.55))
+			continue
 		if l.t < l.warn:
 			var blink := 0.35 + 0.35 * sin(l.t * 30.0)
 			ci.draw_line(a, b, Color(1.0, 0.2, 0.3, blink), 2.0)
@@ -3179,6 +3213,9 @@ func _draw_enemy(ci: CanvasItem, e: Dictionary, c: Vector2, ship: Vector2, volum
 	var hit: float = clampf(e.flash / 0.12, 0.0, 1.0)
 	var sp = world.sprites if world and world.get("sprites") else null
 	var flash := Color(1.0 + 2.0 * hit, 1.0 + 2.0 * hit, 1.0 + 2.0 * hit)
+	if e.type in GardenBugs.THREAD:   # fio de teia até lá em cima
+		var top_y: float = c.y - (e.pos.y - world.play_area().position.y) - 10.0
+		ci.draw_line(Vector2(c.x, top_y), c + Vector2(0, -e.r * 0.3), Color(0.95, 0.95, 1.0, 0.55), 1.5)
 	if e.has("pop"):   # minhoca: sai da terra e volta (escondida: só o montinho)
 		var pop: float = e.pop
 		var mound := c + Vector2(0, e.r * 0.85)
@@ -3224,7 +3261,13 @@ func _draw_enemy(ci: CanvasItem, e: Dictionary, c: Vector2, ship: Vector2, volum
 			e.vdir = -1.0 if v.y < 0.0 else 1.0
 		vk = float(e.vks)
 		vname = e.type + ("_costas" if float(e.get("vdir", 1.0)) < 0.0 else "_frente")
-	if sp == null or not _sprite_views(sp, ci, e, c, ship, flash, volume, vk, vname):
+	if e.get("roll", false):   # tatuzinho enrolado: a imagem da bolinha, girando
+		vk = 0.0
+		vname = ""
+		e.view = e.type + "_bola"
+	var drawn: bool = sp != null and _sprite_views(sp, ci, e, c, ship, flash, volume, vk, vname)
+	e.erase("view")
+	if not drawn:
 		_draw_enemy_shape(ci, e, c, ship)
 	if e.boss:
 		ci.draw_arc(c, e.r * float(e.get("zs", 1.0)) + 8.0 + 3.0 * sin(time * 5.0), 0.0, TAU, 40, Color(_color_of(e.type), 0.35 * flash.a), 3.0)

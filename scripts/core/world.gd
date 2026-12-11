@@ -1249,6 +1249,8 @@ func _update_ship(delta: float) -> void:
 	var pointer := fx_layer.get_global_mouse_position()
 	var to_ptr: Vector2 = pointer - s.pos
 	var k: float = game.speed_factor() if game.has_method("speed_factor") else 1.0
+	if mission != null:
+		k *= mission.move_factor(s.pos)   # teia: gruda
 	var moved := _drag * DRAG_GAIN * k if touch else Vector2.ZERO
 	_drag = Vector2.ZERO
 	var target := mission.nearest_target(s.pos) if mission != null else Vector2.INF
@@ -1270,6 +1272,8 @@ func _update_ship(delta: float) -> void:
 	s.vel *= pow(0.3, delta)
 	s.vel = s.vel.limit_length(SHIP_MAX_SPEED * k)
 	s.pos += s.vel * delta
+	if mission != null:
+		s.pos += mission.wind_push() * delta   # rajada de vento (Ninho no Alto)
 	if moved != Vector2.ZERO:
 		s.pos += moved
 		s.vel = s.vel.lerp(moved / maxf(delta, 0.001), 0.5).limit_length(SHIP_MAX_SPEED * k) * 0.15

@@ -26,6 +26,8 @@ const ROTATE := {
 	# Jardim: bichos de perfil, espelhados para o lado em que andam / do jogador
 	"olhudo": "side_ship", "rainha": "side_ship", "verme": "dir", "verme_colossal": "dir",
 	"lagarta": "side", "lesminha": "side", "minhoca": "side", "lagarta_gigante": "dir",
+	"mosquito": "side_ship", "caramujo": "side", "sapo": "side", "sapo_guloso": "side_ship",
+	"centopeia": "side", "passarinho": "side", "gaviao": "side", "tatuzinho": "side", "tatuzinho_bola": "spin",
 }
 ## Tipos cujo olhar acompanha a nave (folha com 8 direções).
 const LOOKS := ["olho", "verme", "verme_colossal"]
@@ -159,6 +161,8 @@ func bake_all(mission) -> void:
 			used[t] = true
 	for t in used:
 		request(mission, t, false, float(mission.types[t].r))
+		for xv in GardenBugs.EXTRA_VIEWS.get(t, []):   # tatuzinho enrolado...
+			request(mission, xv, false, float(mission.types[t].r))
 		if t in mission.VIEW_TYPES or t in mission.GROUND:   # vistas de costas e de frente
 			for v in ["_costas", "_frente"]:
 				request(mission, t + v, false, float(mission.types[t].r))

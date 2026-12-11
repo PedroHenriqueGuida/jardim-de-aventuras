@@ -38,6 +38,8 @@ func _run() -> void:
 	var jobs: Array = []
 	for t in m.types:
 		jobs.append([t, false, float(m.types[t].r)])
+		for xv in GardenBugs.EXTRA_VIEWS.get(t, []):
+			jobs.append([xv, false, float(m.types[t].r)])
 		if t in m.VIEW_TYPES or t in m.GROUND:
 			for v in ["_costas", "_frente"]:
 				jobs.append([t + v, false, float(m.types[t].r)])

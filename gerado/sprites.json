@@ -1,4 +1,18 @@
 {
+	"aranha@18": {
+		"cell": 84,
+		"dirs": 1,
+		"file": "sprite_aranha_18.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"aranha_tecela@50": {
+		"cell": 218,
+		"dirs": 1,
+		"file": "sprite_aranha_tecela_50.png",
+		"frames": 12,
+		"seg": 0
+	},
 	"arrokoth@48": {
 		"cell": 210,
 		"dirs": 1,
@@ -38,6 +52,48 @@
 		"cell": 76,
 		"dirs": 1,
 		"file": "sprite_borbulha_16.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"caramujo@18": {
+		"cell": 84,
+		"dirs": 1,
+		"file": "sprite_caramujo_18.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"caramujo_costas@18": {
+		"cell": 84,
+		"dirs": 1,
+		"file": "sprite_caramujo_costas_18.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"caramujo_frente@18": {
+		"cell": 84,
+		"dirs": 1,
+		"file": "sprite_caramujo_frente_18.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"centopeia@18": {
+		"cell": 84,
+		"dirs": 1,
+		"file": "sprite_centopeia_18.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"centopeia_costas@18": {
+		"cell": 84,
+		"dirs": 1,
+		"file": "sprite_centopeia_costas_18.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"centopeia_frente@18": {
+		"cell": 84,
+		"dirs": 1,
+		"file": "sprite_centopeia_frente_18.png",
 		"frames": 12,
 		"seg": 0
 	},
@@ -122,6 +178,13 @@
 		"cell": 235,
 		"dirs": 1,
 		"file": "sprite_fortaleza_bomba_54.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"gaviao@58": {
+		"cell": 252,
+		"dirs": 1,
+		"file": "sprite_gaviao_58.png",
 		"frames": 12,
 		"seg": 0
 	},
@@ -321,6 +384,13 @@
 		"frames": 12,
 		"seg": 0
 	},
+	"mosquito@14": {
+		"cell": 67,
+		"dirs": 1,
+		"file": "sprite_mosquito_14.png",
+		"frames": 12,
+		"seg": 0
+	},
 	"nave_mae@54": {
 		"cell": 235,
 		"dirs": 1,
@@ -374,6 +444,13 @@
 		"cell": 71,
 		"dirs": 1,
 		"file": "sprite_parafusao_15.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"passarinho@22": {
+		"cell": 101,
+		"dirs": 1,
+		"file": "sprite_passarinho_22.png",
 		"frames": 12,
 		"seg": 0
 	},
@@ -440,11 +517,67 @@
 		"frames": 12,
 		"seg": 0
 	},
+	"sapo@24": {
+		"cell": 109,
+		"dirs": 1,
+		"file": "sprite_sapo_24.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"sapo_costas@24": {
+		"cell": 109,
+		"dirs": 1,
+		"file": "sprite_sapo_costas_24.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"sapo_frente@24": {
+		"cell": 109,
+		"dirs": 1,
+		"file": "sprite_sapo_frente_24.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"sapo_guloso@52": {
+		"cell": 227,
+		"dirs": 1,
+		"file": "sprite_sapo_guloso_52.png",
+		"frames": 12,
+		"seg": 0
+	},
 	"sombra@16": {
 		"cell": 76,
 		"dirs": 8,
 		"file": "sprite_sombra_16.png",
 		"frames": 8,
+		"seg": 0
+	},
+	"tatuzinho@17": {
+		"cell": 80,
+		"dirs": 1,
+		"file": "sprite_tatuzinho_17.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"tatuzinho_bola@17": {
+		"cell": 80,
+		"dirs": 1,
+		"file": "sprite_tatuzinho_bola_17.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"tatuzinho_costas@17": {
+		"cell": 80,
+		"dirs": 1,
+		"file": "sprite_tatuzinho_costas_17.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"tatuzinho_frente@17": {
+		"cell": 80,
+		"dirs": 1,
+		"file": "sprite_tatuzinho_frente_17.png",
+		"frames": 12,
 		"seg": 0
 	},
 	"torreta@20": {
