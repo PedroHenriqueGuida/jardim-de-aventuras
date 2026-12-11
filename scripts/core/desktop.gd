@@ -176,30 +176,26 @@ func _power_on() -> void:
 		add_child(boot_screen)   # por cima de tudo, até da barra de tarefas
 
 
-## No navegador do celular não dá para travar a tela deitada: em pé, pede para girar.
-var _rotate_hint: Control
-
+## Tela em pé: o jogo continua deitado, do maior tamanho que cabe na largura,
+## centrado; sobram faixas em cima e embaixo (lugar para propaganda no futuro).
+## Deitada: o jogo ocupa a tela toda, como antes.
+var _portrait_fit := false
+var _root_hooked := false
 
 func _update_rotate_hint() -> void:
-	var portrait := PedroWeb.is_web() and DisplayServer.is_touchscreen_available() and size.y > size.x * 1.1
-	if portrait and _rotate_hint == null:
-		_rotate_hint = ColorRect.new()
-		_rotate_hint.color = Color(0.04, 0.05, 0.1, 0.96)
-		_rotate_hint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		_rotate_hint.mouse_filter = Control.MOUSE_FILTER_STOP
-		var l := Label.new()
-		l.text = "Gire o celular\n(o jogo usa a tela deitada)"
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		l.add_theme_font_size_override("font_size", 22)
-		_rotate_hint.add_child(l)
-		add_child(_rotate_hint)
-	elif not portrait and _rotate_hint != null:
-		_rotate_hint.queue_free()
-		_rotate_hint = null
-	if _rotate_hint:
-		move_child(_rotate_hint, -1)
+	var win := get_window()
+	if win == null:
+		return
+	if not _root_hooked:
+		_root_hooked = true
+		win.size_changed.connect(_update_rotate_hint)
+	var ws := Vector2(win.size)
+	var portrait := ws.y > ws.x * 1.05
+	if portrait == _portrait_fit:
+		return
+	_portrait_fit = portrait
+	win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP if portrait else Window.CONTENT_SCALE_ASPECT_EXPAND
+
 
 
 ## Importar do aparelho pelo seletor do navegador (versão Web). Devolve false fora do

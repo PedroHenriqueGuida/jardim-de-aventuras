@@ -14,7 +14,7 @@ const LIST := [
 ]
 const DEFAULT := "joaninha"
 ## Escala usada durante o jogo (a nave tinha ~26 px; o raio de colisão continua o mesmo).
-const GAME_SCALE := 1.6
+const GAME_SCALE := 2.08   # 1,6 × 1,3
 ## Asas maiores que o natural, para ver bem elas batendo.
 const WING_BIG := 1.4
 
