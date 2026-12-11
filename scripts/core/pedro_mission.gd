@@ -67,7 +67,7 @@ const Z_SCALE_NEAR := 0.85   ## para perto cresce mais (rasante bem grande)
 
 static func z_scale(z: float) -> float:
 	return 1.0 + z * (Z_SCALE_NEAR if z > 0.0 else Z_SCALE)
-const GROUND_TOP := 0.55       ## o chão começa nesta altura da área (0 = topo, 1 = base)
+const GROUND_TOP := 0.45       ## o chão começa nesta altura da área (0 = topo, 1 = base): do meio para baixo
 const LOW_TYPES := ["gosma"]   ## quem pode ser "rasteiro" (formigas; depois minhocas)
 const LOW_SHARE := 0.4         ## parte deles que fica sempre na base da tela
 const LOW_BAND := 0.6         ## rasteiros andam do fim do chão até 60% dele para baixo

@@ -327,9 +327,9 @@ func _build_layers() -> void:
 			_obj_layer(_goo.bind(0), _items.goo[0], 0.15, 14.0, 0.03, 0.05)   # nuvens
 			_obj_layer(_goo.bind(1), _items.goo[1], 0.35, 14.0, 0.03, 0.05)
 			_layer(_ridge.bind(0, gs.ridges[0]), 0.25, 14.0, 0, true)   # morros de grama
-			_layers[-1].top_hint = 0.25
+			_layers[-1].top_hint = 0.12
 			_layer(_ridge.bind(1, gs.ridges[1]), 0.55, 14.0, 0, true)
-			_layers[-1].top_hint = 0.3
+			_layers[-1].top_hint = 0.18
 			if gs.get("branch", false):   # ninho: galho grosso atravessando lá atrás
 				_layer(func(ci, w, h): _ridge(ci, w, h, 2, gs.ridges[2]); _branch(ci, w, h), 0.85, 14.0, 0, true)
 			elif gs.get("trunks", false):   # árvore velha: troncos enormes lá atrás
@@ -338,17 +338,17 @@ func _build_layers() -> void:
 				_layer(func(ci, w, h): _ridge(ci, w, h, 2, gs.ridges[2]); _fence(ci, w, h), 0.85, 14.0, 0, true)
 			else:
 				_layer(_ridge.bind(2, gs.ridges[2]), 0.85, 14.0, 0, true)
-			_layers[-1].top_hint = 0.0 if gs.get("trunks", false) else 0.35   # troncos vão até lá em cima
+			_layers[-1].top_hint = 0.0 if gs.get("trunks", false) else 0.22   # troncos vão até lá em cima
 			# o chão onde andam formigas e besouros: terra + graminhas em 3 faixas,
 			# as de longe pequenas e lentas, as de perto grandes e rápidas
 			# o chão NÃO anda sozinho (velocidade 0): só a câmera mexe nele, com a
 			# mesma profundidade que os bichos de chão usam naquela altura, assim
 			# eles ficam "travados" no chão e não escorregam
 			# (juntas em 3 camadas para desenhar menos telas inteiras por quadro)
-			_layer(func(ci, w, h): _field(ci, w, h); _grass(ci, w, h, 0), _ground_depth_frac(0.64), 0.0, 0, true)
-			_layers[-1].top_hint = 0.5
-			_layer(_grass.bind(1), _ground_depth_frac(0.78), 0.0, 0, true)
-			_layers[-1].top_hint = 0.58
+			_layer(func(ci, w, h): _field(ci, w, h); _grass(ci, w, h, 0), _ground_depth_frac(gy(0.64)), 0.0, 0, true)
+			_layers[-1].top_hint = GROUND_H - 0.06
+			_layer(_grass.bind(1), _ground_depth_frac(gy(0.78)), 0.0, 0, true)
+			_layers[-1].top_hint = gy(0.66)
 			_layer(func(ci, w, h): _grass(ci, w, h, 2); _pantano_near(ci, w, h), _ground_depth_frac(0.91), 0.0, 0, true)   # grama da frente do chão + caules e folhas
 			_layer(_flower_heads, _ground_depth_frac(0.91), 0.0, -1, true)       # cabeças das flores (imagens prontas; redesenha só quando anima)
 			_flower_layer = _layers[-1]
@@ -594,12 +594,12 @@ func _gen(th: String) -> Dictionary:
 		it.stars.append([Vector2(_rng.randf(), _rng.randf_range(-0.4, 1.4)), _rng.randf_range(0.6, 2.0)])
 	match th:
 		"pantano", "horta", "lago", "arvore", "ninho":
-			it.hills = [_ridge_pts(14, 0.55, 0.12), _ridge_pts(18, 0.68, 0.1), _ridge_pts(24, 0.8, 0.08)]
+			it.hills = [_ridge_pts(14, 0.55 - (OLD_H - GROUND_H), 0.12), _ridge_pts(18, 0.68 - (OLD_H - GROUND_H), 0.1), _ridge_pts(24, 0.8 - (OLD_H - GROUND_H), 0.08)]
 			it.shrooms = []
 			# flores/verduras: espalhadas pelo chão todo, de lá do fundo (pequenas) até a frente
 			for i in 20:
 				it.shrooms.append([(i + _rng.randf_range(0.1, 0.9)) / 20.0, _rng.randf_range(24, 52), _rng.randf_range(16.0, 28.0), _rng.randi_range(1, 2),
-					_rng.randf_range(0.64, 0.97)])
+					_rng.randf_range(GROUND_H + 0.03, 0.97)])
 			it.vines = []
 			for i in 6:
 				it.vines.append([_rng.randf(), _rng.randf_range(0.08, 0.3), _rng.randf() * TAU])
@@ -607,15 +607,15 @@ func _gen(th: String) -> Dictionary:
 			it.goo = [_shape_list(7, 0.1, 0.32, 24.0, 40.0), _shape_list(5, 0.2, 0.4, 48.0, 80.0)]
 			# graminhas: [x, y (fração da altura), tamanho, semente] em 3 faixas de profundidade
 			it.grass = [[], [], []]
-			var bands := [[0.59, 0.72, 70, 8.0, 14.0], [0.7, 0.86, 46, 16.0, 26.0], [0.84, 1.02, 26, 30.0, 50.0]]
+			var bands := [[gy(0.59), gy(0.72), 85, 7.0, 13.0], [gy(0.7), gy(0.86), 52, 16.0, 26.0], [gy(0.84), 1.02, 26, 30.0, 50.0]]
 			for b in 3:
 				var bd: Array = bands[b]
 				for i in int(bd[2]):
 					it.grass[b].append([(i + _rng.randf()) / bd[2], _rng.randf_range(bd[0], bd[1]), _rng.randf_range(bd[3], bd[4]), _rng.randf() * TAU])
 			it.pebbles = []
 			for i in 34:
-				var y := _rng.randf_range(0.6, 1.0)
-				it.pebbles.append([_rng.randf(), y, lerpf(1.5, 7.0, (y - 0.6) / 0.4)])
+				var y := _rng.randf_range(gy(0.6), 1.0)
+				it.pebbles.append([_rng.randf(), y, lerpf(1.5, 7.0, (y - gy(0.6)) / (1.0 - gy(0.6)))])
 		"nebulosa":
 			it.clouds = []
 			for i in 10:
@@ -741,14 +741,14 @@ func _branch(ci: CanvasItem, w: float, h: float) -> void:
 	var low := PackedVector2Array()
 	for k in 17:
 		var x := w * k / 16.0
-		var y := h * 0.5 + sin(k * 0.8) * h * 0.02
+		var y := h * (0.5 - (OLD_H - GROUND_H)) + sin(k * 0.8) * h * 0.02
 		pts.append(Vector2(x, y))
 		low.append(Vector2(x, y + h * 0.05))
 	low.reverse()
 	pts.append_array(low)
 	ci.draw_colored_polygon(pts, bark)
 	for k in 12:
-		var lp := Vector2(w * (k + 0.5) / 12.0, h * 0.5 - 8.0 + sin(k * 2.1) * 6.0)
+		var lp := Vector2(w * (k + 0.5) / 12.0, h * (0.5 - (OLD_H - GROUND_H)) - 8.0 + sin(k * 2.1) * 6.0)
 		PedroDraw.dot(ci, lp, 22.0 + 6.0 * sin(k * 1.3), Color(0.3, 0.52, 0.25, 0.95))
 
 
@@ -760,10 +760,10 @@ func _trunks(ci: CanvasItem, w: float, h: float) -> void:
 		var x: float = w * t[0]
 		var tw: float = w * t[1] * 0.5
 		var ty := tw * 1.2
-		ci.draw_colored_polygon(PackedVector2Array([Vector2(x - tw * 0.8, ty), Vector2(x + tw * 0.8, ty), Vector2(x + tw * 1.3, h * 0.62), Vector2(x - tw * 1.3, h * 0.62)]), bark)
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(x - tw * 0.8, ty), Vector2(x + tw * 0.8, ty), Vector2(x + tw * 1.3, h * (0.62 - (OLD_H - GROUND_H))), Vector2(x - tw * 1.3, h * (0.62 - (OLD_H - GROUND_H)))]), bark)
 		for k in 7:   # casca: riscos
 			var bx := x - tw * 0.9 + k * tw * 0.3
-			ci.draw_line(Vector2(bx, ty), Vector2(bx + (k - 3) * 4.0, h * 0.6), dark, 3.0)
+			ci.draw_line(Vector2(bx, ty), Vector2(bx + (k - 3) * 4.0, h * (0.6 - (OLD_H - GROUND_H))), dark, 3.0)
 		for s in [-1.0, 1.0]:   # galho saindo para o lado, com folhas
 			var b0 := Vector2(x + s * tw * 0.7, tw * 1.4 + h * 0.1)
 			var b1 := b0 + Vector2(s * w * 0.15, -h * 0.08)
@@ -779,8 +779,8 @@ func _trunks(ci: CanvasItem, w: float, h: float) -> void:
 
 # --- Horta: cerca de madeira na beira do campo (fica numa camada parada: imagem pronta)
 func _fence(ci: CanvasItem, w: float, h: float) -> void:
-	var base := h * 0.6
-	var top := h * 0.515
+	var base := h * (0.6 - (OLD_H - GROUND_H))
+	var top := h * (0.515 - (OLD_H - GROUND_H))
 	var wood := Color(0.62, 0.45, 0.28)
 	var dark := Color(0.45, 0.31, 0.18)
 	ci.draw_rect(Rect2(0, top + (base - top) * 0.25, w, h * 0.012), dark)   # travessas
@@ -833,7 +833,14 @@ func tilt() -> float:
 # base). A profundidade vai de GROUND_D_FAR (horizonte) a GROUND_D_NEAR (base).
 const GROUND_D_FAR := 0.9
 const GROUND_D_NEAR := 1.3
-const GROUND_H := 0.58   ## horizonte do chão (igual a _field)
+const GROUND_H := 0.46   ## horizonte do chão (igual a _field): o chão começa no meio da tela
+const OLD_H := 0.58      ## onde ficava o horizonte (as alturas antigas são convertidas por gy)
+
+
+## Converte uma altura do chão pensada para o horizonte antigo (0.58) para o
+## horizonte de agora: o chão ficou mais alto e tudo nele se espalha até o meio.
+static func gy(f: float) -> float:
+	return GROUND_H + (f - OLD_H) * (1.0 - GROUND_H) / (1.0 - OLD_H)
 ## Quanto o chão do jardim sobe/desce com a câmera (1 = como os outros cenários).
 const GROUND_CAM_Y := 0.4
 
@@ -862,7 +869,7 @@ func _flower_head(i: int, w: float, h: float) -> Array:
 
 ## Lá no fundo do chão menor, na frente maior (perspectiva das flores/verduras).
 static func _head_persp(yf: float) -> float:
-	return lerpf(0.6, 1.1, clampf((yf - 0.62) / 0.35, 0.0, 1.0))
+	return lerpf(0.55, 1.1, clampf((yf - GROUND_H - 0.03) / (0.97 - GROUND_H - 0.03), 0.0, 1.0))
 
 
 var _petal_pool = null        ## GardenFX.Pool das pétalas
@@ -1368,18 +1375,19 @@ func draw_front(ci: CanvasItem, origin: Vector2) -> void:
 ## (horizonte em 58% da altura, deixando os morros aparecerem) e mais escura e forte na frente. Pedrinhas que
 ## crescem quanto mais perto estão.
 func _field(ci: CanvasItem, w: float, h: float) -> void:
-	var top := h * 0.58
+	var top := h * GROUND_H
 	var fc: Array = gstyle().field
 	var far: Color = fc[0]
 	var mid: Color = fc[1]
 	var near: Color = fc[2]
-	ci.draw_polygon(PackedVector2Array([Vector2(0, top), Vector2(w, top), Vector2(w, h * 0.75), Vector2(0, h * 0.75)]),
+	var mid_y := h * gy(0.75)
+	ci.draw_polygon(PackedVector2Array([Vector2(0, top), Vector2(w, top), Vector2(w, mid_y), Vector2(0, mid_y)]),
 		PackedColorArray([far, far, mid, mid]))
-	ci.draw_polygon(PackedVector2Array([Vector2(0, h * 0.75), Vector2(w, h * 0.75), Vector2(w, h + 420), Vector2(0, h + 420)]),
+	ci.draw_polygon(PackedVector2Array([Vector2(0, mid_y), Vector2(w, mid_y), Vector2(w, h + 420), Vector2(0, h + 420)]),
 		PackedColorArray([mid, mid, near, near]))
 	if gstyle().get("pond", false):   # laguinho: água no meio do chão (2 lagos, emenda na volta)
 		for px in [0.25, 0.78]:
-			var pc := Vector2(w * px, h * 0.69)
+			var pc := Vector2(w * px, h * gy(0.69))
 			ci.draw_set_transform(pc, 0.0, Vector2(1.0, 0.16))
 			PedroDraw.dot(ci, Vector2.ZERO, w * 0.24, Color(0.2, 0.38, 0.35))
 			PedroDraw.dot(ci, Vector2(0, -w * 0.01), w * 0.225, Color(0.3, 0.55, 0.7))
@@ -1401,7 +1409,7 @@ func _field(ci: CanvasItem, w: float, h: float) -> void:
 ## Tufos de grama de uma faixa (0 = fundo, 1 = meio, 2 = frente).
 func _grass(ci: CanvasItem, w: float, h: float, band: int) -> void:
 	var col: Array = gstyle().grass[band]
-	var lims := [[0.0, 0.72], [0.72, 0.86], [0.86, 2.0]]
+	var lims := [[0.0, gy(0.72)], [gy(0.72), gy(0.86)], [gy(0.86), 2.0]]
 	for p in _items.pebbles:
 		if p[1] >= lims[band][0] and p[1] < lims[band][1]:
 			var pc := Vector2(p[0] * w, p[1] * h)
@@ -1433,7 +1441,7 @@ func _pantano_near(ci: CanvasItem, w: float, h: float) -> void:
 		var top: float = base - m[1] * float(gstyle().stem) * pk
 		if not gstyle().get("stem_line", true):
 			# horta: a verdura fica no chão; só uma sombrinha embaixo dela
-			PedroDraw.dot(ci, Vector2(x, top + m[2] * 0.6), m[2] * 0.9, Color(0.2, 0.12, 0.05, 0.35))
+			PedroDraw.dot(ci, Vector2(x, top + m[2] * 0.6 * pk), m[2] * 0.75 * pk, Color(0.2, 0.12, 0.05, 0.25))
 			i += 1
 			continue
 		ci.draw_line(Vector2(x, base + 10), Vector2(x, top), Color(0.2, 0.5, 0.18), 5.0 * pk)
