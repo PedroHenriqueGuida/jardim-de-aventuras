@@ -6,11 +6,11 @@ config_version=5
 
 config/name="Jardim de Aventuras"
 config/version="0.1"
-config/icon="res://icone/icone_192.png"
+config/icon="res://icone/jardim_192.png"
 config/windows_native_icon="res://icone/icone.ico"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7")
-boot_splash/bg_color=Color(0.039, 0.051, 0.102, 1)
+boot_splash/bg_color=Color(0.06, 0.16, 0.08, 1)
 boot_splash/image="res://splash/logo_carregando.png"
 boot_splash/fullsize=false
 boot_splash/use_filter=true

@@ -369,6 +369,7 @@ var _warm_id := 0
 var warm_progress := 0.0   ## 0..1 para a barra da tela "Carregando o jardim"
 
 const WARM_MIN_MS := 1500.0
+var _psc := InsectArt.GAME_SCALE   ## escala do inseto no último desenho (para a sombra)
 
 func warmup(m) -> void:
 	_warm_id += 1
@@ -1899,7 +1900,7 @@ func _on_shadow_draw() -> void:
 	if k <= 0.0 or not is_ship_flying() and _projectiles.is_empty():
 		return
 	var passes: Array = PedroShadow.PASSES.slice(0, 1) if light_mode else PedroShadow.PASSES
-	_shadow.modulate = Color(0, 0, 0, k / passes.size() * 1.6)
+	_shadow.modulate = Color(0, 0, 0, minf(0.42, k / passes.size() * 0.9))   # sombra clara, nunca uma mancha preta
 	var origin := fx_layer.get_global_rect().position
 	for off in passes:
 		var o: Vector2 = origin - off   # desloca a sombra mudando a origem
@@ -1908,7 +1909,9 @@ func _on_shadow_draw() -> void:
 		if mission != null and is_ship_flying():
 			mission.draw_silhouettes(_shadow, o, ship_state.pos)
 		if is_ship_flying() and (mission == null or mission.ship_alive()):
-			InsectArt.silhouette(_shadow, ship_state.pos - o, ship_state.aim)
+			# o inseto voa: a sombra cai um pouco mais embaixo e mais pequena
+			InsectArt.silhouette(_shadow, ship_state.pos - o + Vector2(6, 14) * (_psc / InsectArt.GAME_SCALE),
+				ship_state.aim, _psc * 0.9, InsectArt.current(), Time.get_ticks_msec() / 1000.0)
 
 
 func _on_fx_draw() -> void:
@@ -2002,6 +2005,7 @@ func _on_fx_draw() -> void:
 		var pa := play_area()
 		var yk := clampf((ship_state.pos.y - pa.position.y) / maxf(1.0, pa.size.y), 0.0, 1.0)
 		var psc := InsectArt.GAME_SCALE * lerpf(PLAYER_FAR, PLAYER_NEAR, yk)
+		_psc = psc
 		InsectArt.draw(fx_layer, InsectArt.current(), c, f, Time.get_ticks_msec() / 1000.0, psc, ga, Color(0, 0, 0, 0), flap)
 		if me_ghost:
 			var prog: float = mission.my_revive if coop and coop.is_guest() else float(mission.revive.get("", 0.0)) / PedroMission.REVIVE_T

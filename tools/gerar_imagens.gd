@@ -60,4 +60,6 @@ func _run() -> void:
 		MissionParallax._make_flower_tex(MissionParallax.FLOWER_COLORS[i]).get_image().save_png(abs_dir + "flor_%d.png" % i)
 	await MissionParallax.export_front(root, abs_dir)
 	print("flores e grama: ok")
+	await GardenScene.export(root, abs_dir)
+	print("fundo do menu: ok")
 	quit()

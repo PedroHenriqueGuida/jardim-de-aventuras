@@ -113,7 +113,7 @@ func _ready() -> void:
 		picker.visible = false
 		_after_pick = Callable())
 	title.start_pressed.connect(func(): pick_insect(start_missions))
-	title.insect_pressed.connect(func(): pick_insect(Callable()))   # só trocar de inseto
+	title.insect_pressed.connect(func(): pick_insect(start_missions))   # escolher e VOAR já começa
 	title.phases_pressed.connect(open_mission_menu)
 	title.free_pressed.connect(func(): set_free_mode(true))
 	title.coop_pressed.connect(open_coop_menu)

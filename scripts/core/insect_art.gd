@@ -82,6 +82,8 @@ static func draw(ci: CanvasItem, id: String, c: Vector2, facing: Vector2, t: flo
 const SHEET_SCALE := 3.0
 const SHEET_CELL := 64.0   ## tamanho de cada quadro em unidades do desenho
 const SHEET_FRAMES := 8
+## De perfil alguns parecem menores do que vistos de cima: aumenta só o perfil.
+const SIDE_K := {"joaninha": 1.35}
 const HZ := {"libelula": 7.0, "joaninha": 6.0, "abelha": 11.0, "vagalume": 6.5}
 static var _sheets := {}
 
@@ -131,6 +133,7 @@ static func draw_side(ci: CanvasItem, id: String, c: Vector2, facing: Vector2, t
 	var f := facing.normalized() if facing.length() > 0.001 else Vector2.RIGHT
 	var flip := f.x < 0.0
 	var tilt := atan2(f.y, absf(f.x)) * 0.6
+	scale *= float(SIDE_K.get(id, 1.0))
 	ci.draw_set_transform_matrix(Transform2D(-tilt if flip else tilt, Vector2(-scale if flip else scale, scale), 0.0, c))
 	var k := {"a": alpha, "tint": tint}
 	match id:
@@ -162,10 +165,17 @@ static func _draw_top(ci: CanvasItem, id: String, c: Vector2, facing: Vector2, t
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-## Sombra / silhueta (uma forma só).
-static func silhouette(ci: CanvasItem, c: Vector2, facing: Vector2, scale := GAME_SCALE) -> void:
+## Sombra: o próprio desenho pronto do inseto (o nó da sombra é que pinta de
+## escuro), então tem o formato dele, com patas e asas, e não uma bola.
+static func silhouette(ci: CanvasItem, c: Vector2, facing: Vector2, scale := GAME_SCALE,
+		id := "", t := 0.0) -> void:
+	if id == "":
+		id = current()
+	if sheet(id) != null:
+		draw(ci, id, c, facing, t, scale, 1.0)
+		return
 	var ang := facing.angle() + PI / 2.0 if facing.length() > 0.001 else 0.0
-	_ell(ci, c, 6.0 * scale, 10.0 * scale, Color.WHITE, ang)   # só o corpo (as asas são transparentes)
+	_ell(ci, c, 4.0 * scale, 8.0 * scale, Color.WHITE, ang)
 
 
 # ---------------------------------------------------------------- ajudantes

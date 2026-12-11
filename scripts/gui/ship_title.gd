@@ -1,8 +1,9 @@
 class_name ShipTitle
 extends Control
-## Tela inicial da Nave Espacial: título, placar dos melhores pilotos num painel
-## de vidro, botão grande "Iniciar missões", nome do piloto, Fases e Voo livre.
-## Tudo leve: só StyleBoxFlat transparentes (nada de shader nem blur).
+## Tela inicial do Jardim de Aventuras: um jardim de dia (imagem pronta) com
+## insetos voando, título, placar dos melhores exploradores num painel de folha,
+## botão grande "Começar aventura", nome, inseto, Fases e Voo livre.
+## Tudo leve: imagem pronta + StyleBoxFlat (nada de shader nem blur).
 
 signal start_pressed
 signal phases_pressed(from: Control)
@@ -10,8 +11,8 @@ signal free_pressed
 signal coop_pressed(from: Control)
 signal insect_pressed
 
-const CYAN := Color(0.62, 0.92, 1.0)
-const GOLD := Color(1.0, 0.85, 0.4)
+const CYAN := Color(0.75, 1.0, 0.6)    ## verde-claro (folha nova)
+const GOLD := Color(1.0, 0.85, 0.3)
 
 var placar: PedroPlacar
 var start_button: Button
@@ -34,8 +35,8 @@ var _mode := ""   ## "" | "normal" | "baixa" | "mini": quanto a tela inicial enc
 
 static func glass(alpha := 0.12, radius := 14) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.55, 0.75, 1.0, alpha)
-	sb.border_color = Color(0.85, 0.95, 1.0, 0.38)
+	sb.bg_color = Color(0.06, 0.2, 0.08, 0.45 + alpha * 1.5)   # folha escura: o texto aparece sobre o céu claro
+	sb.border_color = Color(0.8, 1.0, 0.7, 0.45)
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(radius)
 	sb.content_margin_left = 12
@@ -50,7 +51,7 @@ static func style_button(b: Button, col: Color, big := false) -> void:
 	var radius := 16 if big else 10
 	for st in [["normal", 0.16, 0.65], ["hover", 0.28, 0.9], ["pressed", 0.42, 1.0], ["focus", 0.16, 0.65], ["disabled", 0.06, 0.25]]:
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(col, st[1])
+		sb.bg_color = Color(col.darkened(0.15 if big else 0.5), 1.0 if big else 0.6 + st[1] * 0.5)
 		sb.border_color = Color(col, st[2])
 		sb.set_border_width_all(2 if big else 1)
 		sb.set_corner_radius_all(radius)
@@ -65,16 +66,18 @@ static func style_button(b: Button, col: Color, big := false) -> void:
 	b.add_theme_color_override("font_color", Color.WHITE)
 	b.add_theme_color_override("font_hover_color", Color.WHITE)
 	b.add_theme_color_override("font_pressed_color", Color.WHITE)
-	b.add_theme_font_size_override("font_size", 20 if big else 13)
-	if big:
-		b.add_theme_constant_override("outline_size", 4)
-		b.add_theme_color_override("font_outline_color", Color(0.0, 0.1, 0.2, 0.8))
+	b.add_theme_font_size_override("font_size", 22 if big else 14)
+	b.add_theme_constant_override("outline_size", 4)
+	b.add_theme_color_override("font_outline_color", Color(0.03, 0.12, 0.04, 0.85))
 	b.focus_mode = Control.FOCUS_NONE
 
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var garden := GardenScene.new()   # o jardim com insetos voando, atrás de tudo
+	add_child(garden)
+	garden.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var margin := MarginContainer.new()
 	_margin = margin
 	for side in ["left", "right", "top", "bottom"]:
@@ -96,18 +99,22 @@ func _ready() -> void:
 	_title = title
 	title.text = "JARDIM DE AVENTURAS"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 30)
-	title.add_theme_color_override("font_color", CYAN)
-	title.add_theme_constant_override("outline_size", 6)
-	title.add_theme_color_override("font_outline_color", Color(0.05, 0.15, 0.4, 0.9))
+	title.add_theme_font_size_override("font_size", 44)
+	title.add_theme_color_override("font_color", Color(1.0, 0.86, 0.25))
+	title.add_theme_constant_override("outline_size", 12)
+	title.add_theme_color_override("font_outline_color", Color(0.12, 0.32, 0.08))
+	title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.3))
+	title.add_theme_constant_override("shadow_offset_y", 4)
 	col.add_child(title)
 	title.mouse_filter = Control.MOUSE_FILTER_STOP
 	title.gui_input.connect(_on_title_input)
 	var sub := Label.new()
 	_sub = sub
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_font_size_override("font_size", 12)
-	sub.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
+	sub.add_theme_font_size_override("font_size", 15)
+	sub.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
+	sub.add_theme_constant_override("outline_size", 5)
+	sub.add_theme_color_override("font_outline_color", Color(0.1, 0.3, 0.12, 0.85))
 	col.add_child(sub)
 	_refresh_sub()
 
@@ -115,7 +122,13 @@ func _ready() -> void:
 	var panel := PanelContainer.new()
 	_panel = panel
 	panel.add_theme_stylebox_override("panel", glass())
-	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# espaço livre no meio: é por onde os insetos passeiam
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(gap)
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	panel.custom_minimum_size = Vector2(560, 132)
 	col.add_child(panel)
 	var pv := VBoxContainer.new()
 	pv.add_theme_constant_override("separation", 4)
@@ -123,7 +136,7 @@ func _ready() -> void:
 	var head := HBoxContainer.new()
 	pv.add_child(head)
 	var ht := Label.new()
-	ht.text = "MELHORES PILOTOS"
+	ht.text = "MELHORES EXPLORADORES"
 	ht.add_theme_font_size_override("font_size", 14)
 	ht.add_theme_color_override("font_color", GOLD)
 	ht.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -150,7 +163,7 @@ func _ready() -> void:
 	start_button = Button.new()
 	start_button.text = "COMEÇAR AVENTURA"
 	start_button.custom_minimum_size = Vector2(0, 50)
-	style_button(start_button, Color(0.35, 0.95, 0.75), true)
+	style_button(start_button, Color(1.0, 0.8, 0.2), true)
 	start_button.pressed.connect(func(): start_pressed.emit())
 	col.add_child(start_button)
 
@@ -167,7 +180,9 @@ func _ready() -> void:
 	crow.add_child(coop_button)
 	coop_status = Label.new()
 	coop_status.add_theme_font_size_override("font_size", 12)
-	coop_status.add_theme_color_override("font_color", Color(1.0, 0.85, 0.6, 0.9))
+	coop_status.add_theme_color_override("font_color", Color(1.0, 0.95, 0.8))
+	coop_status.add_theme_constant_override("outline_size", 4)
+	coop_status.add_theme_color_override("font_outline_color", Color(0.1, 0.3, 0.12, 0.85))
 	coop_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# uma linha só, cortada com "…": texto quebrado em linhas numa caixa ainda
 	# sem largura (logo ao abrir) ficava altíssimo e empurrava os botões de
@@ -189,9 +204,11 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 8)
 	col.add_child(row)
 	var pl := Label.new()
-	pl.text = "Piloto"
+	pl.text = "Nome"
 	pl.add_theme_font_size_override("font_size", 12)
-	pl.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
+	pl.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
+	pl.add_theme_constant_override("outline_size", 4)
+	pl.add_theme_color_override("font_outline_color", Color(0.1, 0.3, 0.12, 0.85))
 	row.add_child(pl)
 	name_edit = LineEdit.new()
 	name_edit.text = PedroPlacar.pilot_name()
@@ -290,7 +307,7 @@ func _on_resized() -> void:
 		return
 	_mode = mode
 	var small := mode != "normal"
-	_title.add_theme_font_size_override("font_size", 22 if small else 30)
+	_title.add_theme_font_size_override("font_size", 30 if small else 44)
 	_sub.visible = not small
 	_panel.visible = mode != "mini"
 	start_button.custom_minimum_size.y = 40.0 if small else 50.0

@@ -208,14 +208,8 @@ func _draw() -> void:
 
 
 func _draw_bg(ci: Control) -> void:
-	var sz := ci.size
-	var k := clampf(sz.y / 560.0, 0.6, 1.3)
-	ci.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(sz.x, 0), sz, Vector2(0, sz.y)]),
-		PackedColorArray([Color(0.16, 0.32, 0.5), Color(0.16, 0.32, 0.5), Color(0.2, 0.42, 0.2), Color(0.2, 0.42, 0.2)]))
-	ci.draw_circle(Vector2(sz.x * 0.82, sz.y * 0.16), 46.0 * k, Color(1.0, 0.9, 0.55, 0.25))
-	ci.draw_circle(Vector2(sz.x * 0.82, sz.y * 0.16), 30.0 * k, Color(1.0, 0.92, 0.6, 0.6))
-	for i in 9:   # moitas embaixo
-		ci.draw_circle(Vector2(sz.x * (i + 0.5) / 9.0, sz.y + 10.0), (60.0 + 25.0 * sin(i * 2.1)) * k, Color(0.12, 0.3, 0.13, 0.9))
+	GardenScene.draw_cover(ci, ci.size)   # o mesmo jardim do menu (imagem pronta)
+	ci.draw_rect(Rect2(Vector2.ZERO, ci.size), Color(0.0, 0.08, 0.0, 0.18))   # um pouco mais escuro: os insetos se destacam
 
 
 func _text(font: Font, s: String, pos: Vector2, w: float, fs: int, col: Color) -> void:
