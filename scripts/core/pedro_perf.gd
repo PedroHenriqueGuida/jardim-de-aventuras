@@ -52,5 +52,13 @@ func _process(delta: float) -> void:
 			AudioServer.get_output_latency() * 1000.0,
 			m.enemy_count() if m else 0, m.shots.size() if m else 0,
 			Performance.get_monitor(Performance.OBJECT_NODE_COUNT)]
+		var bg = desktop.mission_bg
+		if bg:
+			line += " fundo=%s/%.1f/%d/%d/%d" % ["sim" if bg.is_visible_in_tree() else "nao", bg.alpha, bg.level, bg.layer_count(), bg.baked_count()]
+		var jn := 0
+		for w in desktop.get_windows_topmost_first():
+			if w.visible:
+				jn += 1
+		line += " janelas=%d tela=%s" % [jn, str(DisplayServer.window_get_size())]
 		print(line)
 		_label.text = line.replace(" ", "\n").replace("PERF\n", "")

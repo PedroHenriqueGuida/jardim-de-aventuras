@@ -452,6 +452,8 @@ func fire() -> void:
 
 
 func _draw() -> void:
+	if in_world:
+		return   # durante a missão a janela não pinta nada (o jardim fica visível)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.02, 0.06))
 	if not free_mode and not in_world:   # nebulosa atrás do vidro: só círculos transparentes
 		PedroDraw.dot(self, size * Vector2(0.2, 0.25), size.x * 0.35, Color(0.25, 0.3, 0.9, 0.12))

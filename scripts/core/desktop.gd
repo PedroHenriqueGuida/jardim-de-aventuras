@@ -188,8 +188,12 @@ func _update_rotate_hint() -> void:
 		return
 	if not _root_hooked:
 		_root_hooked = true
-		win.size_changed.connect(_update_rotate_hint)
-	var ws := Vector2(win.size)
+		# o navegador avisa antes de terminar de girar: confere de novo logo depois
+		win.size_changed.connect(func():
+			_update_rotate_hint.call_deferred()
+			get_tree().create_timer(0.3).timeout.connect(_update_rotate_hint)
+			get_tree().create_timer(1.0).timeout.connect(_update_rotate_hint))
+	var ws := Vector2(DisplayServer.window_get_size())
 	var portrait := ws.y > ws.x * 1.05
 	if portrait == _portrait_fit:
 		return
