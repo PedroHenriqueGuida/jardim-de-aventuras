@@ -368,6 +368,8 @@ func _fx_ready() -> void:
 var _warm_id := 0
 var warm_progress := 0.0   ## 0..1 para a barra da tela "Carregando o jardim"
 
+const WARM_MIN_MS := 1500.0
+
 func warmup(m) -> void:
 	_warm_id += 1
 	var my := _warm_id
@@ -389,9 +391,12 @@ func warmup(m) -> void:
 			t_sp = Time.get_ticks_msec() - t0
 		if bg_ok and t_bg < 0:
 			t_bg = Time.get_ticks_msec() - t0
+		var el := Time.get_ticks_msec() - t0
 		var goal := 0.1 + (0.4 if sp_ok else 0.0) + (0.5 if bg_ok else 0.0)
+		# a tela "Carregando o jardim" fica pelo menos 1,5 s, com a barra enchendo
+		goal = minf(goal, float(el) / WARM_MIN_MS)
 		warm_progress = maxf(warm_progress, minf(goal, warm_progress + 0.04))
-		if (sp_ok and bg_ok) or Time.get_ticks_msec() - t0 > 6000:
+		if (sp_ok and bg_ok and el >= WARM_MIN_MS and warm_progress >= 0.99) or el > 6000:
 			break
 	warm_progress = 1.0
 	await get_tree().process_frame   # um quadro a mais: tudo já desenhado uma vez
