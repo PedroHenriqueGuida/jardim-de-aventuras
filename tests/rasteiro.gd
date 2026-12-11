@@ -24,4 +24,10 @@ func _run() -> void:
 	var mira_alto: Vector2 = m.nearest_target(Vector2(e.pos.x, a.position.y + 50.0))
 	var baixo: Vector2 = m.hit_enemy_seg(e.pos - Vector2(30, 0), e.pos + Vector2(30, 0), Vector2.RIGHT, {"y0": a.end.y - 20.0})
 	print("RASTEIRO alto_acertou=%s mira_alto=%s baixo_acertou=%s" % [alto != Vector2.INF, mira_alto == e.pos, baixo != Vector2.INF])
+	var v = m.spawn_enemy("olhudo", Vector2(640, a.position.y + 60.0), 0.0)
+	v.t = 1.0
+	v.z = 0.0
+	var de_baixo: Vector2 = m.hit_enemy_seg(v.pos - Vector2(0, 30), v.pos + Vector2(0, 30), Vector2.UP, {"y0": a.end.y - 20.0})
+	var do_meio: Vector2 = m.hit_enemy_seg(v.pos - Vector2(0, 30), v.pos + Vector2(0, 30), Vector2.UP, {"y0": a.position.y + a.size.y * 0.5})
+	print("ALTO de_baixo_acertou=%s do_meio_acertou=%s" % [de_baixo != Vector2.INF, do_meio != Vector2.INF])
 	quit()
