@@ -167,7 +167,14 @@ func _on_resized() -> void:
 		_build_layers()
 
 
+var _live_vps: Array = []   ## telas escondidas vivas (as camadas usam a textura delas)
+
+
 func _clear_layers() -> void:
+	for vp in _live_vps:
+		if is_instance_valid(vp):
+			vp.queue_free()
+	_live_vps.clear()
 	_obj_data.clear()
 	_flower_layer = null
 	_petal_pool = null   # os emissores eram filhos das camadas (somem junto)
@@ -189,6 +196,7 @@ func _clear_layers() -> void:
 class Layer extends Node2D:
 	var depth := 0.0     ## 0 = parada; maior = mais perto (anda mais)
 	var speed := 0.0     ## px/s de andar sozinha (vezes depth)
+	var top_hint := -9.0  ## onde o desenho começa (fração da altura); -9 = não sei (a imagem inteira)
 	var every := 0       ## 0 = desenho fixo; N = redesenha a cada N quadros; -1 = só quando o dono pedir (lazy)
 	var drawer: Callable ## func(camada, largura, altura)
 	var host             ## o MissionParallax
@@ -271,8 +279,11 @@ func _build_layers() -> void:
 			_obj_layer(_goo.bind(0), _items.goo[0], 0.15, 14.0, 0.03, 0.05)   # nuvens
 			_obj_layer(_goo.bind(1), _items.goo[1], 0.35, 14.0, 0.03, 0.05)
 			_layer(_ridge.bind(0, Color(0.3, 0.55, 0.32)), 0.25, 14.0, 0, true)   # morros de grama
+			_layers[-1].top_hint = 0.25
 			_layer(_ridge.bind(1, Color(0.22, 0.45, 0.22)), 0.55, 14.0, 0, true)
+			_layers[-1].top_hint = 0.3
 			_layer(_ridge.bind(2, Color(0.15, 0.34, 0.15)), 0.85, 14.0, 0, true)
+			_layers[-1].top_hint = 0.35
 			# o chão onde andam formigas e besouros: terra + graminhas em 3 faixas,
 			# as de longe pequenas e lentas, as de perto grandes e rápidas
 			# o chão NÃO anda sozinho (velocidade 0): só a câmera mexe nele, com a
@@ -280,7 +291,9 @@ func _build_layers() -> void:
 			# eles ficam "travados" no chão e não escorregam
 			# (juntas em 3 camadas para desenhar menos telas inteiras por quadro)
 			_layer(func(ci, w, h): _field(ci, w, h); _grass(ci, w, h, 0), _ground_depth_frac(0.64), 0.0, 0, true)
+			_layers[-1].top_hint = 0.5
 			_layer(_grass.bind(1), _ground_depth_frac(0.78), 0.0, 0, true)
+			_layers[-1].top_hint = 0.58
 			_layer(func(ci, w, h): _grass(ci, w, h, 2); _pantano_near(ci, w, h), _ground_depth_frac(0.91), 0.0, 0, true)   # grama da frente do chão + caules e folhas
 			_layer(_flower_heads, _ground_depth_frac(0.91), 0.0, -1, true)       # cabeças das flores (imagens prontas; redesenha só quando anima)
 			_flower_layer = _layers[-1]
@@ -406,16 +419,23 @@ func _obj_bake(data: Dictionary, w: float, h: float) -> void:
 	add_child(vp)
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
-	var img := vp.get_texture().get_image()
-	vp.queue_free()
+	# sem get_image (no celular cada leitura travava o jogo): a tela escondida
+	# fica viva, desenhada uma vez, e cada nuvem é um recorte da textura dela
 	data.pending = false
-	if img == null or img.is_empty() or size != Vector2(w, h):
+	if not is_instance_valid(vp) or size != Vector2(w, h):
+		if is_instance_valid(vp):
+			vp.queue_free()
 		return
+	_live_vps.append(vp)
+	var vt := vp.get_texture()
 	var out := []
 	x = 0
 	for i in items.size():
 		var cell: int = cells[i]
-		out.append([ImageTexture.create_from_image(img.get_region(Rect2i(x, 0, cell, cell))), -Vector2(cell, cell) / 2.0])
+		var at := AtlasTexture.new()
+		at.atlas = vt
+		at.region = Rect2(x, 0, cell, cell)
+		out.append([at, -Vector2(cell, cell) / 2.0])
 		x += cell
 	data.tex = out
 	data.w = w
@@ -459,18 +479,23 @@ func _bake_static() -> void:
 	PedroWorld.keep_awake(1.0)
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
+	# SEM ler de volta (get_image + procurar a área usada travava ~3 s no
+	# celular): cada tela escondida fica viva e a camada desenha um recorte dela,
+	# a partir da altura onde começa o desenho (top_hint), para não pintar o
+	# vazio de cima à toa
 	for j in jobs:
 		var l = j[0]
 		var vp: SubViewport = j[1]
-		var img := vp.get_texture().get_image()
-		vp.queue_free()
-		if not is_instance_valid(l) or size != Vector2(w, h) or img == null:
+		if not is_instance_valid(l) or size != Vector2(w, h):
+			vp.queue_free()
 			continue
-		var used := img.get_used_rect()
-		if used.size.x <= 0 or used.size.y <= 0:
-			continue
-		l.tex = ImageTexture.create_from_image(img.get_region(used))
-		l.tex_pos = Vector2(used.position) + Vector2(0, y0)
+		_live_vps.append(vp)
+		var top: float = maxf(y0, l.top_hint * h) if l.top_hint > -1.0 else y0
+		var at := AtlasTexture.new()
+		at.atlas = vp.get_texture()
+		at.region = Rect2(0, top - y0, w, y1 - top)
+		l.tex = at
+		l.tex_pos = Vector2(0, top)
 		l.queue_redraw()
 
 

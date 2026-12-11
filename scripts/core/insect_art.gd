@@ -165,7 +165,7 @@ static func _draw_top(ci: CanvasItem, id: String, c: Vector2, facing: Vector2, t
 ## Sombra / silhueta (uma forma só).
 static func silhouette(ci: CanvasItem, c: Vector2, facing: Vector2, scale := GAME_SCALE) -> void:
 	var ang := facing.angle() + PI / 2.0 if facing.length() > 0.001 else 0.0
-	_ell(ci, c, 10.0 * scale, 15.0 * scale, Color.WHITE, ang)
+	_ell(ci, c, 6.0 * scale, 10.0 * scale, Color.WHITE, ang)   # só o corpo (as asas são transparentes)
 
 
 # ---------------------------------------------------------------- ajudantes
