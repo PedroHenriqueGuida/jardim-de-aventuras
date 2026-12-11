@@ -3698,6 +3698,17 @@ func _draw_loading(ci: CanvasItem) -> void:
 	var p: Vector2 = Vector2(a.get_center().x - w / 2.0, a.end.y - 70.0) - world.fx_layer.get_global_rect().position
 	ci.draw_string_outline(font, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, Color(0, 0, 0, 0.7))
 	ci.draw_string(font, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1.0, 0.95, 0.7))
+	_prime_draw(ci, font, p)
+
+
+## Enquanto prepara: desenha uma vez, quase invisível, tudo que a fase vai usar
+## (folhas dos bichos, letras grandes das faixas). No celular a primeira vez que
+## uma imagem ou um tamanho de letra aparece custa caro (envio para a placa de
+## vídeo); assim isso acontece aqui, e não no começo da onda.
+func _prime_draw(ci: CanvasItem, font: Font, p: Vector2) -> void:
+	var ghost := Color(1, 1, 1, 0.004)
+	if world.get("sprites"):
+		world.sprites.prime(ci, p, ghost)
 
 
 func draw_hud_top(ci: CanvasItem, origin: Vector2) -> void:
@@ -3789,6 +3800,15 @@ func _draw_hud(ci: CanvasItem, origin: Vector2, hk: float) -> void:
 ## Faixa central ("Onda 1 de 3", "Arma nova"...): fundo bem transparente e
 ## letras fortes com contorno escuro (legíveis em qualquer fundo).
 func _draw_banner(ci: CanvasItem, origin: Vector2, hk: float) -> void:
+	if loading:   # letras das faixas desenhadas uma vez no mesmo tamanho, quase invisíveis
+		var f := ThemeDB.fallback_font
+		var ar: Rect2 = world.play_area()
+		var cc := (ar.get_center() - origin) / hk
+		var ghost := Color(1, 1, 1, 0.004)
+		for t in ["Onda 1 de 3", "Onda 2 de 3", "Onda 3 de 3", "CHEFÃO", str(bosses.values()[0].name) if not bosses.is_empty() else "", "Atenção!", "Onda 1 concluída"]:
+			_text_outlined(ci, f, cc, t, 26, ghost)
+		for t in ["Um chefão está chegando...", "está furioso!", "Arma nova: Tiro rápido!"]:
+			_text_outlined(ci, f, cc, t, 15, ghost)
 	if banner_t <= 0.0 or banner == "":
 		return
 	var font := ThemeDB.fallback_font

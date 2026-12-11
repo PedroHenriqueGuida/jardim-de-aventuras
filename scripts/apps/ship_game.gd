@@ -50,7 +50,7 @@ var _drawn_state := Vector2i(-1, -1)
 # ---------------------------------------------------------------- contrato de app
 
 static func app_info() -> Dictionary:
-	return {"id": "nave", "title": "Nave Espacial", "icon_label": "Nave",
+	return {"id": "nave", "title": "Jardim de Aventuras", "icon_label": "Nave",
 		"size": Vector2(560, 470), "interaction": PedroWorld.Interaction.LOCAL}
 
 

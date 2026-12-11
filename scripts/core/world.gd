@@ -374,6 +374,11 @@ func warmup(m) -> void:
 	var master := AudioServer.get_bus_index("Master")
 	AudioServer.set_bus_mute(master, true)
 	_fx_ready()
+	var ghost := Color(1, 1, 1, 0.004)   # primeiro disparo dos efeitos, invisível
+	if _fx_bits:
+		_fx_bits.fire(Vector2(40, 40), ghost)
+	if _fx_dust:
+		_fx_dust.fire(Vector2(40, 40), ghost, Vector2.UP)
 	var t0 := Time.get_ticks_msec()
 	var t_sp := -1
 	var t_bg := -1

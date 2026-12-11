@@ -253,7 +253,7 @@ func _on_coop_invite(peer_id: String, who: String) -> void:
 	var gkey := str(info.get("grupo", PedroGroups.BASE))
 	var gname := str(info.get("gnome", "Grupo 1"))
 	var need := not PedroGroups.installed(gkey)
-	dlg.dialog_text = "%s chamou você para uma missão da Nave Espacial\n(%s).%s\nVamos?" % [who, gname,
+	dlg.dialog_text = "%s chamou você para uma aventura no Jardim\n(%s).%s\nVamos?" % [who, gname,
 		("\nVocê ainda não tem o %s: ele é baixado ao aceitar." % gname) if need else ""]
 	dlg.ok_button_text = "Baixar e aceitar" if need else "Aceitar"
 	dlg.cancel_button_text = "Recusar"
@@ -1265,4 +1265,4 @@ func _draw() -> void:
 		var col := PedroTheme.c("bg_top").lerp(PedroTheme.c("bg_bottom"), t)
 		draw_rect(Rect2(0, r.size.y * t, r.size.x, r.size.y / bands + 1.0), col)
 	draw_string(ThemeDB.fallback_font, Vector2(r.size.x - 250, r.size.y - bar_h() - 24),
-		"Nave Espacial" if PedroEdition.play() else "PedroOS", HORIZONTAL_ALIGNMENT_LEFT, -1, 44, PedroTheme.c("mark"))
+		"Jardim de Aventuras" if PedroEdition.play() else "PedroOS", HORIZONTAL_ALIGNMENT_LEFT, -1, 44, PedroTheme.c("mark"))
