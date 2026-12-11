@@ -16,8 +16,8 @@ const LEVELS := [
 		"waves": [["gosma", 5], ["gosma", 4, "olhudo", 2], ["gosma", 3, "mastigador", 2, "olhudo", 2]]},
 	{"id": "1", "theme": "horta", "group": "Grupo 1", "name": "Horta", "color": Color(0.55, 0.9, 0.3), "boss": "lagarta_gigante",
 		"hazard": "regador",
-		"waves": [["lagarta", 3, "minhoca", 2, "gosma", 2], ["lagarta", 3, "lesminha", 2, "olhudo", 2, "minhoca", 2],
-			["lagarta", 3, "lesminha", 3, "mastigador", 2, "olhudo", 2, "minhoca", 3]]},
+		"waves": [["lagarta", 3, "minhoca", 2, "gosma", 2, "minhoca_terra", 2], ["lagarta", 3, "lesminha", 2, "olhudo", 2, "minhoca", 2, "minhoca_terra", 2],
+			["lagarta", 3, "lesminha", 3, "mastigador", 2, "olhudo", 2, "minhoca", 3, "minhoca_terra", 3]]},
 	{"id": "2", "theme": "lago", "group": "Grupo 1", "name": "Laguinho", "color": Color(0.45, 0.85, 1.0), "boss": "sapo_guloso",
 		"waves": [["mosquito", 4, "caramujo", 2, "minhoca", 2], ["mosquito", 4, "sapo", 1, "caramujo", 2, "lagarta", 2, "minhoca", 2],
 			["mosquito", 5, "sapo", 2, "caramujo", 3, "olhudo", 2, "minhoca", 3]]},
@@ -54,7 +54,7 @@ const MAX_ENEMIES := 14
 ## Jardim de Aventuras: bichos que não voam (formiga, besouro) andam só no chão,
 ## a parte de baixo da tela. Lá em cima do chão é "longe": ficam menores; lá
 ## embaixo é "perto": ficam maiores (um pouco de perspectiva).
-const GROUND := ["gosma", "mastigador", "lagarta", "lesminha", "minhoca", "caramujo", "sapo", "centopeia", "tatuzinho"]
+const GROUND := ["gosma", "mastigador", "lagarta", "lesminha", "minhoca", "minhoca_terra", "caramujo", "sapo", "centopeia", "tatuzinho"]
 
 ## PROFUNDIDADE (eixo Z) dos bichos que voam: e.z de -1 (longe, atrás do plano
 ## do jogador) a +1 (perto, na frente da tela). Só no plano (|z| < Z_HIT) eles
@@ -2340,6 +2340,8 @@ func spawn_enemy(type: String, pos: Vector2, delay := 0.0) -> Dictionary:
 			# (o jogador tem que descer até a base da tela para pegar)
 			e.low = true
 			e.pos.y = rng.randf_range(_low_top(a), a.end.y - e.r0 * 0.5)
+			if type == "minhoca_terra":
+				e.under = true
 			if type == "minhoca":   # minhoca: bem na base, no último pedacinho do chão
 				e.pos.y = a.end.y - e.r0 * rng.randf_range(1.8, 2.4)
 		e.gpos = e.pos   # nasce num ponto do chão (sem câmera)
@@ -2495,7 +2497,7 @@ func _update_enemy(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> v
 				e.vel = e.vel.normalized() * sp
 			"mastigador":
 				_update_biter(e, delta, ship)
-			"lagarta", "lesminha", "minhoca", "mosquito", "caramujo", "sapo", "aranha", "centopeia", "passarinho", "tatuzinho":
+			"lagarta", "lesminha", "minhoca", "minhoca_terra", "mosquito", "caramujo", "sapo", "aranha", "centopeia", "passarinho", "tatuzinho":
 				GardenBugs.update(self, e, delta, area, ship)
 			_:
 				if type_pack.has(e.type):
@@ -2793,6 +2795,10 @@ func _ground(e: Dictionary, area: Rect2) -> void:
 	g = g.clamp(lo, hi)
 	e.gpos = g
 	e.pos = _bg_ground_to_screen(g)
+	if e.get("under", false) and _bg() and _bg().ground_active():
+		# minhoca debaixo da terra: anda na faixa marrom embaixo da grama da
+		# frente (só aparece quando o jogador desce até lá embaixo)
+		e.pos.y = _bg().front_base_y() + float(e.r0) * 0.9 + 4.0
 	var k := clampf((g.y - top) / maxf(1.0, area.end.y - top), 0.0, 1.0)
 	e.r = float(e.r0) * lerpf(GROUND_FAR, GROUND_NEAR, k)
 
@@ -3217,7 +3223,17 @@ func draw_silhouettes(ci: CanvasItem, origin: Vector2, ship: Vector2) -> void:
 		PedroDraw.dot(ci, s.pos - origin, s.r + 1.5, Color.WHITE)
 
 
-func _draw_enemy(ci: CanvasItem, e: Dictionary, c: Vector2, ship: Vector2, volume := true) -> void:
+## Bichos do chão perto da base da tela aparecem também POR CIMA da grama da
+## frente, meio transparentes (o mundo chama depois de draw_front): eles não
+## somem no mato, mas continua parecendo que estão dentro dele.
+func draw_through_grass(ci: CanvasItem, origin: Vector2, ship: Vector2) -> void:
+	var limit: float = world.play_area().end.y - 150.0
+	for e in _by_type():
+		if e.has("r0") and e.t >= 0.3 and (e.get("low", false) or e.pos.y > limit):
+			_draw_enemy(ci, e, e.pos - origin, ship - origin, false, 1.0 if e.get("under", false) else 0.5)
+
+
+func _draw_enemy(ci: CanvasItem, e: Dictionary, c: Vector2, ship: Vector2, volume := true, alpha := 1.0) -> void:
 	var t: float = e.t
 	if t < 0.0:
 		return
@@ -3232,7 +3248,7 @@ func _draw_enemy(ci: CanvasItem, e: Dictionary, c: Vector2, ship: Vector2, volum
 	# imagem pronta (EnemySprites); sem ela, desenha do jeito antigo
 	var hit: float = clampf(e.flash / 0.12, 0.0, 1.0)
 	var sp = world.sprites if world and world.get("sprites") else null
-	var flash := Color(1.0 + 2.0 * hit, 1.0 + 2.0 * hit, 1.0 + 2.0 * hit)
+	var flash := Color(1.0 + 2.0 * hit, 1.0 + 2.0 * hit, 1.0 + 2.0 * hit, alpha)
 	if e.type in GardenBugs.THREAD:   # fio de teia até lá em cima
 		var top_y: float = c.y - (e.pos.y - world.play_area().position.y) - 10.0
 		ci.draw_line(Vector2(c.x, top_y), c + Vector2(0, -e.r * 0.3), Color(0.95, 0.95, 1.0, 0.55), 1.5)

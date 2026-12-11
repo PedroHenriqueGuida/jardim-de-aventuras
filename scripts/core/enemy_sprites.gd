@@ -25,7 +25,7 @@ const ROTATE := {
 	"mastigador": "side", "larva": "dir", "gosma": "side",
 	# Jardim: bichos de perfil, espelhados para o lado em que andam / do jogador
 	"olhudo": "side_ship", "rainha": "side_ship", "verme": "dir", "verme_colossal": "dir",
-	"lagarta": "side", "lesminha": "side", "minhoca": "side", "lagarta_gigante": "dir",
+	"lagarta": "side", "lesminha": "side", "minhoca": "side", "minhoca_terra": "side", "lagarta_gigante": "dir",
 	"mosquito": "side_ship", "caramujo": "side", "sapo": "side", "sapo_guloso": "side_ship",
 	"centopeia": "side", "passarinho": "side", "gaviao": "side", "tatuzinho": "side", "tatuzinho_bola": "spin",
 }

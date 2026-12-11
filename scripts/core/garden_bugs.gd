@@ -18,6 +18,7 @@ const TYPES := {
 	"lagarta": {"hp": 4, "r": 22.0, "speed": 42.0, "score": 25, "shoot": 0.0, "big": true},
 	"lesminha": {"hp": 3, "r": 18.0, "speed": 26.0, "score": 20, "shoot": 0.0},
 	"minhoca": {"hp": 2, "r": 16.0, "speed": 0.0, "score": 15, "shoot": 0.0},
+	"minhoca_terra": {"hp": 2, "r": 15.0, "speed": 50.0, "score": 25, "shoot": 0.0},
 	# Laguinho
 	"mosquito": {"hp": 1, "r": 14.0, "speed": 150.0, "score": 15, "shoot": 2.6},
 	"caramujo": {"hp": 5, "r": 18.0, "speed": 18.0, "score": 25, "shoot": 0.0},
@@ -39,9 +40,9 @@ const BOSSES := {
 const EXTRA_VIEWS := {"tatuzinho": ["tatuzinho_bola"]}
 ## Penduradas num fio que vem lá de cima (o fio é uma linha só por bicho).
 const THREAD := ["aranha", "aranha_tecela"]
-const GROUND := ["lagarta", "lesminha", "minhoca", "caramujo", "sapo", "centopeia", "tatuzinho"]
+const GROUND := ["lagarta", "lesminha", "minhoca", "minhoca_terra", "caramujo", "sapo", "centopeia", "tatuzinho"]
 ## Parte de cada tipo que é "rasteira" (sempre na base da tela).
-const LOW := {"lesminha": 1.0, "minhoca": 1.0, "caramujo": 1.0, "centopeia": 1.0, "tatuzinho": 1.0}
+const LOW := {"lesminha": 1.0, "minhoca": 1.0, "minhoca_terra": 1.0, "caramujo": 1.0, "centopeia": 1.0, "tatuzinho": 1.0}
 const COLORS := {
 	"lagarta": Color(0.5, 0.85, 0.3), "lesminha": Color(0.85, 0.6, 0.35), "minhoca": Color(1.0, 0.6, 0.65),
 	"lagarta_gigante": Color(0.45, 0.8, 0.28),
@@ -75,6 +76,10 @@ static func update(m, e: Dictionary, delta: float, area: Rect2, ship: Vector2) -
 			e.vel = Vector2(signf(e.vel.x) * sp * (0.7 + 0.3 * sin(m.time * 2.0 + e.seed)), sin(m.time * 0.7 + e.seed) * 6.0)
 		"minhoca":
 			_worm(m, e, delta, area)
+		"minhoca_terra":   # rasteja de lado lá embaixo da terra
+			if absf(e.vel.x) < 1.0:
+				e.vel.x = sp * (1.0 if fmod(e.seed, 2.0) < 1.0 else -1.0)
+			e.vel = Vector2(signf(e.vel.x) * sp * (0.6 + 0.4 * absf(sin(m.time * 2.0 + e.seed))), 0.0)
 		"mosquito":
 			# zigue-zague rápido e nervoso, chegando perto do jogador às vezes
 			e.goal_t -= delta
@@ -487,6 +492,8 @@ static func draw(m, ci: CanvasItem, e: Dictionary, c: Vector2, hit: float) -> bo
 			_slug_view(ci, c, r, t, hit, false)
 		"minhoca", "minhoca_frente", "minhoca_costas":
 			_worm_up(ci, c, r, t, hit)
+		"minhoca_terra", "minhoca_terra_frente", "minhoca_terra_costas":
+			_worm_crawl(ci, c, r, t, hit)
 		"lagarta_gigante":
 			_giant_head(ci, c, r, t, hit)
 		"mosquito":
@@ -939,3 +946,26 @@ static func _pillbug(ci: CanvasItem, c: Vector2, r: float, t: float, hit: float,
 	_circle(ci, c + Vector2(r * 0.85, r * 0.15), r * 0.22, dark)
 	_eye(ci, c + Vector2(r * 0.88, r * 0.08), r * 0.09, Vector2.RIGHT)
 	ci.draw_line(c + Vector2(r * 1.0, r * 0.0), c + Vector2(r * 1.3, -r * 0.25), dark, 1.5)
+
+
+## Minhoca rastejando dentro da terra (de lado): o corpo encolhe e estica, com
+## terrinha em volta.
+static func _worm_crawl(ci: CanvasItem, c: Vector2, r: float, t: float, hit: float) -> void:
+	var body := Color(0.98, 0.58, 0.62).lerp(Color.WHITE, hit)
+	var ring := body.darkened(0.2)
+	var stretch := 1.0 + 0.18 * sin(t * 4.0)
+	var n := 9
+	var prev := Vector2.INF
+	for k in n:
+		var f := float(k) / (n - 1)
+		var p := c + Vector2(lerpf(-r * 1.2, r * 1.0, f) * stretch, sin(t * 4.0 - f * 5.0) * r * 0.12)
+		if prev != Vector2.INF:
+			ci.draw_line(prev, p, body, r * 0.42)
+		_circle(ci, p, r * 0.21, body)
+		if k % 2 == 1 and k < n - 1:
+			ci.draw_line(p + Vector2(0, -r * 0.2), p + Vector2(0, r * 0.2), ring, 2.0)
+		prev = p
+	_circle(ci, prev, r * 0.27, body.lightened(0.05))
+	_eye(ci, prev + Vector2(r * 0.06, -r * 0.08), r * 0.1, Vector2.RIGHT)
+	for k in 5:   # terrinha
+		_circle(ci, c + Vector2(-r * 1.1 + k * r * 0.55, r * 0.38 + sin(k * 2.0) * r * 0.06), r * 0.1, Color(0.32, 0.22, 0.12))

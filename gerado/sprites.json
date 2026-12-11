@@ -377,6 +377,27 @@
 		"frames": 12,
 		"seg": 0
 	},
+	"minhoca_terra@20": {
+		"cell": 90,
+		"dirs": 1,
+		"file": "sprite_minhoca_terra_20.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"minhoca_terra_costas@20": {
+		"cell": 90,
+		"dirs": 1,
+		"file": "sprite_minhoca_terra_costas_20.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"minhoca_terra_frente@20": {
+		"cell": 90,
+		"dirs": 1,
+		"file": "sprite_minhoca_terra_frente_20.png",
+		"frames": 12,
+		"seg": 0
+	},
 	"mola@14": {
 		"cell": 67,
 		"dirs": 1,

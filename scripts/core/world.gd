@@ -2028,6 +2028,7 @@ func _on_fx_draw() -> void:
 		mission.draw(fx_layer, origin, ship_state.pos)
 		if desktop and desktop.mission_bg:   # Jardim: grama na frente dos bichos (o jogador fica por cima)
 			desktop.mission_bg.draw_front(fx_layer, origin)
+			mission.draw_through_grass(fx_layer, origin, ship_state.pos)
 
 	var me_ghost: bool = mission != null and mission.is_ghost()
 	var blink: bool = mission != null and not me_ghost and (not mission.ship_alive() or (mission.invuln > 0.0 and int(mission.invuln * 12.0) % 2 == 0))

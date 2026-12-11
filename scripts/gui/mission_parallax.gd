@@ -101,7 +101,7 @@ const GSTYLE := {
 		"ridges": [Color(0.55, 0.7, 0.6), Color(0.4, 0.6, 0.42), Color(0.28, 0.48, 0.28)],
 		"field": [Color(0.38, 0.6, 0.3), Color(0.28, 0.5, 0.22), Color(0.2, 0.38, 0.15), Color(0.15, 0.3, 0.1, 0.3)],
 		"grass": [[Color(0.4, 0.65, 0.3), Color(0.52, 0.75, 0.36)], [Color(0.3, 0.56, 0.22), Color(0.44, 0.68, 0.3)], [Color(0.22, 0.46, 0.16), Color(0.36, 0.6, 0.22)]],
-		"heads": "ninho", "stem": 1.4, "stem_line": false, "vines": false, "branch": true, "front": Color(0.9, 1.0, 0.85), "edge": Color(0.32, 0.22, 0.12)},
+		"heads": "ninho", "head_k": 1.5, "stem": 2.8, "stem_line": false, "vines": false, "branch": true, "front": Color(0.9, 1.0, 0.85), "edge": Color(0.32, 0.22, 0.12)},
 }
 
 
@@ -813,6 +813,12 @@ var _front: Array = []
 var _front_tris := PedroDraw.Tris.new()
 const FRONT_DEPTH := 1.6
 
+## Altura (global) da base da grama da frente: abaixo dela é a faixa de terra.
+func front_base_y() -> float:
+	var r := get_global_rect()
+	return r.end.y + 30.0 - cam.y * FRONT_DEPTH * GROUND_CAM_Y
+
+
 ## -1 = nave lá no alto, 1 = lá embaixo (o mesmo que _place_layers usa).
 func tilt() -> float:
 	return clampf(cam.y / maxf(1.0, size.y * 0.5 * CAM_RANGE.y), -1.0, 1.0)
@@ -847,7 +853,7 @@ var _ft := PedroDraw.Tris.new()
 func _flower_head(i: int, w: float, h: float) -> Array:
 	var m: Array = _items.shrooms[i]
 	var base: float = h * (0.86 + 0.04 * m[3])
-	return [Vector2(m[0] * w, base - m[1] * float(gstyle().stem)), float(m[2])]
+	return [Vector2(m[0] * w, base - m[1] * float(gstyle().stem)), float(m[2]) * float(gstyle().get("head_k", 1.0))]
 
 
 var _petal_pool = null        ## GardenFX.Pool das pétalas
@@ -1328,7 +1334,7 @@ func draw_front(ci: CanvasItem, origin: Vector2) -> void:
 		var xs: float = fposmod(-cam.x * FRONT_DEPTH, sw) + r.position.x - origin.x - sw
 		var ys := base_y - float(FRONT_H) + 4.0
 		while xs < r.end.x - origin.x:
-			ci.draw_texture(_front_strip, Vector2(xs, ys), Color(gstyle().front, alpha))
+			ci.draw_texture(_front_strip, Vector2(xs, ys), Color(gstyle().front, alpha * 0.82))   # um pouco transparente: dá para ver quem está atrás
 			xs += sw
 		return
 	if _front_tex == null and not _front_pending and DisplayServer.get_name() != "headless":
