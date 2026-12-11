@@ -17,6 +17,14 @@ const DEFAULT := "joaninha"
 const GAME_SCALE := 2.08   # 1,6 × 1,3
 ## Asas maiores que o natural, para ver bem elas batendo.
 const WING_BIG := 1.4
+## Tamanho de cada um no jogo (1 = GAME_SCALE).
+const SIZE_K := {"libelula": 0.9, "joaninha": 0.95}
+## Luzinha que pisca no corpo (como o vaga-lume): cor de cada um.
+const GLOW := {"libelula": Color(0.45, 0.85, 1.0), "joaninha": Color(1.0, 0.5, 0.35)}
+
+
+static func size_k(id: String) -> float:
+	return float(SIZE_K.get(id, 1.0))
 
 
 static func ids() -> Array:

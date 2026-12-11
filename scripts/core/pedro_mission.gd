@@ -61,6 +61,9 @@ const Z_SCALE_NEAR := 0.85   ## para perto cresce mais (rasante bem grande)
 static func z_scale(z: float) -> float:
 	return 1.0 + z * (Z_SCALE_NEAR if z > 0.0 else Z_SCALE)
 const GROUND_TOP := 0.55       ## o chão começa nesta altura da área (0 = topo, 1 = base)
+const LOW_TYPES := ["gosma"]   ## quem pode ser "rasteiro" (formigas; depois minhocas)
+const LOW_SHARE := 0.4         ## parte deles que fica sempre na base da tela
+const LOW_BAND := 0.72         ## rasteiros andam do fim do chão até 72% dele para baixo
 const GROUND_FAR := 0.8        ## tamanho no fundo do chão
 const GROUND_NEAR := 1.35      ## tamanho na frente
 
@@ -2291,6 +2294,11 @@ func spawn_enemy(type: String, pos: Vector2, delay := 0.0) -> Dictionary:
 		var top := a.position.y + a.size.y * GROUND_TOP
 		if e.pos.y < top:   # nasceu no ar: desce para um lugar do chão
 			e.pos.y = rng.randf_range(top + 20.0, a.end.y - 30.0)
+		if type in LOW_TYPES and rng.randf() < LOW_SHARE:
+			# rasteira: fica sempre lá embaixo, encostada na grama da frente
+			# (o jogador tem que descer até a base da tela para pegar)
+			e.low = true
+			e.pos.y = rng.randf_range(_low_top(a), a.end.y - e.r0 * 0.5)
 		e.gpos = e.pos   # nasce num ponto do chão (sem câmera)
 		_ground(e, a)
 	enemies.append(e)
@@ -2673,11 +2681,17 @@ func _queen_depth(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> vo
 
 
 ## Mantém o bicho de chão na faixa de baixo e ajusta o tamanho pela "distância".
+## Onde começa a faixa das rasteiras: o último quarto do chão.
+func _low_top(area: Rect2) -> float:
+	var top := area.position.y + area.size.y * GROUND_TOP
+	return top + (area.end.y - top) * LOW_BAND
+
+
 ## Tudo no ponto do chão (gpos, sem câmera); a posição na tela sai dele.
 func _ground(e: Dictionary, area: Rect2) -> void:
 	var g: Vector2 = _bg_screen_to_ground(e.pos, e.get("gpos", e.pos))
 	var top := area.position.y + area.size.y * GROUND_TOP
-	var lo := Vector2(area.position.x + e.r0, top)
+	var lo := Vector2(area.position.x + e.r0, _low_top(area) if e.get("low", false) else top)
 	var hi := area.end - Vector2(e.r0, e.r0 * 0.5)
 	if g.y < lo.y and e.vel.y < 0.0 or g.y > hi.y and e.vel.y > 0.0:
 		e.vel.y = -e.vel.y

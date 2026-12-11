@@ -439,14 +439,14 @@ func fx_death(global_pos: Vector2, col: Color, ground: bool, big: bool) -> void:
 ## Rastro do inseto (vaga-lume: faíscas; abelha: pólen). Chamado a cada quadro.
 func _fx_trail_update() -> void:
 	var id := InsectArt.current()
-	var on := is_ship_flying() and mission != null and mission.ship_alive() and id in ["vagalume", "abelha"]
+	var on := is_ship_flying() and mission != null and mission.ship_alive() and id in ["vagalume", "abelha", "libelula", "joaninha"]
 	if on:
 		_fx_ready()
 	if _fx_trail == null or not is_instance_valid(_fx_trail):
 		return
 	if on:
-		_fx_trail.position = ship_state.pos - fx_layer.get_global_rect().position + Vector2(0, 8)
-		_fx_trail.modulate = Color(0.85, 1.0, 0.4) if id == "vagalume" else Color(1.0, 0.85, 0.3, 0.8)
+		_fx_trail.position = ship_state.pos - fx_layer.get_global_rect().position + (Vector2(0, 8) if id == "vagalume" else Vector2.ZERO)
+		_fx_trail.modulate = {"vagalume": Color(0.85, 1.0, 0.4), "libelula": Color(0.55, 0.9, 1.0), "joaninha": Color(1.0, 0.55, 0.4)}.get(id, Color(1.0, 0.85, 0.3, 0.8))
 	if _fx_trail.emitting != on:
 		_fx_trail.emitting = on
 var _frame_ms := 16.0
@@ -2004,9 +2004,23 @@ func _on_fx_draw() -> void:
 		# um pouco de perspectiva: lá no alto parece mais longe (menor), embaixo mais perto
 		var pa := play_area()
 		var yk := clampf((ship_state.pos.y - pa.position.y) / maxf(1.0, pa.size.y), 0.0, 1.0)
-		var psc := InsectArt.GAME_SCALE * lerpf(PLAYER_FAR, PLAYER_NEAR, yk)
+		var iid := InsectArt.current()
+		var psc := InsectArt.GAME_SCALE * InsectArt.size_k(iid) * lerpf(PLAYER_FAR, PLAYER_NEAR, yk)
 		_psc = psc
-		InsectArt.draw(fx_layer, InsectArt.current(), c, f, Time.get_ticks_msec() / 1000.0, psc, ga, Color(0, 0, 0, 0), flap)
+		var tnow := Time.get_ticks_msec() / 1000.0
+		if InsectArt.GLOW.has(iid):   # luzinha piscando por baixo (asas da libélula, casco da joaninha)
+			var gl: Color = InsectArt.GLOW[iid]
+			var pulse := 0.5 + 0.5 * sin(tnow * 3.2)
+			var gs := 30.0 * psc * (0.85 + 0.3 * pulse)
+			fx_layer.draw_texture_rect(GardenFX.tex("dot"), Rect2(c - Vector2(gs, gs) / 2.0, Vector2(gs, gs)), false,
+				Color(gl, ga * (0.25 + 0.35 * pulse)))
+		InsectArt.draw(fx_layer, iid, c, f, tnow, psc, ga, Color(0, 0, 0, 0), flap)
+		if InsectArt.GLOW.has(iid):   # brilho por cima, pequeno, no meio do corpo
+			var gl2: Color = InsectArt.GLOW[iid]
+			var p2 := 0.5 + 0.5 * sin(tnow * 3.2)
+			var g2 := 12.0 * psc
+			fx_layer.draw_texture_rect(GardenFX.tex("dot"), Rect2(c - Vector2(g2, g2) / 2.0, Vector2(g2, g2)), false,
+				Color(gl2.lightened(0.5), ga * 0.45 * p2))
 		if me_ghost:
 			var prog: float = mission.my_revive if coop and coop.is_guest() else float(mission.revive.get("", 0.0)) / PedroMission.REVIVE_T
 			_draw_revive_ring(c, prog)
