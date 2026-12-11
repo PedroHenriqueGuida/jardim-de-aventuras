@@ -1,0 +1,401 @@
+{
+	"arrokoth@48": {
+		"cell": 210,
+		"dirs": 1,
+		"file": "sprite_arrokoth_48.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"asteroide@22": {
+		"cell": 101,
+		"dirs": 1,
+		"file": "sprite_asteroide_22.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"bala@13": {
+		"cell": 63,
+		"dirs": 1,
+		"file": "sprite_bala_13.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"bloco_gelo@18": {
+		"cell": 84,
+		"dirs": 1,
+		"file": "sprite_bloco_gelo_18.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"bombinha@13": {
+		"cell": 63,
+		"dirs": 1,
+		"file": "sprite_bombinha_13.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"borbulha@16": {
+		"cell": 76,
+		"dirs": 1,
+		"file": "sprite_borbulha_16.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"chip_velho@14": {
+		"cell": 67,
+		"dirs": 1,
+		"file": "sprite_chip_velho_14.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"cristal@16": {
+		"cell": 76,
+		"dirs": 1,
+		"file": "sprite_cristal_16.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"cupcake@18": {
+		"cell": 84,
+		"dirs": 1,
+		"file": "sprite_cupcake_18.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"devorador@50": {
+		"cell": 218,
+		"dirs": 8,
+		"file": "sprite_devorador_50.png",
+		"frames": 8,
+		"seg": 0
+	},
+	"disquinho@15": {
+		"cell": 71,
+		"dirs": 1,
+		"file": "sprite_disquinho_15.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"donut@20": {
+		"cell": 92,
+		"dirs": 1,
+		"file": "sprite_donut_20.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"engrenagem@19": {
+		"cell": 88,
+		"dirs": 1,
+		"file": "sprite_engrenagem_19.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"espinho@15": {
+		"cell": 71,
+		"dirs": 1,
+		"file": "sprite_espinho_15.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"faisca@12": {
+		"cell": 59,
+		"dirs": 1,
+		"file": "sprite_faisca_12.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"floco@15": {
+		"cell": 71,
+		"dirs": 1,
+		"file": "sprite_floco_15.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"floquinho@9": {
+		"cell": 46,
+		"dirs": 1,
+		"file": "sprite_floquinho_9.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"fortaleza_bomba@54": {
+		"cell": 235,
+		"dirs": 1,
+		"file": "sprite_fortaleza_bomba_54.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"gosma@20": {
+		"cell": 92,
+		"dirs": 1,
+		"file": "sprite_gosma_20.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"gosma_costas@20": {
+		"cell": 92,
+		"dirs": 1,
+		"file": "sprite_gosma_costas_20.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"gosma_frente@20": {
+		"cell": 92,
+		"dirs": 1,
+		"file": "sprite_gosma_frente_20.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"hangar@24": {
+		"cell": 109,
+		"dirs": 1,
+		"file": "sprite_hangar_24.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"imperador@48": {
+		"cell": 210,
+		"dirs": 1,
+		"file": "sprite_imperador_48.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"jujuba@14": {
+		"cell": 67,
+		"dirs": 1,
+		"file": "sprite_jujuba_14.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"kraken@50": {
+		"cell": 218,
+		"dirs": 1,
+		"file": "sprite_kraken_50.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"larva@8": {
+		"cell": 42,
+		"dirs": 1,
+		"file": "sprite_larva_8.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"lasca@9": {
+		"cell": 46,
+		"dirs": 1,
+		"file": "sprite_lasca_9.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"lata@17": {
+		"cell": 80,
+		"dirs": 1,
+		"file": "sprite_lata_17.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"lesma@17": {
+		"cell": 80,
+		"dirs": 1,
+		"file": "sprite_lesma_17.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"mae_ninho@50": {
+		"cell": 218,
+		"dirs": 1,
+		"file": "sprite_mae_ninho_50.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"mae_suprema@90": {
+		"cell": 386,
+		"dirs": 1,
+		"file": "sprite_mae_suprema_90.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"mastigador@21": {
+		"cell": 97,
+		"dirs": 1,
+		"file": "sprite_mastigador_21.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"mastigador_costas@21": {
+		"cell": 97,
+		"dirs": 1,
+		"file": "sprite_mastigador_costas_21.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"mastigador_frente@21": {
+		"cell": 97,
+		"dirs": 1,
+		"file": "sprite_mastigador_frente_21.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"minerador@16": {
+		"cell": 76,
+		"dirs": 8,
+		"file": "sprite_minerador_16.png",
+		"frames": 8,
+		"seg": 0
+	},
+	"mola@14": {
+		"cell": 67,
+		"dirs": 1,
+		"file": "sprite_mola_14.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"nave_mae@54": {
+		"cell": 235,
+		"dirs": 1,
+		"file": "sprite_nave_mae_54.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"ninho@22": {
+		"cell": 101,
+		"dirs": 1,
+		"file": "sprite_ninho_22.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"nucleo_gelado@46": {
+		"cell": 202,
+		"dirs": 1,
+		"file": "sprite_nucleo_gelado_46.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"olho@44": {
+		"cell": 193,
+		"dirs": 8,
+		"file": "sprite_olho_44.png",
+		"frames": 8,
+		"seg": 0
+	},
+	"olhudo@21": {
+		"cell": 97,
+		"dirs": 1,
+		"file": "sprite_olhudo_21.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"olhudo_costas@21": {
+		"cell": 97,
+		"dirs": 1,
+		"file": "sprite_olhudo_costas_21.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"olhudo_frente@21": {
+		"cell": 97,
+		"dirs": 1,
+		"file": "sprite_olhudo_frente_21.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"parafusao@15": {
+		"cell": 71,
+		"dirs": 1,
+		"file": "sprite_parafusao_15.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"pedrisco@10": {
+		"cell": 50,
+		"dirs": 1,
+		"file": "sprite_pedrisco_10.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"pedrovirus@44": {
+		"cell": 193,
+		"dirs": 1,
+		"file": "sprite_pedrovirus_44.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"pirulito@17": {
+		"cell": 80,
+		"dirs": 1,
+		"file": "sprite_pirulito_17.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"polvo@20": {
+		"cell": 92,
+		"dirs": 1,
+		"file": "sprite_polvo_20.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"rainha@56": {
+		"cell": 244,
+		"dirs": 1,
+		"file": "sprite_rainha_56.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"rainha_costas@56": {
+		"cell": 244,
+		"dirs": 1,
+		"file": "sprite_rainha_costas_56.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"rainha_frente@56": {
+		"cell": 244,
+		"dirs": 1,
+		"file": "sprite_rainha_frente_56.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"rainha_nevoa@46": {
+		"cell": 202,
+		"dirs": 1,
+		"file": "sprite_rainha_nevoa_46.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"rei_faisca@40": {
+		"cell": 176,
+		"dirs": 1,
+		"file": "sprite_rei_faisca_40.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"sombra@16": {
+		"cell": 76,
+		"dirs": 8,
+		"file": "sprite_sombra_16.png",
+		"frames": 8,
+		"seg": 0
+	},
+	"torreta@20": {
+		"cell": 92,
+		"dirs": 1,
+		"file": "sprite_torreta_20.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"verme@14": {
+		"cell": 67,
+		"dirs": 8,
+		"file": "sprite_verme_14.png",
+		"frames": 8,
+		"seg": 32
+	},
+	"verme_colossal@40": {
+		"cell": 176,
+		"dirs": 8,
+		"file": "sprite_verme_colossal_40.png",
+		"frames": 8,
+		"seg": 84
+	}
+}

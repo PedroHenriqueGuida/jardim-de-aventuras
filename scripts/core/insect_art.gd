@@ -53,10 +53,76 @@ static func draw(ci: CanvasItem, id: String, c: Vector2, facing: Vector2, t: flo
 	var side := 0.0
 	if facing.length() > 0.001:
 		side = smoothstep(0.45, 0.75, absf(facing.normalized().x))
+	var tex := sheet(id)
+	if tex != null:   # imagens prontas (o normal): 1 desenho por vista
+		var fr := posmod(int(floor(t * float(HZ.get(id, 6.0)) * flap * SHEET_FRAMES)), SHEET_FRAMES)
+		if side < 0.99:
+			var ang := facing.angle() + PI / 2.0 if facing.length() > 0.001 else 0.0
+			ci.draw_set_transform(c, ang, Vector2(scale, scale) / SHEET_SCALE)
+			_blit(ci, tex, 0, fr, alpha * (1.0 - side), tint)
+		if side > 0.01:
+			var f := facing.normalized()
+			var flip := f.x < 0.0
+			var tilt := atan2(f.y, absf(f.x)) * 0.6
+			var s := scale / SHEET_SCALE
+			ci.draw_set_transform_matrix(Transform2D(-tilt if flip else tilt, Vector2(-s if flip else s, s), 0.0, c))
+			_blit(ci, tex, 1, fr, alpha * side, tint)
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
 	if side < 0.99:
 		_draw_top(ci, id, c, facing, t, scale, alpha * (1.0 - side), tint, flap)
 	if side > 0.01:
 		draw_side(ci, id, c, facing, t, scale, alpha * side, tint, flap)
+
+
+# ---------------------------------------------------------------- imagens prontas
+# tools/gerar_imagens.gd desenha cada inseto em SHEET_FRAMES quadros de um bater
+# de asas (linha 0: visto de cima; linha 1: de perfil), SHEET_SCALE vezes maior,
+# e salva em res://gerado/inseto_<id>.png. No jogo é só recortar o quadro.
+const SHEET_SCALE := 3.0
+const SHEET_CELL := 64.0   ## tamanho de cada quadro em unidades do desenho
+const SHEET_FRAMES := 8
+const HZ := {"libelula": 7.0, "joaninha": 6.0, "abelha": 11.0, "vagalume": 6.5}
+static var _sheets := {}
+
+
+static func sheet(id: String) -> Texture2D:
+	if not _sheets.has(id):
+		var p := "res://gerado/inseto_%s.png" % id
+		_sheets[id] = load(p) if ResourceLoader.exists(p) else null
+	return _sheets[id]
+
+
+static func _blit(ci: CanvasItem, tex: Texture2D, row: int, fr: int, alpha: float, tint: Color) -> void:
+	var px := SHEET_CELL * SHEET_SCALE
+	var mod := Color(1, 1, 1, alpha)
+	if tint.a > 0.0:
+		mod = Color(Color(1, 1, 1).lerp(Color(tint, 1.0), 0.55), alpha)
+	ci.draw_texture_rect_region(tex, Rect2(-px / 2.0, -px / 2.0, px, px), Rect2(fr * px, row * px, px, px), mod)
+
+
+## Para tools/gerar_imagens.gd: desenha as folhas dos 4 insetos e salva.
+static func export_sheets(parent: Node, dir: String) -> void:
+	var px := int(SHEET_CELL * SHEET_SCALE)
+	for info in LIST:
+		var id: String = info.id
+		var vp := SubViewport.new()
+		vp.size = Vector2i(px * SHEET_FRAMES, px * 2)
+		vp.transparent_bg = true
+		vp.disable_3d = true
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		var painter := Node2D.new()
+		painter.draw.connect(func():
+			for i in SHEET_FRAMES:
+				var t := float(i) / (SHEET_FRAMES * float(HZ[id]))
+				_draw_top(painter, id, Vector2(px * (i + 0.5), px * 0.5), Vector2.UP, t, SHEET_SCALE, 1.0, Color(0, 0, 0, 0), 1.0)
+				draw_side(painter, id, Vector2(px * (i + 0.5), px * 1.5), Vector2.RIGHT, t, SHEET_SCALE, 1.0, Color(0, 0, 0, 0), 1.0))
+		vp.add_child(painter)
+		parent.add_child(vp)
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		vp.get_texture().get_image().save_png(dir + "inseto_%s.png" % id)
+		vp.queue_free()
 
 
 ## Só o desenho de perfil (virado para facing.x; inclina com facing.y).

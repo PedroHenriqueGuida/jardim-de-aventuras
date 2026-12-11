@@ -435,12 +435,13 @@ func _bake_static() -> void:
 		return
 	var y0 := -h * 0.6
 	var y1 := h + 500.0
+	# todas as camadas de uma vez (2 quadros no total, não 2 por camada)
+	var jobs: Array = []
 	for l in _layers.duplicate():
-		if not is_instance_valid(l) or l.every > 0 or l.tex != null:
+		if not is_instance_valid(l) or l.every != 0 or l.tex != null:   # animadas e "lazy" ficam de fora
 			continue
 		if l.depth <= 0.0 or l.drawer.get_method() == "_stars":
 			continue
-		PedroWorld.keep_awake(0.5)
 		var vp := SubViewport.new()
 		vp.size = Vector2i(int(w), int(y1 - y0))
 		vp.transparent_bg = true
@@ -452,8 +453,15 @@ func _bake_static() -> void:
 		painter.draw.connect(func(): drawer.call(painter, w, h))
 		vp.add_child(painter)
 		add_child(vp)
-		await RenderingServer.frame_post_draw
-		await RenderingServer.frame_post_draw
+		jobs.append([l, vp])
+	if jobs.is_empty():
+		return
+	PedroWorld.keep_awake(1.0)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	for j in jobs:
+		var l = j[0]
+		var vp: SubViewport = j[1]
 		var img := vp.get_texture().get_image()
 		vp.queue_free()
 		if not is_instance_valid(l) or size != Vector2(w, h) or img == null:
@@ -486,7 +494,10 @@ func warm_ready(lv: int) -> bool:
 		if d.pending or (d.tex as Array).size() != (d.items as Array).size():
 			return false
 	if current_theme() == "pantano":
-		if _front_tex == null:
+		if not _front_strip_tried and ResourceLoader.exists("res://gerado/grama_frente.png"):
+			_front_strip_tried = true
+			_front_strip = load("res://gerado/grama_frente.png")
+		if _front_strip == null and _front_tex == null:
 			if not _front_pending:
 				_bake_front.call_deferred(size.x)
 			return false
@@ -770,8 +781,9 @@ static func _make_flower_tex(col: Color) -> ImageTexture:
 static func _ensure_flower_tex() -> void:
 	if not _flower_tex.is_empty():
 		return
-	for col in FLOWER_COLORS:
-		_flower_tex.append(_make_flower_tex(col))
+	for i in FLOWER_COLORS.size():   # prontas no projeto (tools/gerar_imagens.gd); senão, faz agora
+		var p := "res://gerado/flor_%d.png" % i
+		_flower_tex.append(load(p) if ResourceLoader.exists(p) else _make_flower_tex(FLOWER_COLORS[i]))
 	# pétala solta: um losango claro (a cor vem do modulate)
 	var img := Image.create(16, 8, false, Image.FORMAT_RGBA8)
 	for y in 8:
@@ -954,14 +966,63 @@ func _front_blades(t, x0: float, base_y: float, span: float, a: float, sway: boo
 			t.poly(PackedVector2Array([root - Vector2(half, 0), tip, root + Vector2(half, 0)]), cols[b % 3])
 
 
+const FRONT_STRIP := 2048.0   ## largura da faixa pronta da grama da frente (emenda nas pontas)
+static var _front_strip: Texture2D
+static var _front_strip_tried := false
+
+
+static func front_items() -> Array:
+	var out := []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	for i in 22:
+		out.append([(i + rng.randf()) / 22.0, rng.randf_range(38.0, 78.0), rng.randf() * TAU, rng.randi_range(6, 10)])
+	return out
+
+
+## Para tools/gerar_imagens.gd: desenha a faixa de grama da frente (emendando).
+static func export_front(parent: Node, dir: String) -> void:
+	var items := front_items()
+	var vp := SubViewport.new()
+	vp.size = Vector2i(int(FRONT_STRIP), FRONT_H)
+	vp.transparent_bg = true
+	vp.disable_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var painter := Node2D.new()
+	painter.draw.connect(func():
+		var t := PedroDraw.Tris.new()
+		var cols := [Color(0.1, 0.3, 0.09), Color(0.2, 0.45, 0.14), Color(0.14, 0.38, 0.11)]
+		for shift in [-FRONT_STRIP, 0.0, FRONT_STRIP]:
+			for g in items:
+				var x: float = shift + g[0] * FRONT_STRIP
+				var s: float = g[1]
+				var n: int = g[3]
+				for b in n:
+					var f := float(b) / (n - 1) - 0.5
+					var lean: float = f * 1.0 + sin(g[2] + b * 1.9) * 0.15
+					var hgt: float = s * (1.4 + 0.5 * cos(g[2] * 3.0 + b * 1.3))
+					var root := Vector2(x + f * s * 0.9, float(FRONT_H) - 4.0)
+					var tip := root + Vector2(sin(lean) * hgt, -cos(lean) * hgt)
+					var half := maxf(2.0, s * 0.11)
+					t.poly(PackedVector2Array([root - Vector2(half, 0), tip, root + Vector2(half, 0)]), cols[b % 3])
+		t.flush(painter))
+	vp.add_child(painter)
+	parent.add_child(vp)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	vp.get_texture().get_image().save_png(dir + "grama_frente.png")
+	vp.queue_free()
+
+
 func draw_front(ci: CanvasItem, origin: Vector2) -> void:
 	if not visible or level < 0 or current_theme() != "pantano":
 		return
 	if _front.is_empty():
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 4242
-		for i in 22:
-			_front.append([(i + rng.randf()) / 22.0, rng.randf_range(38.0, 78.0), rng.randf() * TAU, rng.randi_range(6, 10)])
+		_front = front_items()
+	if not _front_strip_tried:
+		_front_strip_tried = true
+		if ResourceLoader.exists("res://gerado/grama_frente.png"):
+			_front_strip = load("res://gerado/grama_frente.png")
 	var r := get_global_rect()
 	var w := r.size.x
 	var t := _front_tris
@@ -974,6 +1035,15 @@ func draw_front(ci: CanvasItem, origin: Vector2) -> void:
 		t.poly(PackedVector2Array([Vector2(r.position.x - origin.x, base_y - 4.0), Vector2(r.end.x - origin.x, base_y - 4.0),
 			Vector2(r.end.x - origin.x, bottom), Vector2(r.position.x - origin.x, bottom)]), Color(0.12, 0.26, 0.09, alpha))
 	var span := w + 160.0
+	if _front_strip != null:   # faixa pronta: repete até cobrir a tela
+		t.flush(ci)
+		var sw := FRONT_STRIP
+		var xs: float = fposmod(-cam.x * FRONT_DEPTH, sw) + r.position.x - origin.x - sw
+		var ys := base_y - float(FRONT_H) + 4.0
+		while xs < r.end.x - origin.x:
+			ci.draw_texture(_front_strip, Vector2(xs, ys), Color(1, 1, 1, alpha))
+			xs += sw
+		return
 	if _front_tex == null and not _front_pending and DisplayServer.get_name() != "headless":
 		_bake_front.call_deferred(w)
 	if _front_tex != null and absf(_front_tex.get_width() - span) < 2.0:

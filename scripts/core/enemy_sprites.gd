@@ -146,21 +146,28 @@ func draw(ci: CanvasItem, mission, e: Dictionary, c: Vector2, ship: Vector2, mod
 func bake_all(mission) -> void:
 	if not enabled:
 		return
-	for t in mission.types:
+	# só os bichos das ondas desta fase + o chefão (os outros, se aparecerem,
+	# carregam na hora: com as imagens prontas do projeto é instantâneo)
+	var used := {}
+	for w in mission.cur.get("waves", []):
+		for x in w:
+			if x is String and mission.types.has(x):
+				used[x] = true
+	if used.is_empty():
+		for t in mission.types:
+			used[t] = true
+	for t in used:
 		request(mission, t, false, float(mission.types[t].r))
+		if t in mission.VIEW_TYPES or t in mission.GROUND:   # vistas de costas e de frente
+			for v in ["_costas", "_frente"]:
+				request(mission, t + v, false, float(mission.types[t].r))
 	bake_pickups(mission)
 	var b: String = str(mission.cur.get("boss", ""))
 	if mission.bosses.has(b):
 		request(mission, b, true, float(mission.bosses[b].r))
-	# Jardim: as vistas de costas e de frente também, já no começo (senão
-	# seriam geradas no meio do jogo, na primeira vez que o bicho vira)
-	for t in mission.types:
-		if t in mission.VIEW_TYPES or t in mission.GROUND:
+		if b in mission.VIEW_TYPES:
 			for v in ["_costas", "_frente"]:
-				request(mission, t + v, false, float(mission.types[t].r))
-	if b in mission.VIEW_TYPES and mission.bosses.has(b):
-		for v in ["_costas", "_frente"]:
-			request(mission, b + v, true, float(mission.bosses[b].r))
+				request(mission, b + v, true, float(mission.bosses[b].r))
 
 
 # ================================================================ itens (doces, peças)
@@ -297,16 +304,45 @@ func flush_pickups(ci: CanvasItem, batch: Dictionary) -> void:
 		ci.draw_multimesh(mm, _pk[key])
 
 
+## Imagens já prontas no projeto (geradas por tools/gerar_imagens.gd na hora
+## de exportar): carregar um PNG é instantâneo; desenhar no celular, não.
+const GEN_DIR := "res://gerado/"
+static var _gen: Dictionary = {}
+static var _gen_loaded := false
+
+
+static func gen_meta() -> Dictionary:
+	if not _gen_loaded:
+		_gen_loaded = true
+		if FileAccess.file_exists(GEN_DIR + "sprites.json"):
+			var d = JSON.parse_string(FileAccess.get_file_as_string(GEN_DIR + "sprites.json"))
+			if d is Dictionary:
+				_gen = d
+	return _gen
+
+
 func request(mission, type: String, boss: bool, r: float) -> void:
 	var k := key_of(type, r)
 	if _tex.has(k) or _pending.has(k):
 		return
+	var m: Dictionary = gen_meta().get(k, {})
+	if not m.is_empty():
+		var tex = load(GEN_DIR + str(m.file))
+		if tex is Texture2D:
+			_tex[k] = {"tex": tex, "cell": int(m.cell), "frames": int(m.frames), "dirs": int(m.dirs)}
+			if int(m.get("seg", 0)) > 0:
+				var at := AtlasTexture.new()
+				at.atlas = tex
+				at.region = Rect2(int(m.cell) * int(m.frames), 0, int(m.seg), int(m.seg))
+				_seg[k] = {"tex": at, "size": int(m.seg)}
+			return
 	_pending[k] = true
 	_bake.call_deferred(mission, type, boss, r, k)
 
 
-func _bake(mission, type: String, boss: bool, r: float, k: String) -> void:
-	PedroWorld.keep_awake(1.0)   # precisa de quadros desenhados para a imagem sair
+## Monta a tela escondida que desenha a folha de quadros de um bicho.
+## Devolve [vp, cell, frames, dirs, seg (0 = sem gomo)].
+func _make_vp(mission, type: String, boss: bool, r: float) -> Array:
 	var looks: bool = type in LOOKS or (mission.has_method("sprite_hint") and mission.sprite_hint(type).get("looks", false))
 	var frames := DIR_FRAMES if looks else FRAMES
 	var dirs := DIRS if looks else 1
@@ -338,6 +374,18 @@ func _bake(mission, type: String, boss: bool, r: float, k: String) -> void:
 			painter.draw_circle(sc, r * 0.6, col.lightened(0.15)))
 	vp.add_child(painter)
 	add_child(vp)
+	return [vp, cell, frames, dirs, seg if segs else 0]
+
+
+func _bake(mission, type: String, boss: bool, r: float, k: String) -> void:
+	PedroWorld.keep_awake(1.0)   # precisa de quadros desenhados para a imagem sair
+	var made := _make_vp(mission, type, boss, r)
+	var vp: SubViewport = made[0]
+	var cell: int = made[1]
+	var frames: int = made[2]
+	var dirs: int = made[3]
+	var seg: int = made[4]
+	var segs := seg > 0
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	# SEM ler a imagem de volta (get_image trava o navegador e picota o som):
@@ -353,6 +401,23 @@ func _bake(mission, type: String, boss: bool, r: float, k: String) -> void:
 		at.atlas = vt
 		at.region = Rect2(cell * frames, 0, seg, seg)
 		_seg[k] = {"tex": at, "size": seg}
+
+
+## Para tools/gerar_imagens.gd: desenha e SALVA a folha (PNG) de um bicho.
+## Devolve os dados para o sprites.json.
+func export_sheet(mission, type: String, boss: bool, r: float, dir: String) -> Dictionary:
+	var made := _make_vp(mission, type, boss, r)
+	var vp: SubViewport = made[0]
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var img := vp.get_texture().get_image()
+	vp.queue_free()
+	if img == null or img.is_empty() or img.is_invisible():
+		return {}
+	var k := key_of(type, r)
+	var file := "sprite_" + k.replace("@", "_") + ".png"
+	img.save_png(dir + file)
+	return {"file": file, "cell": made[1], "frames": made[2], "dirs": made[3], "seg": made[4]}
 
 
 func pending_count() -> int:

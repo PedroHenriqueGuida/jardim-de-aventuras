@@ -375,15 +375,22 @@ func warmup(m) -> void:
 	AudioServer.set_bus_mute(master, true)
 	_fx_ready()
 	var t0 := Time.get_ticks_msec()
+	var t_sp := -1
+	var t_bg := -1
 	while true:
 		await get_tree().process_frame
 		if my != _warm_id or mission != m:
 			break
 		var sp_ok: bool = sprites == null or sprites.pending_count() == 0
 		var bg_ok: bool = desktop == null or desktop.mission_bg == null or desktop.mission_bg.warm_ready(m.level)
+		if sp_ok and t_sp < 0:
+			t_sp = Time.get_ticks_msec() - t0
+		if bg_ok and t_bg < 0:
+			t_bg = Time.get_ticks_msec() - t0
 		if (sp_ok and bg_ok) or Time.get_ticks_msec() - t0 > 6000:
 			break
 	await get_tree().process_frame   # um quadro a mais: tudo já desenhado uma vez
+	print("PERF preparo da fase: %d ms (bichos %d ms, cenário %d ms)" % [Time.get_ticks_msec() - t0, t_sp, t_bg])
 	if my == _warm_id:
 		AudioServer.set_bus_mute(master, false)
 		if is_instance_valid(m):
