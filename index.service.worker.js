@@ -4,7 +4,7 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1796976521|3466758';
+const CACHE_VERSION = '1796977199|3439630';
 /** @type {string} */
 const CACHE_PREFIX = 'JardimDeAventuras-sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
