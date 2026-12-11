@@ -31,8 +31,10 @@ static func requested() -> bool:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if _phase == "parado" and _t > 8.0:
+	if _phase == "parado" and (_t > 8.0 or desktop.world.mission != null):
 		_phase = "missao"
+		if desktop.world.mission != null:
+			return   # a pessoa já começou uma fase: só mede, não começa outra por cima
 		var w = desktop.open_app("nave")
 		DesktopIcon.force_touch = true
 		w.content.start_mission(int(str(JavaScriptBridge.eval("location.hash", true)).get_slice("-", 2).to_int()) if str(JavaScriptBridge.eval("location.hash", true)).get_slice_count("-") > 2 else 0)

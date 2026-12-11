@@ -639,6 +639,8 @@ func fit_window(w: PedroWindow) -> void:
 
 
 func focus_window(w: PedroWindow) -> void:
+	if w.minimized and world and world.get("_desk_hidden"):
+		return   # missão em andamento: as janelas ficam escondidas (senão cobrem o jardim)
 	if w.minimized:
 		if not _quiet:
 			PedroAudio.play_event("maximizar")   # janela voltando
