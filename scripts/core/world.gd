@@ -1017,7 +1017,11 @@ func _process(delta: float) -> void:
 		fx_layer.queue_redraw()
 		_shadow.queue_redraw()
 		_hud.queue_redraw()
-		_hud_top.queue_redraw()
+		# placar de cima: só quando algo nele mudou
+		var hk: Array = mission.hud_top_key() if mission != null else []
+		if hk != _hud_top_key:
+			_hud_top_key = hk
+			_hud_top.queue_redraw()
 		_hud_bombs.queue_redraw()
 		if mission != null:
 			_hud_top.modulate.a = 1.0 if mission.loading else mission.hud_top_alpha
@@ -1478,6 +1482,7 @@ func _on_overlay_input(event: InputEvent) -> void:
 ## com o dedo lá embaixo da tela). Os toques dentro do jogo seguem o caminho
 ## normal (o _overlay); aqui só entram os dedos que começaram na parte preta.
 var _bar_fingers := {}
+var _hud_top_key: Array = []
 
 func _input(event: InputEvent) -> void:
 	if not (event is InputEventScreenTouch or event is InputEventScreenDrag):

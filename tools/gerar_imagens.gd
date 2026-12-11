@@ -56,8 +56,9 @@ func _run() -> void:
 	print("bichos: %d folhas" % meta.size())
 	await InsectArt.export_sheets(root, abs_dir)
 	print("insetos: ok")
-	for i in MissionParallax.FLOWER_COLORS.size():
-		MissionParallax._make_flower_tex(MissionParallax.FLOWER_COLORS[i]).get_image().save_png(abs_dir + "flor_%d.png" % i)
+	for kind in MissionParallax.HEAD_COLORS:   # flores, verduras da horta...
+		for i in 4:
+			MissionParallax._make_head_tex(kind, i).get_image().save_png(abs_dir + "%s_%d.png" % [kind, i])
 	await MissionParallax.export_front(root, abs_dir)
 	print("flores e grama: ok")
 	await GardenScene.export(root, abs_dir)

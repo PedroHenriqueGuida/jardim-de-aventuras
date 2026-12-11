@@ -67,6 +67,33 @@ func current_theme() -> String:
 	return _theme if level >= 0 else ""
 
 
+## Jardim de Aventuras: todos os cenários do jardim usam o mesmo chão (bichos de
+## chão presos nele, flores/verduras que levam tiro, grama da frente). Muda o
+## "estilo": cores do céu, dos morros e do chão, o que nasce no chão, enfeites.
+const GARDEN_THEMES := ["pantano", "horta", "lago", "arvore", "ninho"]
+const GSTYLE := {
+	"pantano": {"sky": [Color(0.14, 0.3, 0.5), Color(0.55, 0.62, 0.45)], "sun": [Vector2(0.78, 0.2), Color(1.0, 0.88, 0.5)],
+		"ridges": [Color(0.3, 0.55, 0.32), Color(0.22, 0.45, 0.22), Color(0.15, 0.34, 0.15)],
+		"field": [Color(0.42, 0.55, 0.32), Color(0.27, 0.42, 0.18), Color(0.2, 0.3, 0.12), Color(0.16, 0.22, 0.08, 0.25)],
+		"grass": [[Color(0.38, 0.6, 0.3), Color(0.5, 0.7, 0.36)], [Color(0.25, 0.52, 0.2), Color(0.38, 0.66, 0.26)], [Color(0.16, 0.42, 0.14), Color(0.3, 0.58, 0.2)]],
+		"heads": "flor", "stem": 2.6, "vines": true, "front": Color(1, 1, 1), "edge": Color(0.12, 0.26, 0.09)},
+	# Horta: dia claro, terra marrom em canteiros, verduras no lugar das flores, cerca
+	"horta": {"sky": [Color(0.36, 0.6, 0.88), Color(0.85, 0.9, 0.78)], "sun": [Vector2(0.2, 0.16), Color(1.0, 0.95, 0.62)],
+		"ridges": [Color(0.45, 0.62, 0.38), Color(0.36, 0.52, 0.28), Color(0.5, 0.38, 0.24)],
+		"field": [Color(0.55, 0.45, 0.3), Color(0.44, 0.32, 0.2), Color(0.34, 0.24, 0.14), Color(0.25, 0.16, 0.08, 0.45)],
+		"grass": [[Color(0.42, 0.6, 0.28), Color(0.52, 0.68, 0.32)], [Color(0.3, 0.52, 0.2), Color(0.42, 0.62, 0.26)], [Color(0.22, 0.44, 0.15), Color(0.34, 0.56, 0.2)]],
+		"heads": "horta", "stem": 1.8, "stem_line": false, "vines": false, "fence": true, "front": Color(0.95, 1.0, 0.85), "edge": Color(0.3, 0.2, 0.1)},
+}
+
+
+func is_garden() -> bool:
+	return current_theme() in GARDEN_THEMES
+
+
+func gstyle() -> Dictionary:
+	return GSTYLE.get(current_theme(), GSTYLE.pantano)
+
+
 func layer_count() -> int:
 	return _layers.size()
 
@@ -122,7 +149,7 @@ func _place_layers() -> void:
 	var h := size.y
 	var tilt := clampf(cam.y / maxf(1.0, h * 0.5 * CAM_RANGE.y), -1.0, 1.0)   # -1 nave no alto, 1 embaixo
 	var lean := clampf(-cam_vel.x * LEAN, -LEAN_MAX, LEAN_MAX)
-	var garden := current_theme() == "pantano"
+	var garden := is_garden()
 	for l in _layers:
 		if l.para:
 			l.para.scroll_offset = -cam * l.depth
@@ -273,16 +300,21 @@ func _build_layers() -> void:
 	_clear_layers()
 	_built_size = size
 	match current_theme():
-		"pantano":
-			# Jardim de Aventuras: o tema "pantano" virou o Canteiro de Flores
+		"pantano", "horta", "lago", "arvore", "ninho":
+			# Jardim de Aventuras: o tema "pantano" virou o Canteiro de Flores; os
+			# outros cenários do jardim usam a mesma montagem com outro estilo
+			var gs := gstyle()
 			_layer(_pantano_sky)
 			_obj_layer(_goo.bind(0), _items.goo[0], 0.15, 14.0, 0.03, 0.05)   # nuvens
 			_obj_layer(_goo.bind(1), _items.goo[1], 0.35, 14.0, 0.03, 0.05)
-			_layer(_ridge.bind(0, Color(0.3, 0.55, 0.32)), 0.25, 14.0, 0, true)   # morros de grama
+			_layer(_ridge.bind(0, gs.ridges[0]), 0.25, 14.0, 0, true)   # morros de grama
 			_layers[-1].top_hint = 0.25
-			_layer(_ridge.bind(1, Color(0.22, 0.45, 0.22)), 0.55, 14.0, 0, true)
+			_layer(_ridge.bind(1, gs.ridges[1]), 0.55, 14.0, 0, true)
 			_layers[-1].top_hint = 0.3
-			_layer(_ridge.bind(2, Color(0.15, 0.34, 0.15)), 0.85, 14.0, 0, true)
+			if gs.get("fence", false):   # horta: cerca de madeira atrás dos canteiros
+				_layer(func(ci, w, h): _ridge(ci, w, h, 2, gs.ridges[2]); _fence(ci, w, h), 0.85, 14.0, 0, true)
+			else:
+				_layer(_ridge.bind(2, gs.ridges[2]), 0.85, 14.0, 0, true)
 			_layers[-1].top_hint = 0.35
 			# o chão onde andam formigas e besouros: terra + graminhas em 3 faixas,
 			# as de longe pequenas e lentas, as de perto grandes e rápidas
@@ -518,7 +550,7 @@ func warm_ready(lv: int) -> bool:
 	for d in _obj_data:
 		if d.pending or (d.tex as Array).size() != (d.items as Array).size():
 			return false
-	if current_theme() == "pantano":
+	if is_garden():
 		if not _front_strip_tried and ResourceLoader.exists("res://gerado/grama_frente.png"):
 			_front_strip_tried = true
 			_front_strip = load("res://gerado/grama_frente.png")
@@ -538,7 +570,7 @@ func _gen(th: String) -> Dictionary:
 	for i in 130:   # vai além da tela em cima e embaixo: a câmera sobe e desce bastante
 		it.stars.append([Vector2(_rng.randf(), _rng.randf_range(-0.4, 1.4)), _rng.randf_range(0.6, 2.0)])
 	match th:
-		"pantano":
+		"pantano", "horta", "lago", "arvore", "ninho":
 			it.hills = [_ridge_pts(14, 0.55, 0.12), _ridge_pts(18, 0.68, 0.1), _ridge_pts(24, 0.8, 0.08)]
 			it.shrooms = []
 			for i in 15:
@@ -677,14 +709,33 @@ func _floaters(ci: CanvasItem, w: float, h: float, key: String, col: Color, vy: 
 			ci.draw_rect(Rect2(x - f[1] * 0.4, y - f[1] * 0.4, f[1] * 0.8, f[1] * 0.8), c)
 
 
+# --- Horta: cerca de madeira na beira do campo (fica numa camada parada: imagem pronta)
+func _fence(ci: CanvasItem, w: float, h: float) -> void:
+	var base := h * 0.6
+	var top := h * 0.515
+	var wood := Color(0.62, 0.45, 0.28)
+	var dark := Color(0.45, 0.31, 0.18)
+	ci.draw_rect(Rect2(0, top + (base - top) * 0.25, w, h * 0.012), dark)   # travessas
+	ci.draw_rect(Rect2(0, top + (base - top) * 0.62, w, h * 0.012), dark)
+	var step := 26.0
+	var n := int(w / step) + 1
+	for i in n:
+		var x := i * step
+		var pt := top + (5.0 if i % 2 else 0.0)
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(x - 6, base), Vector2(x - 6, pt + 6), Vector2(x, pt), Vector2(x + 6, pt + 6), Vector2(x + 6, base)]), wood)
+		ci.draw_line(Vector2(x + 4, pt + 6), Vector2(x + 4, base), Color(1, 1, 1, 0.12), 2.0)
+
+
 # --- Fase 1: Canteiro de Flores (tema "pantano")
 func _pantano_sky(ci: CanvasItem, w: float, h: float) -> void:
 	# fim de tarde no jardim: azul em cima, amarelado perto do chão
-	_grad(ci, w, h, Color(0.14, 0.3, 0.5), Color(0.55, 0.62, 0.45))
-	var sun := Vector2(w * 0.78, h * 0.2)
+	var gs := gstyle()
+	_grad(ci, w, h, gs.sky[0], gs.sky[1])
+	var sun := Vector2(w, h) * Vector2(gs.sun[0])
+	var sc: Color = gs.sun[1]
 	for k in 3:
-		PedroDraw.dot(ci, sun, 70.0 + k * 26.0, Color(1.0, 0.9, 0.5, 0.07))
-	PedroDraw.dot(ci, sun, 52.0, Color(1.0, 0.88, 0.5))
+		PedroDraw.dot(ci, sun, 70.0 + k * 26.0, Color(sc.lightened(0.1), 0.07))
+	PedroDraw.dot(ci, sun, 52.0, sc)
 
 
 # ---------------------------------------------------------------- grama na frente
@@ -713,7 +764,7 @@ const GROUND_H := 0.58   ## horizonte do chão (igual a _field)
 const GROUND_CAM_Y := 0.4
 
 func ground_active() -> bool:
-	return visible and level >= 0 and current_theme() == "pantano"
+	return visible and level >= 0 and is_garden()
 
 
 # ---------------------------------------------------------------- flores que levam tiro
@@ -730,7 +781,7 @@ var _ft := PedroDraw.Tris.new()
 func _flower_head(i: int, w: float, h: float) -> Array:
 	var m: Array = _items.shrooms[i]
 	var base: float = h * (0.86 + 0.04 * m[3])
-	return [Vector2(m[0] * w, base - m[1] * 2.6), float(m[2])]
+	return [Vector2(m[0] * w, base - m[1] * float(gstyle().stem)), float(m[2])]
 
 
 var _petal_pool = null        ## GardenFX.Pool das pétalas
@@ -789,6 +840,58 @@ static func _make_flower_tex(col: Color) -> ImageTexture:
 		circles.append([c + Vector2.from_angle(TAU * k / 7.0) * r * 0.72, r * 0.44, col])
 	circles.append([c, r * 0.45, Color(1.0, 0.7, 0.15)])
 	circles.append([c + Vector2(-r * 0.12, -r * 0.12), r * 0.15, Color(1, 1, 1, 0.4)])
+	return _paint_circles(circles)
+
+
+## O que nasce no chão de cada cenário (além das flores): verduras da horta...
+## Cada uma é uma lista de círculos pintados pixel a pixel uma vez (imagem pronta).
+const HEAD_COLORS := {
+	"flor": [Color(0.95, 0.4, 0.55), Color(1.0, 0.85, 0.3), Color(0.75, 0.55, 1.0), Color(1.0, 1.0, 1.0)],
+	"horta": [Color(0.5, 0.8, 0.35), Color(0.95, 0.25, 0.2), Color(1.0, 0.6, 0.15), Color(0.45, 0.75, 0.3)],
+}
+
+
+static func _make_head_tex(kind: String, i: int) -> ImageTexture:
+	if kind == "flor":
+		return _make_flower_tex(HEAD_COLORS.flor[i])
+	var S := FLOWER_TEX
+	var r := FLOWER_TEX_R
+	var c := Vector2(S, S) / 2.0
+	var cs: Array = []
+	match i:
+		0:   # repolho: folhas por fora, cabeça clarinha no meio
+			cs.append([c + Vector2(0, r * 0.15), r * 1.25, Color(0.2, 0.45, 0.18)])
+			for k in 7:
+				cs.append([c + Vector2.from_angle(TAU * k / 7.0 + 0.3) * r * 0.75 + Vector2(0, r * 0.1), r * 0.55, Color(0.36, 0.62, 0.28)])
+			cs.append([c, r * 0.72, Color(0.62, 0.84, 0.45)])
+			cs.append([c + Vector2(r * 0.15, r * 0.1), r * 0.45, Color(0.72, 0.9, 0.55)])
+			cs.append([c + Vector2(-r * 0.25, -r * 0.25), r * 0.18, Color(1, 1, 1, 0.35)])
+		1:   # tomate no pé
+			cs.append([c + Vector2(0, r * 0.15), r * 0.9, Color(0.7, 0.1, 0.08)])
+			cs.append([c + Vector2(-r * 0.06, r * 0.08), r * 0.82, Color(0.93, 0.22, 0.16)])
+			cs.append([c + Vector2(-r * 0.35, -r * 0.15), r * 0.22, Color(1, 1, 1, 0.45)])
+			for k in 5:
+				cs.append([c + Vector2(0, -r * 0.62) + Vector2.from_angle(TAU * k / 5.0) * r * 0.25, r * 0.17, Color(0.2, 0.5, 0.15)])
+			cs.append([c + Vector2(0, -r * 0.62), r * 0.13, Color(0.28, 0.58, 0.2)])
+		2:   # abóbora: gomos laranja, cabinho e uma folha
+			cs.append([c + Vector2(r * 0.95, -r * 0.35), r * 0.45, Color(0.25, 0.55, 0.2)])
+			for x in [-0.55, 0.55, -0.25, 0.25]:
+				cs.append([c + Vector2(r * x, r * 0.2), r * 0.62, Color(0.85, 0.45, 0.08)])
+			cs.append([c + Vector2(0, r * 0.2), r * 0.62, Color(1.0, 0.58, 0.14)])
+			cs.append([c + Vector2(-r * 0.2, 0), r * 0.18, Color(1, 1, 1, 0.3)])
+			cs.append([c + Vector2(0, -r * 0.5), r * 0.16, Color(0.45, 0.3, 0.12)])
+		_:   # cenoura saindo da terra: rama verde em leque e o topo laranja
+			for k in 5:
+				var a := -PI / 2.0 + (k - 2) * 0.42
+				cs.append([c + Vector2(0, r * 0.25) + Vector2.from_angle(a) * r * 0.85, r * 0.3, Color(0.3, 0.62, 0.22)])
+				cs.append([c + Vector2(0, r * 0.25) + Vector2.from_angle(a) * r * 0.5, r * 0.22, Color(0.24, 0.52, 0.18)])
+			cs.append([c + Vector2(0, r * 0.55), r * 0.45, Color(0.95, 0.5, 0.12)])
+			cs.append([c + Vector2(-r * 0.12, r * 0.45), r * 0.13, Color(1, 1, 1, 0.3)])
+	return _paint_circles(cs)
+
+
+static func _paint_circles(circles: Array) -> ImageTexture:
+	var S := FLOWER_TEX
 	var img := Image.create(S, S, false, Image.FORMAT_RGBA8)
 	# cada círculo só mexe nos pixels do quadradinho dele (rápido)
 	for ci in circles:
@@ -803,12 +906,24 @@ static func _make_flower_tex(col: Color) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-static func _ensure_flower_tex() -> void:
-	if not _flower_tex.is_empty():
+static var _head_tex := {}   ## tipo ("flor", "horta") -> [imagens]
+static var _flower_kind := ""
+
+
+func _ensure_flower_tex() -> void:
+	var kind: String = gstyle().get("heads", "flor")
+	if _flower_kind == kind and not _flower_tex.is_empty():
 		return
-	for i in FLOWER_COLORS.size():   # prontas no projeto (tools/gerar_imagens.gd); senão, faz agora
-		var p := "res://gerado/flor_%d.png" % i
-		_flower_tex.append(load(p) if ResourceLoader.exists(p) else _make_flower_tex(FLOWER_COLORS[i]))
+	_flower_kind = kind
+	if not _head_tex.has(kind):
+		var arr: Array = []
+		for i in 4:   # prontas no projeto (tools/gerar_imagens.gd); senão, faz agora
+			var p := "res://gerado/%s_%d.png" % [kind, i]
+			arr.append(load(p) if ResourceLoader.exists(p) else _make_head_tex(kind, i))
+		_head_tex[kind] = arr
+	_flower_tex = _head_tex[kind]
+	if _petal_tex != null:
+		return
 	# pétala solta: um losango claro (a cor vem do modulate)
 	var img := Image.create(16, 8, false, Image.FORMAT_RGBA8)
 	for y in 8:
@@ -902,7 +1017,8 @@ func bump_flower(i: int, dir: Vector2) -> void:
 	_flowers_dirty = true
 	_flowers_settle = 2
 	var fh := _flower_head(i, size.x, size.y)
-	var col: Color = FLOWER_COLORS[i % FLOWER_COLORS.size()]
+	var hc: Array = HEAD_COLORS.get(gstyle().get("heads", "flor"), FLOWER_COLORS)
+	var col: Color = hc[i % hc.size()]
 	# pétalas: partículas do Godot (GPU ou CPU), presas na camada das flores
 	_make_petal_pool()
 	if _petal_pool:
@@ -1040,7 +1156,7 @@ static func export_front(parent: Node, dir: String) -> void:
 
 
 func draw_front(ci: CanvasItem, origin: Vector2) -> void:
-	if not visible or level < 0 or current_theme() != "pantano":
+	if not visible or level < 0 or not is_garden():
 		return
 	if _front.is_empty():
 		_front = front_items()
@@ -1058,7 +1174,7 @@ func draw_front(ci: CanvasItem, origin: Vector2) -> void:
 	var bottom := r.end.y - origin.y + 20.0
 	if base_y < bottom:   # a beirada da frente do chão aparece: terra escura até embaixo
 		t.poly(PackedVector2Array([Vector2(r.position.x - origin.x, base_y - 4.0), Vector2(r.end.x - origin.x, base_y - 4.0),
-			Vector2(r.end.x - origin.x, bottom), Vector2(r.position.x - origin.x, bottom)]), Color(0.12, 0.26, 0.09, alpha))
+			Vector2(r.end.x - origin.x, bottom), Vector2(r.position.x - origin.x, bottom)]), Color(gstyle().edge, alpha))
 	var span := w + 160.0
 	if _front_strip != null:   # faixa pronta: repete até cobrir a tela
 		t.flush(ci)
@@ -1066,7 +1182,7 @@ func draw_front(ci: CanvasItem, origin: Vector2) -> void:
 		var xs: float = fposmod(-cam.x * FRONT_DEPTH, sw) + r.position.x - origin.x - sw
 		var ys := base_y - float(FRONT_H) + 4.0
 		while xs < r.end.x - origin.x:
-			ci.draw_texture(_front_strip, Vector2(xs, ys), Color(1, 1, 1, alpha))
+			ci.draw_texture(_front_strip, Vector2(xs, ys), Color(gstyle().front, alpha))
 			xs += sw
 		return
 	if _front_tex == null and not _front_pending and DisplayServer.get_name() != "headless":
@@ -1092,9 +1208,10 @@ func draw_front(ci: CanvasItem, origin: Vector2) -> void:
 ## crescem quanto mais perto estão.
 func _field(ci: CanvasItem, w: float, h: float) -> void:
 	var top := h * 0.58
-	var far := Color(0.42, 0.55, 0.32)
-	var mid := Color(0.27, 0.42, 0.18)
-	var near := Color(0.2, 0.3, 0.12)
+	var fc: Array = gstyle().field
+	var far: Color = fc[0]
+	var mid: Color = fc[1]
+	var near: Color = fc[2]
 	ci.draw_polygon(PackedVector2Array([Vector2(0, top), Vector2(w, top), Vector2(w, h * 0.75), Vector2(0, h * 0.75)]),
 		PackedColorArray([far, far, mid, mid]))
 	ci.draw_polygon(PackedVector2Array([Vector2(0, h * 0.75), Vector2(w, h * 0.75), Vector2(w, h + 420), Vector2(0, h + 420)]),
@@ -1103,14 +1220,13 @@ func _field(ci: CanvasItem, w: float, h: float) -> void:
 	for k in 6:
 		var f := float(k + 1) / 7.0
 		var y := top + (h - top) * f * f
-		ci.draw_line(Vector2(0, y), Vector2(w, y), Color(0.16, 0.22, 0.08, 0.25), 1.0 + f * 5.0)
+		ci.draw_line(Vector2(0, y), Vector2(w, y), fc[3], 1.0 + f * 5.0)
 	pass   # as pedrinhas são desenhadas nas faixas de grama (cada uma na sua profundidade)
 
 
 ## Tufos de grama de uma faixa (0 = fundo, 1 = meio, 2 = frente).
 func _grass(ci: CanvasItem, w: float, h: float, band: int) -> void:
-	var cols := [[Color(0.38, 0.6, 0.3), Color(0.5, 0.7, 0.36)], [Color(0.25, 0.52, 0.2), Color(0.38, 0.66, 0.26)], [Color(0.16, 0.42, 0.14), Color(0.3, 0.58, 0.2)]]
-	var col: Array = cols[band]
+	var col: Array = gstyle().grass[band]
 	var lims := [[0.0, 0.72], [0.72, 0.86], [0.86, 2.0]]
 	for p in _items.pebbles:
 		if p[1] >= lims[band][0] and p[1] < lims[band][1]:
@@ -1138,12 +1254,19 @@ func _pantano_near(ci: CanvasItem, w: float, h: float) -> void:
 	for m in _items.shrooms:
 		var x: float = m[0] * w
 		var base: float = h * (0.86 + 0.04 * m[3])
-		var top: float = base - m[1] * 2.6
+		var top: float = base - m[1] * float(gstyle().stem)
+		if not gstyle().get("stem_line", true):
+			# horta: a verdura fica no chão; só uma sombrinha embaixo dela
+			PedroDraw.dot(ci, Vector2(x, top + m[2] * 0.6), m[2] * 0.9, Color(0.2, 0.12, 0.05, 0.35))
+			i += 1
+			continue
 		ci.draw_line(Vector2(x, base + 40), Vector2(x, top), Color(0.2, 0.5, 0.18), 5.0)
 		# folhinha no caule
 		var lf := Vector2(x, lerpf(base, top, 0.45))
 		ci.draw_colored_polygon(PackedVector2Array([lf, lf + Vector2(m[2] * 0.9, -m[2] * 0.5), lf + Vector2(m[2] * 1.3, -m[2] * 0.05), lf + Vector2(m[2] * 0.5, m[2] * 0.15)]), Color(0.28, 0.62, 0.22))
 		i += 1   # a cabeça (pétalas) fica em _flower_heads, que mexe quando leva tiro
+	if not gstyle().get("vines", true):
+		return
 	for v in _items.vines:   # folhas penduradas
 		var x: float = v[0] * w
 		var len: float = v[1] * h

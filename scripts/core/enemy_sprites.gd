@@ -25,11 +25,12 @@ const ROTATE := {
 	"mastigador": "side", "larva": "dir", "gosma": "side",
 	# Jardim: bichos de perfil, espelhados para o lado em que andam / do jogador
 	"olhudo": "side_ship", "rainha": "side_ship", "verme": "dir", "verme_colossal": "dir",
+	"lagarta": "side", "lesminha": "side", "minhoca": "side", "lagarta_gigante": "dir",
 }
 ## Tipos cujo olhar acompanha a nave (folha com 8 direções).
 const LOOKS := ["olho", "verme", "verme_colossal"]
 ## Tipos com corpo em gomos (e.trail).
-const SEGMENTS := ["verme", "verme_colossal"]
+const SEGMENTS := ["verme", "verme_colossal", "lagarta_gigante"]
 
 var _tex := {}       ## chave -> {"tex", "cell", "frames", "dirs"}
 var _seg := {}       ## chave -> {"tex", "size"} (gomo)

@@ -14,8 +14,10 @@ const SHIP_R := 11.0
 const LEVELS := [
 	{"id": "0", "theme": "pantano", "group": "Grupo 1", "name": "Canteiro de Flores", "color": Color(0.45, 1.0, 0.4), "boss": "rainha",
 		"waves": [["gosma", 5], ["gosma", 4, "olhudo", 2], ["gosma", 3, "mastigador", 2, "olhudo", 2]]},
-	{"id": "1", "theme": "nebulosa", "group": "Grupo 1", "name": "Nebulosa dos Olhos", "color": Color(0.85, 0.45, 1.0), "boss": "olho",
-		"waves": [["olhudo", 3, "disquinho", 2], ["olhudo", 3, "gosma", 3, "disquinho", 2], ["olhudo", 4, "mastigador", 2, "disquinho", 3]]},
+	{"id": "1", "theme": "horta", "group": "Grupo 1", "name": "Horta", "color": Color(0.55, 0.9, 0.3), "boss": "lagarta_gigante",
+		"hazard": "regador",
+		"waves": [["lagarta", 3, "minhoca", 2, "gosma", 2], ["lagarta", 3, "lesminha", 2, "olhudo", 2, "minhoca", 2],
+			["lagarta", 3, "lesminha", 3, "mastigador", 2, "olhudo", 2, "minhoca", 3]]},
 	{"id": "2", "theme": "frota", "group": "Grupo 1", "name": "Frota dos Discos", "color": Color(0.4, 0.95, 1.0), "boss": "nave_mae",
 		"waves": [["disquinho", 5], ["disquinho", 4, "polvo", 1, "olhudo", 2], ["disquinho", 4, "mastigador", 2, "polvo", 2]]},
 	{"id": "3", "theme": "abismo", "group": "Grupo 1", "name": "Abismo dos Polvos", "color": Color(1.0, 0.4, 0.75), "boss": "kraken",
@@ -47,7 +49,7 @@ const MAX_ENEMIES := 14
 ## Jardim de Aventuras: bichos que não voam (formiga, besouro) andam só no chão,
 ## a parte de baixo da tela. Lá em cima do chão é "longe": ficam menores; lá
 ## embaixo é "perto": ficam maiores (um pouco de perspectiva).
-const GROUND := ["gosma", "mastigador"]
+const GROUND := ["gosma", "mastigador", "lagarta", "lesminha", "minhoca"]
 
 ## PROFUNDIDADE (eixo Z) dos bichos que voam: e.z de -1 (longe, atrás do plano
 ## do jogador) a +1 (perto, na frente da tela). Só no plano (|z| < Z_HIT) eles
@@ -335,6 +337,7 @@ var _icon_hits := {}
 var _last_icon_drop := -999.0
 var _bonus_spawn := 0.0
 var boss: Dictionary = {}
+var hazard: Dictionary = {}   ## perigo do cenário (regador, sapo...): estado, ver GardenBugs
 var banner := ""
 var banner_sub := ""
 var banner_t := 0.0
@@ -353,7 +356,10 @@ func start(p_world, p_game, p_level: int, seed := -1, p_carry := {}) -> void:
 	level = clampi(p_level, 0, all.size() - 1)
 	cur = all[level]
 	types = TYPES.duplicate()
+	types.merge(GardenBugs.TYPES)   # bichos das fases novas do jardim
 	bosses = BOSSES.duplicate()
+	bosses.merge(GardenBugs.BOSSES)
+	hazard = {}
 	type_pack.clear()
 	for pk in packs():
 		for t in pk.enemy_types():
@@ -645,6 +651,8 @@ func update(delta: float, ship_pos: Vector2) -> void:
 	# o pacote da fase pode mexer no cenário (gelo caindo, gravidade, chuva...)
 	if cur.has("pack") and cur.pack.has_method("update_level") and state in ["intro", "wave", "pause", "boss", "bonus"]:
 		cur.pack.update_level(self, delta, area, ship_pos)
+	if cur.has("hazard"):
+		GardenBugs.update_level(self, delta, area, ship_pos)
 	for i in range(enemies.size() - 1, -1, -1):
 		if i < enemies.size():
 			_update_enemy(enemies[i], delta, area, _near_ship(enemies[i].pos, ship_pos))
@@ -670,7 +678,7 @@ func update(delta: float, ship_pos: Vector2) -> void:
 			ships.push_front(["", ship_pos])
 		for sp in ships:
 			for e in enemies:
-				if e.t > 0.6 and in_plane(e) and not types.get(e.type, {}).get("harmless", false) and e.pos.distance_to(sp[1]) < e.r + SHIP_R:
+				if e.t > 0.6 and in_plane(e) and not e.get("hide", false) and not types.get(e.type, {}).get("harmless", false) and e.pos.distance_to(sp[1]) < e.r + SHIP_R:
 					damage_player(sp[1])
 					break
 
@@ -2302,11 +2310,13 @@ func spawn_enemy(type: String, pos: Vector2, delay := 0.0) -> Dictionary:
 		var top := a.position.y + a.size.y * GROUND_TOP
 		if e.pos.y < top:   # nasceu no ar: desce para um lugar do chão
 			e.pos.y = rng.randf_range(top + 20.0, a.end.y - 30.0)
-		if type in LOW_TYPES and rng.randf() < LOW_SHARE:
+		if (type in LOW_TYPES and rng.randf() < LOW_SHARE) or rng.randf() < float(GardenBugs.LOW.get(type, 0.0)):
 			# rasteira: fica sempre lá embaixo, encostada na grama da frente
 			# (o jogador tem que descer até a base da tela para pegar)
 			e.low = true
 			e.pos.y = rng.randf_range(_low_top(a), a.end.y - e.r0 * 0.5)
+			if type == "minhoca":   # minhoca: bem na base, no último pedacinho do chão
+				e.pos.y = a.end.y - e.r0 * rng.randf_range(1.8, 2.4)
 		e.gpos = e.pos   # nasce num ponto do chão (sem câmera)
 		_ground(e, a)
 	enemies.append(e)
@@ -2460,6 +2470,8 @@ func _update_enemy(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> v
 				e.vel = e.vel.normalized() * sp
 			"mastigador":
 				_update_biter(e, delta, ship)
+			"lagarta", "lesminha", "minhoca":
+				GardenBugs.update(self, e, delta, area, ship)
 			_:
 				if type_pack.has(e.type):
 					type_pack[e.type].update_enemy(self, e, delta, area, ship)
@@ -2639,6 +2651,8 @@ func _update_boss(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> vo
 					_shoot(e.pos, to_ship.rotated(a) * 220.0, Color(0.75, 0.6, 1.0))
 				if e.phase == 2 and enemies.size() < MAX_ENEMIES:
 					spawn_enemy("cristal", e.pos, 0.0).t = 0.2
+		"lagarta_gigante":
+			GardenBugs.update_boss(self, e, delta, area, ship, rate, to_ship)
 		_:
 			if type_pack.has(e.type):
 				type_pack[e.type].update_boss(self, e, delta, area, ship, rate, to_ship)
@@ -2709,6 +2723,8 @@ const HIGH_REACH := 0.58   ## quem atira tem que estar acima disto para alcança
 
 ## Quem está em `shooter_y` alcança o bicho `e`? (rasteiro / no alto / no meio)
 func can_hit(e: Dictionary, shooter_y: float) -> bool:
+	if e.get("hide", false):
+		return false   # minhoca escondida na terra
 	if e.get("low", false):
 		return can_hit_low(shooter_y)
 	if e.has("gpos") or shooter_y == INF:
@@ -2883,6 +2899,9 @@ static func _color_of(type: String) -> Color:
 			return Color(0.6, 0.9, 1.0)
 		"mastigador":
 			return Color(0.35, 0.9, 0.65)
+	var gc = GardenBugs.color_of(type)
+	if gc != null:
+		return gc
 	for pk in _packs:
 		if pk.has_method("color_of"):
 			var c = pk.color_of(type)
@@ -2894,6 +2913,8 @@ static func _color_of(type: String) -> Color:
 # ================================================================ desenho
 
 func draw(ci: CanvasItem, origin: Vector2, ship: Vector2) -> void:
+	if not hazard.is_empty():
+		GardenBugs.draw_level(self, ci, origin)   # regador e o aviso
 	for l in lasers:
 		var a: Vector2 = l.from - origin
 		var b: Vector2 = a + l.dir * 2000.0
@@ -3158,6 +3179,14 @@ func _draw_enemy(ci: CanvasItem, e: Dictionary, c: Vector2, ship: Vector2, volum
 	var hit: float = clampf(e.flash / 0.12, 0.0, 1.0)
 	var sp = world.sprites if world and world.get("sprites") else null
 	var flash := Color(1.0 + 2.0 * hit, 1.0 + 2.0 * hit, 1.0 + 2.0 * hit)
+	if e.has("pop"):   # minhoca: sai da terra e volta (escondida: só o montinho)
+		var pop: float = e.pop
+		var mound := c + Vector2(0, e.r * 0.85)
+		PedroDraw.dot(ci, mound, e.r * 0.55, Color(0.3, 0.2, 0.1, 0.85))
+		if pop < 0.03:
+			return
+		flash.a *= pop
+		c.y += (1.0 - pop) * e.r * 1.4
 	var z := float(e.get("z", 0.0))
 	e["zs"] = z_scale(z)
 	if z < 0.0:   # longe: mais escuro e um pouco azulado (ar entre nós)
@@ -3254,6 +3283,8 @@ func _draw_enemy_shape(ci: CanvasItem, e: Dictionary, c: Vector2, ship: Vector2)
 		"cristal", "lasca", "imperador":
 			_draw_crystal(ci, c, r, e, hit)
 		_:
+			if GardenBugs.draw(self, ci, e, c, hit):
+				return
 			if type_pack.has(e.type):
 				type_pack[e.type].draw_enemy(ci, e, c, ship, self)
 
@@ -3769,6 +3800,24 @@ func _draw_loading(ci: CanvasItem) -> void:
 	ci.draw_rect(bar, Color(0, 0, 0, 0.35))
 	ci.draw_rect(Rect2(bar.position, Vector2(bar.size.x * k, bar.size.y)), Color(0.55, 0.9, 0.35))
 	ci.draw_rect(bar, Color(1, 1, 1, 0.5), false, 2.0)
+
+
+## "Assinatura" do placar de cima: o mundo só redesenha esse nó quando ela muda
+## (pontos, vidas, onda, armas...). Parado, o placar não custa nada por quadro.
+func hud_top_key() -> Array:
+	if loading:
+		return [Time.get_ticks_msec()]   # tela de carregar anima: sempre
+	var pop := Time.get_ticks_msec() - _sel_ms < 320
+	return [score, my_score, run_total, lives, wave, state, cur.name, ceili(maxf(timer, 0.0)), sweets,
+		weapon, int(weapon_t * 8.0), inventory.duplicate(), _inv_key(), shield, Time.get_ticks_msec() if pop else 0,
+		world.play_area(), hud_scale]
+
+
+func _inv_key() -> Array:
+	var out: Array = []
+	for v in inv_t:
+		out.append(int(float(v) * 8.0))
+	return out
 
 
 func draw_hud_top(ci: CanvasItem, origin: Vector2) -> void:

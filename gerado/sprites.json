@@ -174,6 +174,34 @@
 		"frames": 12,
 		"seg": 0
 	},
+	"lagarta@22": {
+		"cell": 101,
+		"dirs": 1,
+		"file": "sprite_lagarta_22.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"lagarta_costas@22": {
+		"cell": 101,
+		"dirs": 1,
+		"file": "sprite_lagarta_costas_22.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"lagarta_frente@22": {
+		"cell": 101,
+		"dirs": 1,
+		"file": "sprite_lagarta_frente_22.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"lagarta_gigante@40": {
+		"cell": 176,
+		"dirs": 1,
+		"file": "sprite_lagarta_gigante_40.png",
+		"frames": 12,
+		"seg": 84
+	},
 	"larva@8": {
 		"cell": 42,
 		"dirs": 1,
@@ -199,6 +227,27 @@
 		"cell": 80,
 		"dirs": 1,
 		"file": "sprite_lesma_17.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"lesminha@18": {
+		"cell": 84,
+		"dirs": 1,
+		"file": "sprite_lesminha_18.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"lesminha_costas@18": {
+		"cell": 84,
+		"dirs": 1,
+		"file": "sprite_lesminha_costas_18.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"lesminha_frente@18": {
+		"cell": 84,
+		"dirs": 1,
+		"file": "sprite_lesminha_frente_18.png",
 		"frames": 12,
 		"seg": 0
 	},
@@ -242,6 +291,27 @@
 		"dirs": 8,
 		"file": "sprite_minerador_16.png",
 		"frames": 8,
+		"seg": 0
+	},
+	"minhoca@16": {
+		"cell": 76,
+		"dirs": 1,
+		"file": "sprite_minhoca_16.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"minhoca_costas@16": {
+		"cell": 76,
+		"dirs": 1,
+		"file": "sprite_minhoca_costas_16.png",
+		"frames": 12,
+		"seg": 0
+	},
+	"minhoca_frente@16": {
+		"cell": 76,
+		"dirs": 1,
+		"file": "sprite_minhoca_frente_16.png",
+		"frames": 12,
 		"seg": 0
 	},
 	"mola@14": {
