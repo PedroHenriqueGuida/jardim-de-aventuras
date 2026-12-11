@@ -162,8 +162,15 @@ func _ready() -> void:
 
 	start_button = Button.new()
 	start_button.text = "COMEÇAR AVENTURA"
-	start_button.custom_minimum_size = Vector2(0, 50)
+	start_button.custom_minimum_size = Vector2(0, 68)
 	style_button(start_button, Color(1.0, 0.8, 0.2), true)
+	# letra escura e "gorda" (contorno da mesma cor) sobre o amarelo: lê de longe
+	var ink := Color(0.12, 0.26, 0.05)
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		start_button.add_theme_color_override(k, ink)
+	start_button.add_theme_color_override("font_outline_color", ink)
+	start_button.add_theme_constant_override("outline_size", 3)
+	start_button.add_theme_font_size_override("font_size", 28)
 	start_button.pressed.connect(func(): start_pressed.emit())
 	col.add_child(start_button)
 
@@ -310,7 +317,8 @@ func _on_resized() -> void:
 	_title.add_theme_font_size_override("font_size", 30 if small else 44)
 	_sub.visible = not small
 	_panel.visible = mode != "mini"
-	start_button.custom_minimum_size.y = 40.0 if small else 50.0
+	start_button.custom_minimum_size.y = 56.0 if small else 68.0
+	start_button.add_theme_font_size_override("font_size", 24 if small else 28)
 	coop_button.custom_minimum_size.y = 32.0 if small else 38.0
 	if quit_button:
 		quit_button.custom_minimum_size.y = coop_button.custom_minimum_size.y
@@ -363,4 +371,4 @@ func _process(delta: float) -> void:
 	_t += delta
 	# o botão grande "respira" devagar (só modulate, nada de redesenho caro)
 	var k := 0.5 + 0.5 * sin(_t * 2.6)
-	start_button.self_modulate = Color(1, 1, 1).lerp(Color(1.15, 1.25, 1.2), k)
+	start_button.self_modulate = Color(1, 1, 1).lerp(Color(1.1, 1.1, 1.0), k)
