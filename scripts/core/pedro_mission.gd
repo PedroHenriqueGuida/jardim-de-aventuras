@@ -2333,8 +2333,8 @@ func spawn_enemy(type: String, pos: Vector2, delay := 0.0) -> Dictionary:
 		e.r0 = info.r
 		var a: Rect2 = world.play_area()
 		var top := a.position.y + a.size.y * GROUND_TOP
-		if e.pos.y < top:   # nasceu no ar: desce para um lugar do chão
-			e.pos.y = rng.randf_range(top + 20.0, a.end.y - 30.0)
+		# nasce num lugar qualquer do chão, do fundo (lá perto do horizonte) até a frente
+		e.pos.y = rng.randf_range(top + 12.0, a.end.y - e.r0 * 1.5)
 		if (type in LOW_TYPES and rng.randf() < LOW_SHARE) or rng.randf() < float(GardenBugs.LOW.get(type, 0.0)):
 			# rasteira: fica sempre lá embaixo, encostada na grama da frente
 			# (o jogador tem que descer até a base da tela para pegar)

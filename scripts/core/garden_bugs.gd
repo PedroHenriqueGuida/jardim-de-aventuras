@@ -15,20 +15,20 @@ extends RefCounted
 ##   perigo: o regador (uma faixa de gotas que cai; antes pisca o aviso)
 
 const TYPES := {
-	"lagarta": {"hp": 4, "r": 22.0, "speed": 42.0, "score": 25, "shoot": 0.0, "big": true},
-	"lesminha": {"hp": 3, "r": 18.0, "speed": 26.0, "score": 20, "shoot": 0.0},
+	"lagarta": {"hp": 4, "r": 22.0, "speed": 72.0, "score": 25, "shoot": 0.0, "big": true},
+	"lesminha": {"hp": 3, "r": 18.0, "speed": 42.0, "score": 20, "shoot": 0.0},
 	"minhoca": {"hp": 2, "r": 16.0, "speed": 0.0, "score": 15, "shoot": 0.0},
 	"minhoca_terra": {"hp": 2, "r": 15.0, "speed": 50.0, "score": 25, "shoot": 0.0},
 	# Laguinho
 	"mosquito": {"hp": 1, "r": 14.0, "speed": 150.0, "score": 15, "shoot": 2.6},
-	"caramujo": {"hp": 5, "r": 18.0, "speed": 18.0, "score": 25, "shoot": 0.0},
+	"caramujo": {"hp": 5, "r": 18.0, "speed": 32.0, "score": 25, "shoot": 0.0},
 	"sapo": {"hp": 6, "r": 24.0, "speed": 0.0, "score": 35, "shoot": 0.0, "big": true},
 	# Árvore Velha
 	"aranha": {"hp": 3, "r": 18.0, "speed": 60.0, "score": 25, "shoot": 3.2},
 	"centopeia": {"hp": 3, "r": 18.0, "speed": 95.0, "score": 25, "shoot": 0.0},
 	# Ninho no Alto
 	"passarinho": {"hp": 3, "r": 22.0, "speed": 130.0, "score": 30, "shoot": 0.0, "big": true},
-	"tatuzinho": {"hp": 3, "r": 17.0, "speed": 40.0, "score": 25, "shoot": 0.0},
+	"tatuzinho": {"hp": 3, "r": 17.0, "speed": 60.0, "score": 25, "shoot": 0.0},
 }
 const BOSSES := {
 	"lagarta_gigante": {"name": "Lagarta Gigante", "hp": 60, "r": 40.0, "score": 700},
@@ -66,14 +66,14 @@ static func update(m, e: Dictionary, delta: float, area: Rect2, ship: Vector2) -
 	match e.type:
 		"lagarta":
 			# anda num zigue-zague preguiçoso, parando de vez em quando
-			e.vel = e.vel.rotated(sin(m.time * 0.9 + e.seed) * delta * 1.2)
+			e.vel = e.vel.rotated(sin(m.time * 0.9 + e.seed) * delta * 2.4)   # vira bastante: anda pelo chão todo
 			var go := 0.35 + 0.65 * maxf(0.0, sin(m.time * 1.6 + e.seed))
 			e.vel = e.vel.normalized() * sp * go if e.vel.length() > 0.1 else Vector2.RIGHT * sp
 		"lesminha":
 			# quase só de lado, bem devagar
 			if absf(e.vel.x) < 1.0:
 				e.vel.x = sp * (1.0 if fmod(e.seed, 2.0) < 1.0 else -1.0)
-			e.vel = Vector2(signf(e.vel.x) * sp * (0.7 + 0.3 * sin(m.time * 2.0 + e.seed)), sin(m.time * 0.7 + e.seed) * 6.0)
+			e.vel = Vector2(signf(e.vel.x) * sp * (0.7 + 0.3 * sin(m.time * 2.0 + e.seed)), sin(m.time * 0.7 + e.seed) * 14.0)
 		"minhoca":
 			_worm(m, e, delta, area)
 		"minhoca_terra":   # rasteja de lado lá embaixo da terra

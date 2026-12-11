@@ -562,6 +562,8 @@ static func mission_zoom() -> float:
 
 
 static func auto_zoom() -> float:
+	if PedroSettings.device_kind() == "celular":
+		return 1.5   # Jardim: no celular 150% fica bom (bichos e itens grandes sem mudar o tamanho deles)
 	return minf(2.0, snappedf(PedroSettings.default_scale() * AUTO_ZOOM_BOOST, 0.01))
 
 

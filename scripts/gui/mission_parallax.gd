@@ -596,8 +596,10 @@ func _gen(th: String) -> Dictionary:
 		"pantano", "horta", "lago", "arvore", "ninho":
 			it.hills = [_ridge_pts(14, 0.55, 0.12), _ridge_pts(18, 0.68, 0.1), _ridge_pts(24, 0.8, 0.08)]
 			it.shrooms = []
-			for i in 15:
-				it.shrooms.append([(i + _rng.randf_range(0.1, 0.9)) / 15.0, _rng.randf_range(24, 52), _rng.randf_range(16.0, 28.0), _rng.randi_range(1, 2)])
+			# flores/verduras: espalhadas pelo chão todo, de lá do fundo (pequenas) até a frente
+			for i in 20:
+				it.shrooms.append([(i + _rng.randf_range(0.1, 0.9)) / 20.0, _rng.randf_range(24, 52), _rng.randf_range(16.0, 28.0), _rng.randi_range(1, 2),
+					_rng.randf_range(0.64, 0.97)])
 			it.vines = []
 			for i in 6:
 				it.vines.append([_rng.randf(), _rng.randf_range(0.08, 0.3), _rng.randf() * TAU])
@@ -852,8 +854,15 @@ var _ft := PedroDraw.Tris.new()
 
 func _flower_head(i: int, w: float, h: float) -> Array:
 	var m: Array = _items.shrooms[i]
-	var base: float = h * (0.86 + 0.04 * m[3])
-	return [Vector2(m[0] * w, base - m[1] * float(gstyle().stem)), float(m[2]) * float(gstyle().get("head_k", 1.0))]
+	var yf: float = m[4] if m.size() > 4 else 0.86 + 0.04 * m[3]
+	var k := _head_persp(yf)
+	var base: float = h * yf
+	return [Vector2(m[0] * w, base - m[1] * float(gstyle().stem) * k), float(m[2]) * float(gstyle().get("head_k", 1.0)) * k]
+
+
+## Lá no fundo do chão menor, na frente maior (perspectiva das flores/verduras).
+static func _head_persp(yf: float) -> float:
+	return lerpf(0.6, 1.1, clampf((yf - 0.62) / 0.35, 0.0, 1.0))
 
 
 var _petal_pool = null        ## GardenFX.Pool das pétalas
@@ -1418,14 +1427,16 @@ func _pantano_near(ci: CanvasItem, w: float, h: float) -> void:
 	var i := 0
 	for m in _items.shrooms:
 		var x: float = m[0] * w
-		var base: float = h * (0.86 + 0.04 * m[3])
-		var top: float = base - m[1] * float(gstyle().stem)
+		var yf: float = m[4] if m.size() > 4 else 0.86 + 0.04 * m[3]
+		var pk := _head_persp(yf)
+		var base: float = h * yf
+		var top: float = base - m[1] * float(gstyle().stem) * pk
 		if not gstyle().get("stem_line", true):
 			# horta: a verdura fica no chão; só uma sombrinha embaixo dela
 			PedroDraw.dot(ci, Vector2(x, top + m[2] * 0.6), m[2] * 0.9, Color(0.2, 0.12, 0.05, 0.35))
 			i += 1
 			continue
-		ci.draw_line(Vector2(x, base + 40), Vector2(x, top), Color(0.2, 0.5, 0.18), 5.0)
+		ci.draw_line(Vector2(x, base + 10), Vector2(x, top), Color(0.2, 0.5, 0.18), 5.0 * pk)
 		# folhinha no caule
 		var lf := Vector2(x, lerpf(base, top, 0.45))
 		ci.draw_colored_polygon(PackedVector2Array([lf, lf + Vector2(m[2] * 0.9, -m[2] * 0.5), lf + Vector2(m[2] * 1.3, -m[2] * 0.05), lf + Vector2(m[2] * 0.5, m[2] * 0.15)]), Color(0.28, 0.62, 0.22))
