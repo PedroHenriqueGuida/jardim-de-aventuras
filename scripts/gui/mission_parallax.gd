@@ -597,7 +597,7 @@ func _gen(th: String) -> Dictionary:
 			it.hills = [_ridge_pts(14, 0.55, 0.12), _ridge_pts(18, 0.68, 0.1), _ridge_pts(24, 0.8, 0.08)]
 			it.shrooms = []
 			for i in 15:
-				it.shrooms.append([(i + _rng.randf_range(0.1, 0.9)) / 15.0, _rng.randf_range(24, 52), _rng.randf_range(11.5, 21), _rng.randi_range(1, 2)])
+				it.shrooms.append([(i + _rng.randf_range(0.1, 0.9)) / 15.0, _rng.randf_range(24, 52), _rng.randf_range(16.0, 28.0), _rng.randi_range(1, 2)])
 			it.vines = []
 			for i in 6:
 				it.vines.append([_rng.randf(), _rng.randf_range(0.08, 0.3), _rng.randf() * TAU])
@@ -886,8 +886,8 @@ func fx_reset() -> void:
 		_build_layers()
 var _flowers_settle := 2
 var _last_petal_t := -1.0
-const FLOWER_TEX := 72          ## tamanho da imagem pronta de cada cabeça de flor
-const FLOWER_TEX_R := 72 * 0.3  ## o "r" da flor dentro da imagem
+const FLOWER_TEX := 96          ## tamanho da imagem pronta de cada cabeça de flor
+const FLOWER_TEX_R := 96 * 0.3  ## o "r" da flor dentro da imagem
 const MAX_PETALS := 24
 static var _flower_tex: Array = []   ## uma imagem por cor
 static var _petal_tex: Texture2D

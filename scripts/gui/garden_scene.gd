@@ -134,7 +134,7 @@ static func _paint(ci: CanvasItem) -> void:
 		ci.draw_line(Vector2(x, y), Vector2(x, y - stem), Color(0.2, 0.45, 0.15), 3.0 + row)
 		if fl.size() > 0:
 			var tex: Texture2D = fl[i % fl.size()]
-			var ts := tex.get_size() * s
+			var ts := tex.get_size() * s * 0.75   # as flores prontas ficaram maiores (96 px)
 			ci.draw_texture_rect(tex, Rect2(Vector2(x, y - stem) - ts / 2.0, ts), false)
 		else:
 			ci.draw_circle(Vector2(x, y - stem), 10.0 + row * 3.0, Color(1, 0.8, 0.3))

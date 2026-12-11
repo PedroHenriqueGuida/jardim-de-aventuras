@@ -70,7 +70,7 @@ static func z_scale(z: float) -> float:
 const GROUND_TOP := 0.55       ## o chão começa nesta altura da área (0 = topo, 1 = base)
 const LOW_TYPES := ["gosma"]   ## quem pode ser "rasteiro" (formigas; depois minhocas)
 const LOW_SHARE := 0.4         ## parte deles que fica sempre na base da tela
-const LOW_BAND := 0.72         ## rasteiros andam do fim do chão até 72% dele para baixo
+const LOW_BAND := 0.6         ## rasteiros andam do fim do chão até 60% dele para baixo
 const GROUND_FAR := 0.8        ## tamanho no fundo do chão
 const GROUND_NEAR := 1.35      ## tamanho na frente
 
@@ -364,6 +364,7 @@ func start(p_world, p_game, p_level: int, seed := -1, p_carry := {}) -> void:
 	types.merge(GardenBugs.TYPES)   # bichos das fases novas do jardim
 	bosses = BOSSES.duplicate()
 	bosses.merge(GardenBugs.BOSSES)
+	_scale_sizes()
 	hazard = {}
 	type_pack.clear()
 	for pk in packs():
@@ -437,6 +438,25 @@ func start(p_world, p_game, p_level: int, seed := -1, p_carry := {}) -> void:
 	if world.has_method("warmup"):   # prepara tudo antes de jogar (sem picotar)
 		world.warmup(self)
 	_bus_play("voar", Vector2.INF, 0.6)
+
+
+## Tamanho dos bichos no jardim (o raio de cada tipo vezes isto): perto do
+## inseto do jogador eles ficavam pequenos demais, e os rasteiros sumiam na grama.
+const ENEMY_SCALE := 1.3
+const BOSS_SCALE := 1.15
+## Quem é bem maior que um inseto (por cima do ENEMY_SCALE).
+const SIZE_EXTRA := {"passarinho": 1.3, "gaviao": 1.2, "sapo": 1.1, "sapo_guloso": 1.05}
+
+
+func _scale_sizes() -> void:
+	for t in types:
+		var d: Dictionary = types[t].duplicate()
+		d.r = float(d.r) * ENEMY_SCALE * float(SIZE_EXTRA.get(t, 1.0))
+		types[t] = d
+	for b in bosses:
+		var d: Dictionary = bosses[b].duplicate()
+		d.r = float(d.r) * BOSS_SCALE * float(SIZE_EXTRA.get(b, 1.0))
+		bosses[b] = d
 
 
 static func unlocked() -> int:
@@ -2765,7 +2785,7 @@ func _ground(e: Dictionary, area: Rect2) -> void:
 	var g: Vector2 = _bg_screen_to_ground(e.pos, e.get("gpos", e.pos))
 	var top := area.position.y + area.size.y * GROUND_TOP
 	var lo := Vector2(area.position.x + e.r0, _low_top(area) if e.get("low", false) else top)
-	var hi := area.end - Vector2(e.r0, e.r0 * 0.5)
+	var hi := area.end - Vector2(e.r0, e.r0 * 0.9)   # não afunda demais na grama da frente
 	if g.y < lo.y and e.vel.y < 0.0 or g.y > hi.y and e.vel.y > 0.0:
 		e.vel.y = -e.vel.y
 	if g.x < lo.x and e.vel.x < 0.0 or g.x > hi.x and e.vel.x > 0.0:

@@ -1,15 +1,15 @@
 {
-	"aranha@18": {
-		"cell": 84,
+	"aranha@23": {
+		"cell": 107,
 		"dirs": 1,
-		"file": "sprite_aranha_18.png",
+		"file": "sprite_aranha_23.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"aranha_tecela@50": {
-		"cell": 218,
+	"aranha_tecela@57": {
+		"cell": 250,
 		"dirs": 1,
-		"file": "sprite_aranha_tecela_50.png",
+		"file": "sprite_aranha_tecela_57.png",
 		"frames": 12,
 		"seg": 0
 	},
@@ -55,45 +55,45 @@
 		"frames": 12,
 		"seg": 0
 	},
-	"caramujo@18": {
-		"cell": 84,
+	"caramujo@23": {
+		"cell": 107,
 		"dirs": 1,
-		"file": "sprite_caramujo_18.png",
+		"file": "sprite_caramujo_23.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"caramujo_costas@18": {
-		"cell": 84,
+	"caramujo_costas@23": {
+		"cell": 107,
 		"dirs": 1,
-		"file": "sprite_caramujo_costas_18.png",
+		"file": "sprite_caramujo_costas_23.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"caramujo_frente@18": {
-		"cell": 84,
+	"caramujo_frente@23": {
+		"cell": 107,
 		"dirs": 1,
-		"file": "sprite_caramujo_frente_18.png",
+		"file": "sprite_caramujo_frente_23.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"centopeia@18": {
-		"cell": 84,
+	"centopeia@23": {
+		"cell": 107,
 		"dirs": 1,
-		"file": "sprite_centopeia_18.png",
+		"file": "sprite_centopeia_23.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"centopeia_costas@18": {
-		"cell": 84,
+	"centopeia_costas@23": {
+		"cell": 107,
 		"dirs": 1,
-		"file": "sprite_centopeia_costas_18.png",
+		"file": "sprite_centopeia_costas_23.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"centopeia_frente@18": {
-		"cell": 84,
+	"centopeia_frente@23": {
+		"cell": 107,
 		"dirs": 1,
-		"file": "sprite_centopeia_frente_18.png",
+		"file": "sprite_centopeia_frente_23.png",
 		"frames": 12,
 		"seg": 0
 	},
@@ -104,10 +104,10 @@
 		"frames": 12,
 		"seg": 0
 	},
-	"cristal@16": {
-		"cell": 76,
+	"cristal@21": {
+		"cell": 96,
 		"dirs": 1,
-		"file": "sprite_cristal_16.png",
+		"file": "sprite_cristal_21.png",
 		"frames": 12,
 		"seg": 0
 	},
@@ -125,10 +125,10 @@
 		"frames": 8,
 		"seg": 0
 	},
-	"disquinho@15": {
-		"cell": 71,
+	"disquinho@20": {
+		"cell": 90,
 		"dirs": 1,
-		"file": "sprite_disquinho_15.png",
+		"file": "sprite_disquinho_20.png",
 		"frames": 12,
 		"seg": 0
 	},
@@ -181,31 +181,31 @@
 		"frames": 12,
 		"seg": 0
 	},
-	"gaviao@58": {
-		"cell": 252,
+	"gaviao@80": {
+		"cell": 345,
 		"dirs": 1,
-		"file": "sprite_gaviao_58.png",
+		"file": "sprite_gaviao_80.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"gosma@20": {
-		"cell": 92,
+	"gosma@26": {
+		"cell": 118,
 		"dirs": 1,
-		"file": "sprite_gosma_20.png",
+		"file": "sprite_gosma_26.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"gosma_costas@20": {
-		"cell": 92,
+	"gosma_costas@26": {
+		"cell": 118,
 		"dirs": 1,
-		"file": "sprite_gosma_costas_20.png",
+		"file": "sprite_gosma_costas_26.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"gosma_frente@20": {
-		"cell": 92,
+	"gosma_frente@26": {
+		"cell": 118,
 		"dirs": 1,
-		"file": "sprite_gosma_frente_20.png",
+		"file": "sprite_gosma_frente_26.png",
 		"frames": 12,
 		"seg": 0
 	},
@@ -216,10 +216,10 @@
 		"frames": 12,
 		"seg": 0
 	},
-	"imperador@48": {
-		"cell": 210,
+	"imperador@55": {
+		"cell": 240,
 		"dirs": 1,
-		"file": "sprite_imperador_48.png",
+		"file": "sprite_imperador_55.png",
 		"frames": 12,
 		"seg": 0
 	},
@@ -230,40 +230,40 @@
 		"frames": 12,
 		"seg": 0
 	},
-	"kraken@50": {
-		"cell": 218,
+	"kraken@57": {
+		"cell": 250,
 		"dirs": 1,
-		"file": "sprite_kraken_50.png",
+		"file": "sprite_kraken_57.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"lagarta@22": {
-		"cell": 101,
+	"lagarta@29": {
+		"cell": 129,
 		"dirs": 1,
-		"file": "sprite_lagarta_22.png",
+		"file": "sprite_lagarta_29.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"lagarta_costas@22": {
-		"cell": 101,
+	"lagarta_costas@29": {
+		"cell": 129,
 		"dirs": 1,
-		"file": "sprite_lagarta_costas_22.png",
+		"file": "sprite_lagarta_costas_29.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"lagarta_frente@22": {
-		"cell": 101,
+	"lagarta_frente@29": {
+		"cell": 129,
 		"dirs": 1,
-		"file": "sprite_lagarta_frente_22.png",
+		"file": "sprite_lagarta_frente_29.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"lagarta_gigante@40": {
-		"cell": 176,
+	"lagarta_gigante@46": {
+		"cell": 202,
 		"dirs": 1,
-		"file": "sprite_lagarta_gigante_40.png",
+		"file": "sprite_lagarta_gigante_46.png",
 		"frames": 12,
-		"seg": 84
+		"seg": 96
 	},
 	"larva@8": {
 		"cell": 42,
@@ -272,10 +272,10 @@
 		"frames": 12,
 		"seg": 0
 	},
-	"lasca@9": {
-		"cell": 46,
+	"lasca@12": {
+		"cell": 58,
 		"dirs": 1,
-		"file": "sprite_lasca_9.png",
+		"file": "sprite_lasca_12.png",
 		"frames": 12,
 		"seg": 0
 	},
@@ -293,24 +293,24 @@
 		"frames": 12,
 		"seg": 0
 	},
-	"lesminha@18": {
-		"cell": 84,
+	"lesminha@23": {
+		"cell": 107,
 		"dirs": 1,
-		"file": "sprite_lesminha_18.png",
+		"file": "sprite_lesminha_23.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"lesminha_costas@18": {
-		"cell": 84,
+	"lesminha_costas@23": {
+		"cell": 107,
 		"dirs": 1,
-		"file": "sprite_lesminha_costas_18.png",
+		"file": "sprite_lesminha_costas_23.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"lesminha_frente@18": {
-		"cell": 84,
+	"lesminha_frente@23": {
+		"cell": 107,
 		"dirs": 1,
-		"file": "sprite_lesminha_frente_18.png",
+		"file": "sprite_lesminha_frente_23.png",
 		"frames": 12,
 		"seg": 0
 	},
@@ -328,24 +328,24 @@
 		"frames": 12,
 		"seg": 0
 	},
-	"mastigador@21": {
-		"cell": 97,
+	"mastigador@27": {
+		"cell": 123,
 		"dirs": 1,
-		"file": "sprite_mastigador_21.png",
+		"file": "sprite_mastigador_27.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"mastigador_costas@21": {
-		"cell": 97,
+	"mastigador_costas@27": {
+		"cell": 123,
 		"dirs": 1,
-		"file": "sprite_mastigador_costas_21.png",
+		"file": "sprite_mastigador_costas_27.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"mastigador_frente@21": {
-		"cell": 97,
+	"mastigador_frente@27": {
+		"cell": 123,
 		"dirs": 1,
-		"file": "sprite_mastigador_frente_21.png",
+		"file": "sprite_mastigador_frente_27.png",
 		"frames": 12,
 		"seg": 0
 	},
@@ -356,24 +356,24 @@
 		"frames": 8,
 		"seg": 0
 	},
-	"minhoca@16": {
-		"cell": 76,
+	"minhoca@21": {
+		"cell": 96,
 		"dirs": 1,
-		"file": "sprite_minhoca_16.png",
+		"file": "sprite_minhoca_21.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"minhoca_costas@16": {
-		"cell": 76,
+	"minhoca_costas@21": {
+		"cell": 96,
 		"dirs": 1,
-		"file": "sprite_minhoca_costas_16.png",
+		"file": "sprite_minhoca_costas_21.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"minhoca_frente@16": {
-		"cell": 76,
+	"minhoca_frente@21": {
+		"cell": 96,
 		"dirs": 1,
-		"file": "sprite_minhoca_frente_16.png",
+		"file": "sprite_minhoca_frente_21.png",
 		"frames": 12,
 		"seg": 0
 	},
@@ -384,17 +384,17 @@
 		"frames": 12,
 		"seg": 0
 	},
-	"mosquito@14": {
-		"cell": 67,
+	"mosquito@18": {
+		"cell": 85,
 		"dirs": 1,
-		"file": "sprite_mosquito_14.png",
+		"file": "sprite_mosquito_18.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"nave_mae@54": {
-		"cell": 235,
+	"nave_mae@62": {
+		"cell": 269,
 		"dirs": 1,
-		"file": "sprite_nave_mae_54.png",
+		"file": "sprite_nave_mae_62.png",
 		"frames": 12,
 		"seg": 0
 	},
@@ -412,31 +412,31 @@
 		"frames": 12,
 		"seg": 0
 	},
-	"olho@44": {
-		"cell": 193,
+	"olho@51": {
+		"cell": 221,
 		"dirs": 8,
-		"file": "sprite_olho_44.png",
+		"file": "sprite_olho_51.png",
 		"frames": 8,
 		"seg": 0
 	},
-	"olhudo@21": {
-		"cell": 97,
+	"olhudo@27": {
+		"cell": 123,
 		"dirs": 1,
-		"file": "sprite_olhudo_21.png",
+		"file": "sprite_olhudo_27.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"olhudo_costas@21": {
-		"cell": 97,
+	"olhudo_costas@27": {
+		"cell": 123,
 		"dirs": 1,
-		"file": "sprite_olhudo_costas_21.png",
+		"file": "sprite_olhudo_costas_27.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"olhudo_frente@21": {
-		"cell": 97,
+	"olhudo_frente@27": {
+		"cell": 123,
 		"dirs": 1,
-		"file": "sprite_olhudo_frente_21.png",
+		"file": "sprite_olhudo_frente_27.png",
 		"frames": 12,
 		"seg": 0
 	},
@@ -447,10 +447,10 @@
 		"frames": 12,
 		"seg": 0
 	},
-	"passarinho@22": {
-		"cell": 101,
+	"passarinho@37": {
+		"cell": 165,
 		"dirs": 1,
-		"file": "sprite_passarinho_22.png",
+		"file": "sprite_passarinho_37.png",
 		"frames": 12,
 		"seg": 0
 	},
@@ -475,31 +475,31 @@
 		"frames": 12,
 		"seg": 0
 	},
-	"polvo@20": {
-		"cell": 92,
+	"polvo@26": {
+		"cell": 118,
 		"dirs": 1,
-		"file": "sprite_polvo_20.png",
+		"file": "sprite_polvo_26.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"rainha@56": {
-		"cell": 244,
+	"rainha@64": {
+		"cell": 279,
 		"dirs": 1,
-		"file": "sprite_rainha_56.png",
+		"file": "sprite_rainha_64.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"rainha_costas@56": {
-		"cell": 244,
+	"rainha_costas@64": {
+		"cell": 279,
 		"dirs": 1,
-		"file": "sprite_rainha_costas_56.png",
+		"file": "sprite_rainha_costas_64.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"rainha_frente@56": {
-		"cell": 244,
+	"rainha_frente@64": {
+		"cell": 279,
 		"dirs": 1,
-		"file": "sprite_rainha_frente_56.png",
+		"file": "sprite_rainha_frente_64.png",
 		"frames": 12,
 		"seg": 0
 	},
@@ -517,31 +517,31 @@
 		"frames": 12,
 		"seg": 0
 	},
-	"sapo@24": {
-		"cell": 109,
+	"sapo@34": {
+		"cell": 153,
 		"dirs": 1,
-		"file": "sprite_sapo_24.png",
+		"file": "sprite_sapo_34.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"sapo_costas@24": {
-		"cell": 109,
+	"sapo_costas@34": {
+		"cell": 153,
 		"dirs": 1,
-		"file": "sprite_sapo_costas_24.png",
+		"file": "sprite_sapo_costas_34.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"sapo_frente@24": {
-		"cell": 109,
+	"sapo_frente@34": {
+		"cell": 153,
 		"dirs": 1,
-		"file": "sprite_sapo_frente_24.png",
+		"file": "sprite_sapo_frente_34.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"sapo_guloso@52": {
-		"cell": 227,
+	"sapo_guloso@63": {
+		"cell": 272,
 		"dirs": 1,
-		"file": "sprite_sapo_guloso_52.png",
+		"file": "sprite_sapo_guloso_63.png",
 		"frames": 12,
 		"seg": 0
 	},
@@ -552,31 +552,31 @@
 		"frames": 8,
 		"seg": 0
 	},
-	"tatuzinho@17": {
-		"cell": 80,
+	"tatuzinho@22": {
+		"cell": 101,
 		"dirs": 1,
-		"file": "sprite_tatuzinho_17.png",
+		"file": "sprite_tatuzinho_22.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"tatuzinho_bola@17": {
-		"cell": 80,
+	"tatuzinho_bola@22": {
+		"cell": 101,
 		"dirs": 1,
-		"file": "sprite_tatuzinho_bola_17.png",
+		"file": "sprite_tatuzinho_bola_22.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"tatuzinho_costas@17": {
-		"cell": 80,
+	"tatuzinho_costas@22": {
+		"cell": 101,
 		"dirs": 1,
-		"file": "sprite_tatuzinho_costas_17.png",
+		"file": "sprite_tatuzinho_costas_22.png",
 		"frames": 12,
 		"seg": 0
 	},
-	"tatuzinho_frente@17": {
-		"cell": 80,
+	"tatuzinho_frente@22": {
+		"cell": 101,
 		"dirs": 1,
-		"file": "sprite_tatuzinho_frente_17.png",
+		"file": "sprite_tatuzinho_frente_22.png",
 		"frames": 12,
 		"seg": 0
 	},
