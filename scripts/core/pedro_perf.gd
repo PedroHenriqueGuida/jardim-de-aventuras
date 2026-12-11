@@ -59,6 +59,6 @@ func _process(delta: float) -> void:
 		for w in desktop.get_windows_topmost_first():
 			if w.visible:
 				jn += 1
-		line += " janelas=%d tela=%s" % [jn, str(DisplayServer.window_get_size())]
+		line += " janelas=%d tela=%s vis=%s asp=%d" % [jn, str(DisplayServer.window_get_size()), str(desktop.get_tree().root.get_visible_rect().size), desktop.get_tree().root.content_scale_aspect]
 		print(line)
 		_label.text = line.replace(" ", "\n").replace("PERF\n", "")

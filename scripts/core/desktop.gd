@@ -188,17 +188,23 @@ func _update_rotate_hint() -> void:
 		return
 	if not _root_hooked:
 		_root_hooked = true
-		# o navegador avisa antes de terminar de girar: confere de novo logo depois
-		win.size_changed.connect(func():
-			_update_rotate_hint.call_deferred()
-			get_tree().create_timer(0.3).timeout.connect(_update_rotate_hint)
-			get_tree().create_timer(1.0).timeout.connect(_update_rotate_hint))
+		# no navegador o aviso de "girou" nem sempre chega (ou chega antes do
+		# tamanho novo): confere duas vezes por segundo (custa nada)
+		var tm := Timer.new()
+		tm.wait_time = 0.5
+		tm.autostart = true
+		tm.timeout.connect(_update_rotate_hint)
+		add_child(tm)
 	var ws := Vector2(DisplayServer.window_get_size())
 	var portrait := ws.y > ws.x * 1.05
 	if portrait == _portrait_fit:
 		return
 	_portrait_fit = portrait
 	win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP if portrait else Window.CONTENT_SCALE_ASPECT_EXPAND
+	# força o Godot a refazer a escala agora (no navegador só refazia no próximo giro)
+	var cs := win.content_scale_size
+	win.content_scale_size = cs + Vector2i(1, 0)
+	win.content_scale_size = cs
 
 
 
