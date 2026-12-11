@@ -400,6 +400,9 @@ static func _joaninha_side(ci: CanvasItem, t: float, flap: float, k: Dictionary)
 	for s in [0.0, 1.0]:   # antenas
 		var a := Vector2(9.0, -0.5)
 		ci.draw_line(a, a + Vector2(3.5 + s, -4.0 + sin(t * 3.0 + s) * 0.6), dark, 1.0)
+	# asa da frente ANTES do casco: ela sai de baixo dele. Por cima, quando batia
+	# para baixo, cobria o casco de branco e a joaninha parecia piscar.
+	_side_wing(ci, Vector2(0.0, -3.5), 15.0, 4.2, w, wing_c, vein)
 	# carapaça (domo) levantada para trás, abrindo para as asas baterem
 	var open := 0.32 + 0.06 * sin(t * 6.0 * flap)
 	var pivot := Vector2(5.0, 0.0)
@@ -411,7 +414,6 @@ static func _joaninha_side(ci: CanvasItem, t: float, flap: float, k: Dictionary)
 	for sp in [Vector2(-5.0, -3.0), Vector2(-1.0, -5.5), Vector2(2.5, -3.0), Vector2(-6.5, 0.5)]:
 		_dot(ci, pivot + (sp - pivot).rotated(-open), 1.7, dark)
 	_dot(ci, pivot + (Vector2(-2.0, -6.0) - pivot).rotated(-open), 1.2, _col(Color(1, 1, 1, 0.5), k))
-	_side_wing(ci, Vector2(0.0, -3.5), 15.0, 4.2, w, wing_c, vein)
 
 
 static func _abelha_side(ci: CanvasItem, t: float, flap: float, k: Dictionary) -> void:

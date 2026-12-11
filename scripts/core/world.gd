@@ -1473,6 +1473,33 @@ func _on_overlay_input(event: InputEvent) -> void:
 		_drag_to(event.position)   # toque emulado como mouse (e testes)
 
 
+## Celular em pé: o jogo fica numa faixa no meio e sobram partes pretas em cima
+## e embaixo. Um dedo que encosta nessas partes também pilota (dá para jogar
+## com o dedo lá embaixo da tela). Os toques dentro do jogo seguem o caminho
+## normal (o _overlay); aqui só entram os dedos que começaram na parte preta.
+var _bar_fingers := {}
+
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventScreenTouch or event is InputEventScreenDrag):
+		return
+	if mission == null or desktop == null or not desktop.get("_portrait_fit"):
+		_bar_fingers.clear()
+		return
+	var idx: int = event.index
+	if event is InputEventScreenTouch and event.pressed:
+		if get_viewport().get_visible_rect().has_point(event.position):
+			return   # dentro do jogo: caminho normal
+		_bar_fingers[idx] = true
+	elif not _bar_fingers.has(idx):
+		return
+	var ev: InputEvent = event.duplicate()
+	ev.position = _overlay.get_global_transform().affine_inverse() * event.position
+	if event is InputEventScreenTouch and not event.pressed:
+		_bar_fingers.erase(idx)
+	_on_overlay_input(ev)
+	get_viewport().set_input_as_handled()
+
+
 var _last_ptr := Vector2.INF
 var _pilot_finger := -1      ## índice do dedo que pilota (-1 = nenhum)
 var _guided_finger := -1     ## dedo que está arrastando o ajudante guiado
