@@ -208,8 +208,11 @@ func _draw() -> void:
 
 
 func _draw_bg(ci: Control) -> void:
-	GardenScene.draw_cover(ci, ci.size)   # o mesmo jardim do menu (imagem pronta)
-	ci.draw_rect(Rect2(Vector2.ZERO, ci.size), Color(0.0, 0.08, 0.0, 0.18))   # um pouco mais escuro: os insetos se destacam
+	# fundo fosco, liso, com um degradê bem fraquinho (verde-acinzentado):
+	# nada atrás disputa com o inseto que está sendo escolhido
+	var sz := ci.size
+	ci.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(sz.x, 0), sz, Vector2(0, sz.y)]),
+		PackedColorArray([Color(0.2, 0.27, 0.25), Color(0.22, 0.28, 0.24), Color(0.14, 0.2, 0.16), Color(0.13, 0.19, 0.17)]))
 
 
 func _text(font: Font, s: String, pos: Vector2, w: float, fs: int, col: Color) -> void:
