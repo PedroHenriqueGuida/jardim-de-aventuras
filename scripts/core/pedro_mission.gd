@@ -2762,9 +2762,27 @@ func move_factor(pos: Vector2) -> float:
 	return GardenBugs.move_factor(self, pos) if hazard.has("webs") else 1.0
 
 
+## Rodapé: a faixa lá embaixo, atrás da grama da frente (na Horta, a terra das
+## minhocas). Escondido ali, o inseto só alcança quem também está no rodapé
+## ou bem encostado nele; senão, era só ficar lá embaixo atirando em todos.
+const FOOT_NEAR := 40.0   ## px acima do rodapé que ainda contam como "encostado"
+
+
+func foot_y() -> float:
+	var bg = _bg()
+	if bg and bg.ground_active():
+		return bg.front_base_y() - 10.0
+	var a: Rect2 = world.play_area() if world else Rect2(0, 0, 1, 1)
+	return a.end.y - a.size.y * 0.13
+
+
 func can_hit(e: Dictionary, shooter_y: float) -> bool:
 	if e.get("hide", false):
 		return false   # minhoca escondida na terra
+	if shooter_y != INF:
+		var fy := foot_y()
+		if shooter_y > fy:
+			return float(e.pos.y) >= fy - FOOT_NEAR
 	if e.get("low", false):
 		return can_hit_low(shooter_y)
 	if e.has("gpos") or shooter_y == INF:
