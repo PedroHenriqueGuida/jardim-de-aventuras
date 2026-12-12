@@ -73,7 +73,7 @@ static func update(m, e: Dictionary, delta: float, area: Rect2, ship: Vector2) -
 			# quase só de lado, bem devagar
 			if absf(e.vel.x) < 1.0:
 				e.vel.x = sp * (1.0 if fmod(e.seed, 2.0) < 1.0 else -1.0)
-			e.vel = Vector2(signf(e.vel.x) * sp * (0.7 + 0.3 * sin(m.time * 2.0 + e.seed)), sin(m.time * 0.7 + e.seed) * 14.0)
+			e.vel = Vector2(signf(e.vel.x) * sp * (0.7 + 0.3 * sin(m.time * 2.0 + e.seed)), depth_wander(m, e, sp))
 		"minhoca":
 			_worm(m, e, delta, area)
 		"minhoca_terra":   # rasteja de lado lá embaixo da terra
@@ -92,7 +92,7 @@ static func update(m, e: Dictionary, delta: float, area: Rect2, ship: Vector2) -
 		"caramujo":
 			if absf(e.vel.x) < 1.0:
 				e.vel.x = sp * (1.0 if fmod(e.seed, 2.0) < 1.0 else -1.0)
-			e.vel = Vector2(signf(e.vel.x) * sp, 0.0)
+			e.vel = Vector2(signf(e.vel.x) * sp, depth_wander(m, e, sp))
 		"sapo":
 			_frog(m, e, delta, area, ship)
 		"aranha":
@@ -131,7 +131,7 @@ static func update(m, e: Dictionary, delta: float, area: Rect2, ship: Vector2) -
 			else:
 				if absf(e.vel.x) < 1.0:
 					e.vel.x = sp * (1.0 if fmod(e.seed, 2.0) < 1.0 else -1.0)
-				e.vel = Vector2(signf(e.vel.x) * sp, 0.0)
+				e.vel = Vector2(signf(e.vel.x) * sp, depth_wander(m, e, sp))
 				if e.rt <= 0.0:
 					e.roll = true
 					e.hide = true   # enrolado: não leva tiro
@@ -139,7 +139,7 @@ static func update(m, e: Dictionary, delta: float, area: Rect2, ship: Vector2) -
 		"centopeia":
 			if absf(e.vel.x) < 1.0:
 				e.vel.x = sp * (1.0 if fmod(e.seed, 2.0) < 1.0 else -1.0)
-			e.vel = Vector2(signf(e.vel.x) * sp * (0.8 + 0.4 * absf(sin(m.time * 1.3 + e.seed))), 0.0)
+			e.vel = Vector2(signf(e.vel.x) * sp * (0.8 + 0.4 * absf(sin(m.time * 1.3 + e.seed))), depth_wander(m, e, sp))
 		_:
 			return false
 	return true
@@ -164,6 +164,12 @@ static func _frog(m, e: Dictionary, delta: float, area: Rect2, ship: Vector2) ->
 static func tongue(m, e: Dictionary, dir: Vector2, warn: float, length: float) -> void:
 	m.lasers.append({"from": e.pos, "dir": dir, "t": 0.0, "warn": warn, "dur": 0.35, "hit_windows": true,
 		"owner": e, "len": length, "tongue": true})
+
+
+## Rasteiros também vão para o fundo e voltam para a frente (dentro da faixa
+## deles lá embaixo), como a formiga faz: não ficam numa fileira só.
+static func depth_wander(m, e: Dictionary, sp: float) -> float:
+	return sin(m.time * 0.55 + e.seed * 1.7) * sp * 0.7
 
 
 ## Minhoca: sai da terra (0,4 s), fica de fora, se esconde (0,4 s), fica
@@ -508,8 +514,10 @@ static func draw(m, ci: CanvasItem, e: Dictionary, c: Vector2, hit: float) -> bo
 			_spider(ci, c, r, t, hit, e.type == "aranha_tecela")
 		"centopeia", "centopeia_frente", "centopeia_costas":
 			_centipede(ci, c, r, t, hit, e.type)
-		"passarinho", "gaviao":
-			_bird(ci, c, r, t, hit, e.type == "gaviao")
+		"passarinho":
+			_bird(ci, c, r, t, hit, false)
+		"gaviao":
+			_hawk(ci, c, r, t, hit)
 		"tatuzinho", "tatuzinho_frente", "tatuzinho_costas":
 			_pillbug(ci, c, r, t, hit, false)
 		"tatuzinho_bola":
@@ -969,3 +977,65 @@ static func _worm_crawl(ci: CanvasItem, c: Vector2, r: float, t: float, hit: flo
 	_eye(ci, prev + Vector2(r * 0.06, -r * 0.08), r * 0.1, Vector2.RIGHT)
 	for k in 5:   # terrinha
 		_circle(ci, c + Vector2(-r * 1.1 + k * r * 0.55, r * 0.38 + sin(k * 2.0) * r * 0.06), r * 0.1, Color(0.32, 0.22, 0.12))
+
+
+## Gavião de perfil, planando: asas largas e compridas com "dedos" nas pontas,
+## rabo em leque, bico curvo, peito claro listrado e garras à mostra.
+static func _hawk(ci: CanvasItem, c: Vector2, r: float, t: float, hit: float) -> void:
+	var brown := Color(0.5, 0.33, 0.18).lerp(Color.WHITE, hit)
+	var dark := Color(0.3, 0.19, 0.1).lerp(Color.WHITE, hit * 0.5)
+	var cream := Color(0.96, 0.9, 0.78).lerp(Color.WHITE, hit)
+	var flap := sin(t * 3.2)   # bate devagar: mais plana do que bate
+	# asa de lá (mais escura, atrás do corpo)
+	_hawk_wing(ci, c + Vector2(-r * 0.05, -r * 0.2), r * 1.0, -0.35 - 0.35 * flap, dark.darkened(0.15))
+	# rabo em leque
+	var tb := c + Vector2(-r * 0.55, r * 0.05)
+	ci.draw_colored_polygon(PackedVector2Array([tb + Vector2(0, -r * 0.12), tb + Vector2(-r * 0.75, -r * 0.3), tb + Vector2(-r * 0.85, 0),
+		tb + Vector2(-r * 0.75, r * 0.3), tb + Vector2(0, r * 0.14)]), brown)
+	for k in 3:
+		ci.draw_line(tb + Vector2(-r * 0.2, (k - 1) * r * 0.07), tb + Vector2(-r * 0.8, (k - 1) * r * 0.25), dark, 2.0)
+	# corpo comprido e aerodinâmico
+	ci.draw_set_transform(c + Vector2(0, r * 0.02), -0.05, Vector2(1.0, 0.5))
+	ci.draw_circle(Vector2.ZERO, r * 0.68, brown)
+	ci.draw_set_transform(Vector2.ZERO)
+	ci.draw_set_transform(c + Vector2(r * 0.15, r * 0.14), -0.05, Vector2(1.0, 0.42))
+	ci.draw_circle(Vector2.ZERO, r * 0.42, cream)
+	ci.draw_set_transform(Vector2.ZERO)
+	for k in 4:   # listras do peito
+		var p := c + Vector2(-r * 0.05 + k * r * 0.14, r * 0.12 + (k % 2) * r * 0.05)
+		ci.draw_line(p, p + Vector2(r * 0.06, r * 0.03), dark, 2.0)
+	# garras
+	for k in 2:
+		var f := c + Vector2(r * (0.05 + 0.12 * k), r * 0.32)
+		ci.draw_line(f, f + Vector2(r * 0.05, r * 0.18), Color(0.95, 0.75, 0.2), 3.0)
+		for g in 3:
+			ci.draw_line(f + Vector2(r * 0.05, r * 0.18), f + Vector2(r * (0.0 + 0.06 * g), r * 0.26), Color(0.15, 0.1, 0.05), 2.0)
+	# cabeça e bico curvo
+	var hc := c + Vector2(r * 0.68, -r * 0.12)
+	_circle(ci, hc, r * 0.27, brown)
+	_circle(ci, hc + Vector2(r * 0.04, r * 0.08), r * 0.17, cream)
+	ci.draw_colored_polygon(PackedVector2Array([hc + Vector2(r * 0.2, -r * 0.1), hc + Vector2(r * 0.48, -r * 0.03), hc + Vector2(r * 0.45, r * 0.12),
+		hc + Vector2(r * 0.36, r * 0.06), hc + Vector2(r * 0.22, r * 0.08)]), Color(1.0, 0.8, 0.2))
+	ci.draw_line(hc + Vector2(r * 0.45, r * 0.12), hc + Vector2(r * 0.4, r * 0.17), Color(0.2, 0.15, 0.05), 2.5)
+	_eye(ci, hc + Vector2(r * 0.08, -r * 0.06), r * 0.1, Vector2.RIGHT)
+	ci.draw_line(hc + Vector2(-r * 0.06, -r * 0.16), hc + Vector2(r * 0.2, -r * 0.1), Color(0.15, 0.1, 0.05), 3.0)   # sobrancelha brava
+	# asa de cá, por cima do corpo
+	_hawk_wing(ci, c + Vector2(r * 0.05, -r * 0.12), r * 1.15, -0.2 - 0.45 * flap, brown)
+
+
+static func _hawk_wing(ci: CanvasItem, root: Vector2, span: float, ang: float, col: Color) -> void:
+	var d := Vector2.from_angle(ang - PI * 0.5 - 0.35)   # para cima e para trás
+	var side := d.orthogonal()
+	var tip := root + d * span
+	var pts := PackedVector2Array([root + side * span * 0.18, root - side * span * 0.2])
+	# borda de trás com as penas compridas ("dedos")
+	for k in 5:
+		var f := float(k) / 4.0
+		var p := root.lerp(tip, 0.35 + 0.65 * f) - side * span * (0.25 - 0.12 * f)
+		pts.append(p)
+		pts.append(p + d * span * 0.08 - side * span * 0.12)
+	pts.append(tip + d * span * 0.05)
+	pts.append(tip + side * span * 0.08)
+	pts.append(root.lerp(tip, 0.5) + side * span * 0.2)
+	ci.draw_colored_polygon(pts, col)
+	ci.draw_line(root, root.lerp(tip, 0.9), col.lightened(0.15), 2.0)

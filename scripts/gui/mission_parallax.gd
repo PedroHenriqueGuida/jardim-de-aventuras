@@ -169,6 +169,12 @@ func _place_layers() -> void:
 	var tilt := clampf(cam.y / maxf(1.0, h * 0.5 * CAM_RANGE.y), -1.0, 1.0)   # -1 nave no alto, 1 embaixo
 	var lean := clampf(-cam_vel.x * LEAN, -LEAN_MAX, LEAN_MAX)
 	var garden := is_garden()
+	if garden and cam.distance_squared_to(_fl_cam) > 0.04:
+		# as flores andam cada uma com a profundidade do chão onde estão
+		# (as do fundo menos): redesenha a camada delas quando a câmera mexe
+		_fl_cam = cam
+		_flowers_dirty = true
+		_flowers_settle = 2
 	for l in _layers:
 		if l.para:
 			l.para.scroll_offset = -cam * l.depth
@@ -205,6 +211,7 @@ func _set_level(lv: int) -> void:
 	_theme = theme_for(lv)
 	_rng.seed = 7700 + hash(theme_for(lv)) % 1000
 	_items = _gen(theme_for(lv))
+	_fl_order_cache = []
 	_build_layers()
 
 
@@ -864,7 +871,22 @@ func _flower_head(i: int, w: float, h: float) -> Array:
 	var yf: float = m[4] if m.size() > 4 else 0.86 + 0.04 * m[3]
 	var k := _head_persp(yf)
 	var base: float = h * yf
-	return [Vector2(m[0] * w, base - m[1] * float(gstyle().stem) * k), float(m[2]) * float(gstyle().get("head_k", 1.0)) * k]
+	var rad: float = float(m[2]) * float(gstyle().get("head_k", 1.0)) * k
+	var y: float = base - m[1] * float(gstyle().stem) * k
+	# a parte de cima não passa do horizonte do chão (senão parece que flutua no céu)
+	y = maxf(y, h * GROUND_H + rad * 0.35)
+	return [Vector2(m[0] * w, y), rad, base]
+
+
+## Quanto a flor i anda a mais/a menos que a camada das flores: cada uma acompanha
+## a profundidade do chão onde está (a do fundo anda menos que a da frente).
+func _head_shift(i: int) -> Vector2:
+	if _flower_layer == null or not is_instance_valid(_flower_layer):
+		return Vector2.ZERO
+	var m: Array = _items.shrooms[i]
+	var yf: float = m[4] if m.size() > 4 else 0.86 + 0.04 * m[3]
+	var dd: float = _ground_depth_frac(yf) - float(_flower_layer.depth)
+	return Vector2(-cam.x * dd, -cam.y * dd * GROUND_CAM_Y)
 
 
 ## Lá no fundo do chão menor, na frente maior (perspectiva das flores/verduras).
@@ -874,6 +896,7 @@ static func _head_persp(yf: float) -> float:
 
 var _petal_pool = null        ## GardenFX.Pool das pétalas
 var _flowers_dirty := true
+var _fl_cam := Vector2.INF   ## câmera do último desenho das flores
 
 
 func _make_petal_pool() -> void:
@@ -1106,10 +1129,20 @@ func _flower_heads(ci: CanvasItem, w: float, h: float) -> void:
 		return
 	_ensure_flower_tex()
 	var S := float(FLOWER_TEX)
-	for i in _items.shrooms.size():
+	var stems: bool = gstyle().get("stem_line", true)
+	for i in _fl_order():
 		var fh := _flower_head(i, w, h)
-		var c: Vector2 = fh[0]
+		var sh := _head_shift(i)
+		var c: Vector2 = fh[0] + sh
 		var r: float = fh[1]
+		var base: float = float(fh[2]) + sh.y
+		var pk := r / maxf(1.0, float(_items.shrooms[i][2]) * float(gstyle().get("head_k", 1.0)))
+		if stems:   # caule e folhinha (até o chão onde a flor nasce)
+			ci.draw_line(Vector2(c.x, base + 6.0), c, Color(0.2, 0.5, 0.18), maxf(2.0, 5.0 * pk))
+			var lf := Vector2(c.x, lerpf(base, c.y, 0.45))
+			ci.draw_colored_polygon(PackedVector2Array([lf, lf + Vector2(r * 0.9, -r * 0.5), lf + Vector2(r * 1.3, -r * 0.05), lf + Vector2(r * 0.5, r * 0.15)]), Color(0.28, 0.62, 0.22))
+		else:   # verduras e cia: uma sombrinha no chão embaixo
+			PedroDraw.dot(ci, Vector2(c.x, c.y + r * 0.6), r * 0.75, Color(0.2, 0.12, 0.05, 0.25))
 		var spin := 0.0
 		var sc := 1.0
 		if _fl_anim.has(i):
@@ -1125,6 +1158,17 @@ func _flower_heads(ci: CanvasItem, w: float, h: float) -> void:
 		ci.draw_set_transform(c, spin, Vector2(z, z))
 		ci.draw_texture(_flower_tex[i % _flower_tex.size()], Vector2(-S, -S) / 2.0)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+var _fl_order_cache: Array = []
+
+## Ordem de desenho: as do fundo primeiro (as da frente ficam por cima).
+func _fl_order() -> Array:
+	if _fl_order_cache.size() != _items.shrooms.size():
+		var idx: Array = range(_items.shrooms.size())
+		idx.sort_custom(func(a, b): return float(_items.shrooms[a][4] if _items.shrooms[a].size() > 4 else 1.0) < float(_items.shrooms[b][4] if _items.shrooms[b].size() > 4 else 1.0))
+		_fl_order_cache = idx
+	return _fl_order_cache
 
 
 var _fl_cache: Array = []      ## [centro global, raio] de cada flor neste quadro
@@ -1144,7 +1188,7 @@ func _flower_cache() -> void:
 	var off := r.position + Vector2(-cam.x * d, -cam.y * d * GROUND_CAM_Y)
 	for i in _items.shrooms.size():
 		var fh := _flower_head(i, w, r.size.y)
-		var c: Vector2 = off + fh[0]
+		var c: Vector2 = off + fh[0] + _head_shift(i)
 		c.x = r.position.x + fposmod(c.x - r.position.x, w)   # a cópia que está na tela
 		var rad: float = float(fh[1]) * 1.1
 		_fl_cache.append([c, rad])
@@ -1174,7 +1218,7 @@ func flower_center(i: int) -> Vector2:
 	var r := get_global_rect()
 	var d: float = _flower_layer.depth
 	var fh := _flower_head(i, r.size.x, r.size.y)
-	var c: Vector2 = r.position + fh[0] + Vector2(-cam.x * d, -cam.y * d * GROUND_CAM_Y)
+	var c: Vector2 = r.position + fh[0] + _head_shift(i) + Vector2(-cam.x * d, -cam.y * d * GROUND_CAM_Y)
 	c.x = r.position.x + fposmod(c.x - r.position.x, r.size.x)
 	return c
 
@@ -1190,7 +1234,7 @@ func bump_flower(i: int, dir: Vector2) -> void:
 	# pétalas: partículas do Godot (GPU ou CPU), presas na camada das flores
 	_make_petal_pool()
 	if _petal_pool:
-		_petal_pool.fire(fh[0], col, (dir.normalized() + Vector2(0, -1.3)).normalized())
+		_petal_pool.fire(fh[0] + _head_shift(i), col, (dir.normalized() + Vector2(0, -1.3)).normalized())
 
 
 ## Profundidade do chão numa altura dada como fração da tela (0..1).
@@ -1432,23 +1476,7 @@ func _grass(ci: CanvasItem, w: float, h: float, band: int) -> void:
 ## Flores de caule comprido no chão e folhas penduradas de um galho lá em cima.
 func _pantano_near(ci: CanvasItem, w: float, h: float) -> void:
 	var petals := [Color(0.95, 0.4, 0.55), Color(1.0, 0.85, 0.3), Color(0.75, 0.55, 1.0), Color(1.0, 1.0, 1.0)]
-	var i := 0
-	for m in _items.shrooms:
-		var x: float = m[0] * w
-		var yf: float = m[4] if m.size() > 4 else 0.86 + 0.04 * m[3]
-		var pk := _head_persp(yf)
-		var base: float = h * yf
-		var top: float = base - m[1] * float(gstyle().stem) * pk
-		if not gstyle().get("stem_line", true):
-			# horta: a verdura fica no chão; só uma sombrinha embaixo dela
-			PedroDraw.dot(ci, Vector2(x, top + m[2] * 0.6 * pk), m[2] * 0.75 * pk, Color(0.2, 0.12, 0.05, 0.25))
-			i += 1
-			continue
-		ci.draw_line(Vector2(x, base + 10), Vector2(x, top), Color(0.2, 0.5, 0.18), 5.0 * pk)
-		# folhinha no caule
-		var lf := Vector2(x, lerpf(base, top, 0.45))
-		ci.draw_colored_polygon(PackedVector2Array([lf, lf + Vector2(m[2] * 0.9, -m[2] * 0.5), lf + Vector2(m[2] * 1.3, -m[2] * 0.05), lf + Vector2(m[2] * 0.5, m[2] * 0.15)]), Color(0.28, 0.62, 0.22))
-		i += 1   # a cabeça (pétalas) fica em _flower_heads, que mexe quando leva tiro
+	# (os caules das flores ficam em _flower_heads: cada flor anda na profundidade dela)
 	if not gstyle().get("vines", true):
 		return
 	for v in _items.vines:   # folhas penduradas
