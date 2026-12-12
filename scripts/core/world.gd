@@ -897,6 +897,7 @@ func glyph_text() -> String:
 var _rect_cache: Array[Rect2] = []
 ## Direção em que o inseto é desenhado (a mira suavizada, ver _update da nave).
 var _face := Vector2.UP
+var _side_view := 0.0   ## 1 = inseto de perfil, 0 = visto de cima
 var _rect_frame := -1
 
 
@@ -1299,6 +1300,12 @@ func _update_ship(delta: float) -> void:
 	if s.aim != Vector2.ZERO:
 		var fa := lerp_angle(_face.angle(), s.aim.angle(), 1.0 - pow(0.0005, delta))
 		_face = Vector2.from_angle(fa)
+	# de perfil ou visto de cima, com folga: só troca bem longe do meio-termo
+	var ax := absf(_face.x)
+	if ax > 0.68:
+		_side_view = 1.0
+	elif ax < 0.52:
+		_side_view = 0.0
 	var accel := (mv.normalized() + PedroInput.move).limit_length(1.0) * SHIP_ACCEL * k
 	if not touch and _pointer_down and to_ptr.length() > 50.0:
 		accel += to_ptr.normalized() * SHIP_ACCEL * k
@@ -1982,7 +1989,7 @@ func _on_shadow_draw() -> void:
 		if is_ship_flying() and (mission == null or mission.ship_alive()):
 			# o inseto voa: a sombra cai um pouco mais embaixo e mais pequena
 			InsectArt.silhouette(_shadow, ship_state.pos - o + Vector2(6, 14) * (_psc / InsectArt.GAME_SCALE),
-				_face, _psc * 0.9, InsectArt.current(), Time.get_ticks_msec() / 1000.0)
+				_face, _psc * 0.9, InsectArt.current(), Time.get_ticks_msec() / 1000.0, _side_view)
 
 
 func _on_fx_draw() -> void:
@@ -2095,7 +2102,7 @@ func _on_fx_draw() -> void:
 			var gs := 30.0 * psc * (0.85 + 0.3 * pulse)
 			fx_layer.draw_texture_rect(GardenFX.tex("dot"), Rect2(gc - Vector2(gs, gs) / 2.0, Vector2(gs, gs)), false,
 				Color(gl, ga * (0.25 + 0.35 * pulse)))
-		InsectArt.draw(fx_layer, iid, c, f, tnow, psc, ga, Color(0, 0, 0, 0), flap)
+		InsectArt.draw(fx_layer, iid, c, f, tnow, psc, ga, Color(0, 0, 0, 0), flap, _side_view)
 		if InsectArt.GLOW.has(iid):   # brilho por cima, pequeno, no meio do corpo
 			var gl2: Color = InsectArt.GLOW[iid]
 			var p2 := 0.5 + 0.5 * sin(tnow * 3.2)

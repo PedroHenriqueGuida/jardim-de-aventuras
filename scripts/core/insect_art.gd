@@ -65,12 +65,15 @@ static func set_current(id: String) -> void:
 ## flap: velocidade das asas (1 = normal).
 ## Indo para os lados aparece DE PERFIL (virado para onde vai, com o nariz
 ## subindo ou descendo um pouco); indo para cima ou para baixo aparece visto
-## de cima. No meio do caminho um some e o outro aparece.
+## de cima. É um OU outro, nunca os dois meio transparentes: misturados, a
+## sombra aparecia através do inseto e ele ficava escuro, piscando quando a
+## mira mexia. side_view (0 ou 1) vem de quem desenha, com folga para não
+## ficar trocando; sem ele, decide pela direção.
 static func draw(ci: CanvasItem, id: String, c: Vector2, facing: Vector2, t: float, scale := 1.0,
-		alpha := 1.0, tint := Color(0, 0, 0, 0), flap := 1.0) -> void:
-	var side := 0.0
-	if facing.length() > 0.001:
-		side = smoothstep(0.45, 0.75, absf(facing.normalized().x))
+		alpha := 1.0, tint := Color(0, 0, 0, 0), flap := 1.0, side_view := -1.0) -> void:
+	var side := side_view
+	if side < 0.0:
+		side = 1.0 if facing.length() > 0.001 and absf(facing.normalized().x) > 0.6 else 0.0
 	var tex := sheet(id)
 	if tex != null:   # imagens prontas (o normal): 1 desenho por vista
 		var fr := posmod(int(floor(t * float(HZ.get(id, 6.0)) * flap * SHEET_FRAMES)), SHEET_FRAMES)
@@ -188,11 +191,11 @@ static func _draw_top(ci: CanvasItem, id: String, c: Vector2, facing: Vector2, t
 ## Sombra: o próprio desenho pronto do inseto (o nó da sombra é que pinta de
 ## escuro), então tem o formato dele, com patas e asas, e não uma bola.
 static func silhouette(ci: CanvasItem, c: Vector2, facing: Vector2, scale := GAME_SCALE,
-		id := "", t := 0.0) -> void:
+		id := "", t := 0.0, side_view := -1.0) -> void:
 	if id == "":
 		id = current()
 	if sheet(id) != null:
-		draw(ci, id, c, facing, t, scale, 1.0)
+		draw(ci, id, c, facing, t, scale, 1.0, Color(0, 0, 0, 0), 1.0, side_view)
 		return
 	var ang := facing.angle() + PI / 2.0 if facing.length() > 0.001 else 0.0
 	_ell(ci, c, 4.0 * scale, 8.0 * scale, Color.WHITE, ang)
