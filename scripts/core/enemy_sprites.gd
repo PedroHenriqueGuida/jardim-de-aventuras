@@ -46,7 +46,7 @@ const ROTATE := {
 	# Jardim: bichos de perfil, espelhados para o lado em que andam / do jogador
 	"olhudo": "side_ship", "rainha": "side_ship", "verme": "dir", "verme_colossal": "dir",
 	"lagarta": "side", "lesminha": "side", "minhoca": "side", "minhoca_terra": "side", "lagarta_gigante": "dir",
-	"mosquito": "side_ship", "caramujo": "side", "sapo": "side", "sapo_guloso": "side_ship",
+	"mosquito": "side_ship", "caramujo": "side", "sapo": "side", "sapo_guloso": "face",
 	"centopeia": "side", "passarinho": "side", "gaviao": "side", "tatuzinho": "side", "tatuzinho_bola": "spin",
 }
 ## Tipos cujo olhar acompanha a nave (folha com 8 direções).
@@ -100,6 +100,8 @@ func draw(ci: CanvasItem, mission, e: Dictionary, c: Vector2, ship: Vector2, mod
 			mirror = float(e.get("face", 1.0)) < 0.0
 		"side_ship":
 			mirror = ship.x < c.x
+		"face":   # o próprio bicho decide para que lado olha (e.face: 1 = direita); a folha olha para a esquerda
+			mirror = float(e.get("face", 1.0)) > 0.0
 		"dir":
 			var v: Vector2 = e.vel
 			if v.length() > 5.0:

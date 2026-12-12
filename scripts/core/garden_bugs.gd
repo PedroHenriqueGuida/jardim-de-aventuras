@@ -212,8 +212,8 @@ static func tongue_out(m, e: Dictionary) -> bool:
 
 
 ## Língua de sapo: um "laser" cor-de-rosa que sai da boca, com aviso antes.
-static func tongue(m, e: Dictionary, dir: Vector2, warn: float, length: float) -> void:
-	m.lasers.append({"from": e.pos, "dir": dir, "t": 0.0, "warn": warn, "dur": 0.35, "hit_windows": true,
+static func tongue(m, e: Dictionary, dir: Vector2, warn: float, length: float, from := Vector2.INF) -> void:
+	m.lasers.append({"from": e.pos if from == Vector2.INF else from, "dir": dir, "t": 0.0, "warn": warn, "dur": 0.35, "hit_windows": true,
 		"owner": e, "len": length, "tongue": true})
 
 
@@ -290,7 +290,10 @@ static func update_boss(m, e: Dictionary, delta: float, area: Rect2, ship: Vecto
 			# voa carregado por um monte de moscões (desenhados embaixo dele):
 			# passeia balançando pela tela, estica a língua, solta bolhas e
 			# de vez em quando cospe mosquitinhos chatos
-			e.face = -1.0 if ship.x < e.pos.x else 1.0
+			# vira para o jogador, mas com folga (não fica trocando quando ele
+			# passa por cima) e nunca com a língua de fora: ela sai da boca
+			if not tongue_out(m, e) and absf(ship.x - e.pos.x) > e.r * 0.5:
+				e.face = -1.0 if ship.x < e.pos.x else 1.0
 			e.wt = float(e.get("wt", 0.0)) - delta
 			if e.wt <= 0.0:
 				e.wt = m.rng.randf_range(2.0, 3.5)
@@ -299,9 +302,12 @@ static func update_boss(m, e: Dictionary, delta: float, area: Rect2, ship: Vecto
 			var wob := Vector2(sin(m.time * 2.3) * 22.0, sin(m.time * 3.1) * 16.0)   # os moscões não voam firmes
 			e.goal = Vector2(e.get("wgoal", e.pos)) + wob
 			e.max_speed = 150.0 if e.phase == 1 else 210.0
-			if e.cool <= 0.0:   # língua
+			if e.cool <= 0.0:   # língua: só para o lado em que ele está olhando
 				e.cool = 2.6 if e.phase == 1 else 1.8
-				tongue(m, e, to_ship, 0.75, 620.0)
+				var td := to_ship
+				if td.x * float(e.get("face", 1.0)) < 0.0 or td == Vector2.ZERO:
+					td = Vector2(float(e.get("face", 1.0)) * 0.3, 1.0 if to_ship.y >= 0.0 else -1.0).normalized()
+				tongue(m, e, td, 0.75, 620.0, e.pos + Vector2(float(e.get("face", 1.0)) * e.r * 0.55, -e.r * 0.05))
 			if e.cool2 <= 0.0:   # bolhas d'água em leque
 				e.cool2 = 3.4 if e.phase == 1 else 2.4
 				for k in 5:
