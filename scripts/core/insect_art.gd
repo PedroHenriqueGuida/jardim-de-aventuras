@@ -20,7 +20,17 @@ const WING_BIG := 1.4
 ## Tamanho de cada um no jogo (1 = GAME_SCALE).
 const SIZE_K := {"libelula": 0.9, "joaninha": 0.95}
 ## Luzinha que pisca no corpo (como o vaga-lume): cor de cada um.
-const GLOW := {"libelula": Color(0.45, 0.85, 1.0), "joaninha": Color(1.0, 0.5, 0.35)}
+const GLOW := {"libelula": Color(0.45, 0.85, 1.0), "joaninha": Color(1.0, 0.5, 0.35), "vagalume": Color(0.85, 1.0, 0.35)}
+## Onde fica a luzinha (visto de cima, cabeça para cima): o vaga-lume acende o rabinho.
+const GLOW_AT := {"vagalume": Vector2(0, 10)}
+## Gerando as folhas: os movimentos lentos (antenas, pernas, brilho) ficam
+## parados. A folha repete a cada batida de asa; se o brilho mudasse dentro
+## dela, ele voltava de repente a cada volta e o inseto ficava piscando.
+static var _baking := false
+
+
+static func _slow(t: float) -> float:
+	return 0.0 if _baking else t
 
 
 static func size_k(id: String) -> float:
@@ -123,10 +133,12 @@ static func export_sheets(parent: Node, dir: String) -> void:
 		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 		var painter := Node2D.new()
 		painter.draw.connect(func():
+			_baking = true
 			for i in SHEET_FRAMES:
 				var t := float(i) / (SHEET_FRAMES * float(HZ[id]))
 				_draw_top(painter, id, Vector2(px * (i + 0.5), px * 0.5), Vector2.UP, t, SHEET_SCALE, 1.0, Color(0, 0, 0, 0), 1.0)
-				draw_side(painter, id, Vector2(px * (i + 0.5), px * 1.5), Vector2.RIGHT, t, SHEET_SCALE, 1.0, Color(0, 0, 0, 0), 1.0))
+				draw_side(painter, id, Vector2(px * (i + 0.5), px * 1.5), Vector2.RIGHT, t, SHEET_SCALE, 1.0, Color(0, 0, 0, 0), 1.0)
+			_baking = false)
 		vp.add_child(painter)
 		parent.add_child(vp)
 		await RenderingServer.frame_post_draw
@@ -225,7 +237,7 @@ static func _wing_shape(ci: CanvasItem, root: Vector2, length: float, width: flo
 
 static func _antennae(ci: CanvasItem, base_y: float, spread: float, len: float, t: float, col: Color) -> void:
 	for s in [-1.0, 1.0]:
-		var wob := sin(t * 3.0 + s) * 0.12
+		var wob := sin(_slow(t) * 3.0 + s) * 0.12
 		var a := Vector2(s * 1.8, base_y)
 		var b := a + Vector2(s * spread, -len).rotated(wob * s)
 		ci.draw_line(a, b, col, 1.1)
@@ -249,7 +261,7 @@ static func _libelula(ci: CanvasItem, t: float, flap: float, k: Dictionary) -> v
 	var band := _col(Color(0.08, 0.35, 0.5), k)
 	for i in 7:
 		var y := 4.0 + i * 2.9
-		var x := sin(t * 3.0 - i * 0.6) * 0.25 * i
+		var x := sin(_slow(t) * 3.0 - i * 0.6) * 0.25 * i
 		_dot(ci, Vector2(x, y), 2.9 - i * 0.22, band if i % 2 else body)
 	_ell(ci, Vector2(0, -1), 4.6, 5.6, _col(Color(0.14, 0.58, 0.72), k))   # tórax
 	_dot(ci, Vector2(0, -8.5), 3.6, _col(Color(0.12, 0.5, 0.62), k))       # cabeça
@@ -267,7 +279,7 @@ static func _joaninha(ci: CanvasItem, t: float, flap: float, k: Dictionary) -> v
 		var ang: float = PI / 2.0 - s * (0.75 + w * 0.55)
 		_wing_shape(ci, Vector2(s * 2.0, -3.0), 15.0, 4.2 * (0.6 + 0.4 * w), ang, wing_c, vein)
 	# carapaça em duas metades, levantadas um pouco (voando)
-	var open := 0.22 + 0.05 * sin(t * 6.0 * flap)
+	var open := 0.22 + 0.05 * sin(_slow(t) * 6.0 * flap)
 	var pivot := Vector2(0, -7.0)
 	var red := _col(Color(0.92, 0.18, 0.14), k)
 	var dark := _col(Color(0.08, 0.06, 0.06), k)
@@ -323,7 +335,7 @@ static func _abelha(ci: CanvasItem, t: float, flap: float, k: Dictionary) -> voi
 
 
 static func _vagalume(ci: CanvasItem, t: float, flap: float, k: Dictionary) -> void:
-	var pulse := 0.5 + 0.5 * sin(t * 2.6)
+	var pulse := 0.5 + 0.5 * sin(_slow(t) * 2.6)
 	# brilho do rabinho (por baixo de tudo)
 	_dot(ci, Vector2(0, 10.0), 13.0 + pulse * 5.0, _col(Color(0.8, 1.0, 0.3, 0.12 + pulse * 0.1), k))
 	_dot(ci, Vector2(0, 10.0), 7.5 + pulse * 2.0, _col(Color(0.85, 1.0, 0.4, 0.25 + pulse * 0.15), k))
@@ -360,7 +372,7 @@ static func _side_wing(ci: CanvasItem, root: Vector2, length: float, width: floa
 static func _side_legs(ci: CanvasItem, xs: Array, y0: float, y1: float, t: float, col: Color, width := 1.1) -> void:
 	for i in xs.size():
 		var x: float = xs[i]
-		var sw := sin(t * 3.0 + i * 1.7) * 1.2
+		var sw := sin(_slow(t) * 3.0 + i * 1.7) * 1.2
 		var knee := Vector2(x + 1.5 + sw * 0.3, lerpf(y0, y1, 0.55))
 		ci.draw_polyline(PackedVector2Array([Vector2(x, y0), knee, Vector2(x - 1.0 + sw, y1)]), col, width)
 
@@ -378,7 +390,7 @@ static func _libelula_side(ci: CanvasItem, t: float, flap: float, k: Dictionary)
 	var band := _col(Color(0.08, 0.35, 0.5), k)
 	for i in 7:   # abdômen comprido para trás
 		var x := -5.0 - i * 3.0
-		_dot(ci, Vector2(x, sin(t * 3.0 - i * 0.6) * 0.18 * i + i * 0.15), 2.8 - i * 0.2, band if i % 2 else body)
+		_dot(ci, Vector2(x, sin(_slow(t) * 3.0 - i * 0.6) * 0.18 * i + i * 0.15), 2.8 - i * 0.2, band if i % 2 else body)
 	_ell(ci, Vector2(0.5, 0), 5.0, 4.4, _col(Color(0.14, 0.58, 0.72), k))
 	_dot(ci, Vector2(7.0, -0.5), 3.8, _col(Color(0.12, 0.5, 0.62), k))
 	_dot(ci, Vector2(8.0, -1.6), 3.0, _col(Color(0.08, 0.3, 0.45), k))   # olhão
@@ -399,12 +411,12 @@ static func _joaninha_side(ci: CanvasItem, t: float, flap: float, k: Dictionary)
 	_dot(ci, Vector2(8.8, 0.6), 1.2, _col(Color(1, 1, 1), k))
 	for s in [0.0, 1.0]:   # antenas
 		var a := Vector2(9.0, -0.5)
-		ci.draw_line(a, a + Vector2(3.5 + s, -4.0 + sin(t * 3.0 + s) * 0.6), dark, 1.0)
+		ci.draw_line(a, a + Vector2(3.5 + s, -4.0 + sin(_slow(t) * 3.0 + s) * 0.6), dark, 1.0)
 	# asa da frente ANTES do casco: ela sai de baixo dele. Por cima, quando batia
 	# para baixo, cobria o casco de branco e a joaninha parecia piscar.
 	_side_wing(ci, Vector2(0.0, -3.5), 15.0, 4.2, w, wing_c, vein)
 	# carapaça (domo) levantada para trás, abrindo para as asas baterem
-	var open := 0.32 + 0.06 * sin(t * 6.0 * flap)
+	var open := 0.32 + 0.06 * sin(_slow(t) * 6.0 * flap)
 	var pivot := Vector2(5.0, 0.0)
 	var dome := PackedVector2Array()
 	for i in 13:
@@ -434,12 +446,12 @@ static func _abelha_side(ci: CanvasItem, t: float, flap: float, k: Dictionary) -
 		_dot(ci, Vector2(2.0, -0.5) + Vector2.from_angle(i * 1.05) * 4.0, 1.4, _col(Color(0.9, 0.68, 0.25), k))
 	_dot(ci, Vector2(7.5, 0.5), 3.6, black)
 	_dot(ci, Vector2(8.5, -0.5), 1.2, _col(Color(1, 1, 1, 0.9), k))
-	ci.draw_line(Vector2(9.0, -2.0), Vector2(12.0, -6.0 + sin(t * 3.0) * 0.6), black, 1.0)
+	ci.draw_line(Vector2(9.0, -2.0), Vector2(12.0, -6.0 + sin(_slow(t) * 3.0) * 0.6), black, 1.0)
 	_side_wing(ci, Vector2(1.0, -4.5), 12.0, 4.6, w, wing_c, vein)
 
 
 static func _vagalume_side(ci: CanvasItem, t: float, flap: float, k: Dictionary) -> void:
-	var pulse := 0.5 + 0.5 * sin(t * 2.6)
+	var pulse := 0.5 + 0.5 * sin(_slow(t) * 2.6)
 	_dot(ci, Vector2(-9.0, 1.0), 12.0 + pulse * 5.0, _col(Color(0.8, 1.0, 0.3, 0.12 + pulse * 0.1), k))
 	_dot(ci, Vector2(-9.0, 1.0), 7.0 + pulse * 2.0, _col(Color(0.85, 1.0, 0.4, 0.25 + pulse * 0.15), k))
 	var brown := _col(Color(0.3, 0.2, 0.14), k)
@@ -454,4 +466,4 @@ static func _vagalume_side(ci: CanvasItem, t: float, flap: float, k: Dictionary)
 	_ell(ci, Vector2(4.5, -1.5), 3.6, 3.0, _col(Color(0.95, 0.48, 0.2), k))   # escudo laranja
 	_dot(ci, Vector2(8.0, 0.0), 2.6, brown)
 	_dot(ci, Vector2(8.8, -0.6), 0.9, _col(Color(1, 1, 1, 0.9), k))
-	ci.draw_line(Vector2(9.0, -1.5), Vector2(12.5, -5.5 + sin(t * 3.0) * 0.6), brown, 1.0)
+	ci.draw_line(Vector2(9.0, -1.5), Vector2(12.5, -5.5 + sin(_slow(t) * 3.0) * 0.6), brown, 1.0)

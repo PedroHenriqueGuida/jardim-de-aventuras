@@ -895,6 +895,8 @@ func glyph_text() -> String:
 ## Retângulos de janelas e ícones guardados uma vez por quadro: a maioria dos
 ## tiros está no vazio e sai daqui sem consultar janela por janela.
 var _rect_cache: Array[Rect2] = []
+## Direção em que o inseto é desenhado (a mira suavizada, ver _update da nave).
+var _face := Vector2.UP
 var _rect_frame := -1
 
 
@@ -1290,6 +1292,13 @@ func _update_ship(delta: float) -> void:
 			s.aim = moved.normalized()
 	elif to_ptr.length() > 6.0:
 		s.aim = to_ptr.normalized()
+	# Para onde o inseto APARECE virado: segue a mira girando rápido, mas sem
+	# pular. A mira automática troca de alvo de um quadro para o outro (um
+	# morre, outro fica perto, o rasteiro sai do alcance) e o desenho ficava
+	# trocando entre de perfil e visto de cima: o inseto piscava.
+	if s.aim != Vector2.ZERO:
+		var fa := lerp_angle(_face.angle(), s.aim.angle(), 1.0 - pow(0.0005, delta))
+		_face = Vector2.from_angle(fa)
 	var accel := (mv.normalized() + PedroInput.move).limit_length(1.0) * SHIP_ACCEL * k
 	if not touch and _pointer_down and to_ptr.length() > 50.0:
 		accel += to_ptr.normalized() * SHIP_ACCEL * k
@@ -1973,7 +1982,7 @@ func _on_shadow_draw() -> void:
 		if is_ship_flying() and (mission == null or mission.ship_alive()):
 			# o inseto voa: a sombra cai um pouco mais embaixo e mais pequena
 			InsectArt.silhouette(_shadow, ship_state.pos - o + Vector2(6, 14) * (_psc / InsectArt.GAME_SCALE),
-				ship_state.aim, _psc * 0.9, InsectArt.current(), Time.get_ticks_msec() / 1000.0)
+				_face, _psc * 0.9, InsectArt.current(), Time.get_ticks_msec() / 1000.0)
 
 
 func _on_fx_draw() -> void:
@@ -2065,7 +2074,7 @@ func _on_fx_draw() -> void:
 	if is_ship_flying() and not blink:
 		var ga := 0.35 if me_ghost else 1.0
 		var c: Vector2 = ship_state.pos - origin
-		var f: Vector2 = ship_state.aim
+		var f: Vector2 = _face
 		var rr := Vector2(-f.y, f.x)
 		# Jardim de Aventuras: o inseto escolhido no lugar da nave (acelerando, as asas batem mais rápido)
 		var flap := 1.6 if ship_state.get("accel", false) and not me_ghost else 1.0
@@ -2076,18 +2085,22 @@ func _on_fx_draw() -> void:
 		var psc := InsectArt.GAME_SCALE * InsectArt.size_k(iid) * lerpf(PLAYER_FAR, PLAYER_NEAR, yk)
 		_psc = psc
 		var tnow := Time.get_ticks_msec() / 1000.0
-		if InsectArt.GLOW.has(iid):   # luzinha piscando por baixo (asas da libélula, casco da joaninha)
+		# a luz fica no meio do corpo, ou no rabinho (vaga-lume), virando com o inseto
+		var gc := c
+		if InsectArt.GLOW_AT.has(iid) and f.length() > 0.001:
+			gc = c + (InsectArt.GLOW_AT[iid] as Vector2).rotated(f.angle() + PI / 2.0) * psc
+		if InsectArt.GLOW.has(iid):   # luzinha piscando por baixo (asas da libélula, casco da joaninha, rabinho do vaga-lume)
 			var gl: Color = InsectArt.GLOW[iid]
 			var pulse := 0.5 + 0.5 * sin(tnow * 3.2)
 			var gs := 30.0 * psc * (0.85 + 0.3 * pulse)
-			fx_layer.draw_texture_rect(GardenFX.tex("dot"), Rect2(c - Vector2(gs, gs) / 2.0, Vector2(gs, gs)), false,
+			fx_layer.draw_texture_rect(GardenFX.tex("dot"), Rect2(gc - Vector2(gs, gs) / 2.0, Vector2(gs, gs)), false,
 				Color(gl, ga * (0.25 + 0.35 * pulse)))
 		InsectArt.draw(fx_layer, iid, c, f, tnow, psc, ga, Color(0, 0, 0, 0), flap)
 		if InsectArt.GLOW.has(iid):   # brilho por cima, pequeno, no meio do corpo
 			var gl2: Color = InsectArt.GLOW[iid]
 			var p2 := 0.5 + 0.5 * sin(tnow * 3.2)
 			var g2 := 12.0 * psc
-			fx_layer.draw_texture_rect(GardenFX.tex("dot"), Rect2(c - Vector2(g2, g2) / 2.0, Vector2(g2, g2)), false,
+			fx_layer.draw_texture_rect(GardenFX.tex("dot"), Rect2(gc - Vector2(g2, g2) / 2.0, Vector2(g2, g2)), false,
 				Color(gl2.lightened(0.5), ga * 0.45 * p2))
 		if me_ghost:
 			var prog: float = mission.my_revive if coop and coop.is_guest() else float(mission.revive.get("", 0.0)) / PedroMission.REVIVE_T
