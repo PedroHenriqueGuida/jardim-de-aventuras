@@ -585,11 +585,13 @@ func on_tap() -> void:
 		timer = 2.0
 		_banner(cur.get("titulo", "Fase %d" % (level + 1)), cur.name, 2.2)
 		_bus_play("voar", Vector2.INF, 0.6)
-	elif state == "over":
-		start(world, game, level)
+	elif state == "over":   # de novo (tela de espera antes: preparar a fase trava um pouco)
+		state = "loading"
+		world.after_cover(start.bind(world, game, level))
 	elif state == "won":
 		if level + 1 < all.size():
-			start(world, game, level + 1, -1, carry)
+			state = "loading"
+			world.after_cover(start.bind(world, game, level + 1, -1, carry))
 		elif not PedroGroups.missing().is_empty():
 			world.offer_next_group()   # "baixar o Grupo 2 e continuar?"
 		else:

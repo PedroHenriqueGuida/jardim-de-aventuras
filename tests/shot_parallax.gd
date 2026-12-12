@@ -17,6 +17,7 @@ func _run() -> void:
 	var game = w.content
 	for lv in 5:
 		game.start_mission(lv, 3)
+		await create_timer(0.2).timeout   # covered: começa depois da tela de espera
 		var m: PedroMission = d.world.mission
 		m.invuln = 999.0
 		await create_timer(3.4).timeout

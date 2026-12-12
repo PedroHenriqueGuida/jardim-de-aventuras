@@ -31,6 +31,7 @@ func _run() -> void:
 	await process_frame
 	var world: PedroWorld = d.world
 	await world.start_mission(w.content, 4)
+	await create_timer(0.2).timeout   # covered: começa depois da tela de espera
 	for i in 3:
 		await process_frame
 	var m: PedroMission = world.mission
@@ -58,6 +59,7 @@ func _run() -> void:
 
 	# --- troca de grupo no meio: avisa
 	await world.start_mission(w.content, 4)
+	await create_timer(0.2).timeout   # covered: começa depois da tela de espera
 	for i in 3:
 		await process_frame
 	world.mission.state = "wave"

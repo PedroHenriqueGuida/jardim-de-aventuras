@@ -12,6 +12,7 @@ func _run() -> void:
 	for n in d.find_children("*", "ShipGame", true, false):
 		game = n
 	game.start_mission(0, 3)
+	await create_timer(0.2).timeout   # covered: começa depois da tela de espera
 	await create_timer(0.6).timeout
 	root.get_texture().get_image().save_png("/home/claude/shots/carregando.png")
 	await create_timer(3.0).timeout

@@ -26,6 +26,7 @@ func _run() -> void:
 		co.players[id] = {"pos": Vector2.INF, "aim": Vector2.UP, "fire": false, "cool": 0.0, "piloto": id.right(1).to_upper(),
 			"ci": ids.find(id) + 1, "seen_bomb": 0, "seen_tap": 0, "last_recv": 1e9}
 	await world.start_mission(w.content, 0)
+	await create_timer(0.2).timeout   # covered: começa depois da tela de espera
 	for i in 3:
 		await process_frame
 	var m: PedroMission = world.mission

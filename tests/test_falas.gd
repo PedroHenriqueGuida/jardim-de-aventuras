@@ -20,6 +20,7 @@ func _run() -> void:
 	# --- desktop escondido por padrão (sozinho também); dá para desligar
 	PedroSettings.set_value("jogo", "esconder_desktop", null)
 	await world.start_mission(w.content, 0)
+	await create_timer(0.2).timeout   # covered: começa depois da tela de espera
 	for i in 3:
 		await process_frame
 	_ok("sozinho: desktop escondido por padrão", not d.icons_layer.visible)
@@ -38,6 +39,7 @@ func _run() -> void:
 	co.players["web:a"] = {"pos": Vector2.INF, "aim": Vector2.UP, "fire": false, "cool": 0.0, "piloto": "Ana",
 		"ci": 1, "seen_bomb": 0, "seen_tap": 0, "last_recv": 1e9}
 	await world.start_mission(w.content, 0)
+	await create_timer(0.2).timeout   # covered: começa depois da tela de espera
 	for i in 3:
 		await process_frame
 	var c: Vector2 = world.play_area().get_center()

@@ -12,6 +12,7 @@ func _run() -> void:
 	for n in d.find_children("*", "ShipGame", true, false):
 		game = n
 	game.start_mission(1, 3)
+	await create_timer(0.2).timeout   # covered: começa depois da tela de espera
 	await create_timer(3.0).timeout
 	var w = d.world
 	var a: Rect2 = w.play_area()

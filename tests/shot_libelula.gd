@@ -13,6 +13,7 @@ func _run() -> void:
 		game = n
 	InsectArt.set_current("libelula")
 	game.start_mission(0, 3)
+	await create_timer(0.2).timeout   # covered: começa depois da tela de espera
 	await create_timer(0.6).timeout
 	root.get_texture().get_image().save_png("/home/claude/shots/lib_a.png")
 	await create_timer(12.0).timeout

@@ -47,6 +47,7 @@ func _run() -> void:
 
 	# ---------- liberação por fase
 	game.start_mission(0, 3)
+	await create_timer(0.2).timeout   # covered: começa depois da tela de espera
 	var m: PedroMission = world.mission
 	_ok("fase 1: os básicos e a bomba", m.available("triplo") and m.available("bomba") and not m.available("laser"))
 	_ok("começa com 2 bombas (Aero Fighters)", m.bombs == PedroMission.START_BOMBS and m.bomb_slots().size() == 2)
@@ -74,6 +75,7 @@ func _run() -> void:
 	await _frames(2)
 
 	game.start_mission(1, 3)
+	await create_timer(0.2).timeout   # covered: começa depois da tela de espera
 	m = world.mission
 	m.invuln = 999.0
 	_ok("fase 2 estreia laser e espalhado", m.new_powers().has("laser") and m.new_powers().has("espalhado"))

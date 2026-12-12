@@ -15,12 +15,14 @@ func _run() -> void:
 	for n in d.find_children("*", "ShipGame", true, false):
 		game = n
 	game.start_mission(0, 3)
+	await create_timer(0.2).timeout   # covered: começa depois da tela de espera
 	await create_timer(5.0).timeout
 	_snap("v1")
 	d.world.dock_ship()
 	await create_timer(2.0).timeout
 	_snap("v1_fora")
 	game.start_mission(0, 3)
+	await create_timer(0.2).timeout   # covered: começa depois da tela de espera
 	await create_timer(5.0).timeout
 	_snap("v2")
 	var bg = d.mission_bg

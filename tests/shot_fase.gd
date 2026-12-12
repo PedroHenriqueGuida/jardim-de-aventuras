@@ -20,6 +20,7 @@ func _run() -> void:
 	for n in d.find_children("*", "ShipGame", true, false):
 		game = n
 	game.start_mission(lv, 3)
+	await create_timer(0.2).timeout   # covered: começa depois da tela de espera
 	var m = d.world.mission
 	if low:   # segura o inseto lá embaixo
 		var hold := func():

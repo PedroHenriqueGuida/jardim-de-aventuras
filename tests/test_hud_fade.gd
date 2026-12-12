@@ -24,6 +24,7 @@ func _run() -> void:
 	await process_frame
 	var world: PedroWorld = d.world
 	w.content.start_mission(0, 5)
+	await create_timer(0.2).timeout   # covered: começa depois da tela de espera
 	var m: PedroMission = world.mission
 	m.invuln = 9999.0
 	await create_timer(0.3).timeout

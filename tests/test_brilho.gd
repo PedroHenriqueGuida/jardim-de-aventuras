@@ -18,6 +18,7 @@ func _run() -> void:
 	world.set_glow(true)
 	var w = d._open.get("nave")
 	await world.start_mission(w.content, 0)
+	await create_timer(0.2).timeout   # covered: começa depois da tela de espera
 	for i in 3:
 		await process_frame
 	var gm: MultiMesh = world._glow_batch.multimesh

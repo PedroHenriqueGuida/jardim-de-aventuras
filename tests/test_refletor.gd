@@ -15,6 +15,7 @@ func _run() -> void:
 	var w = d._open.get("nave") if d._open.has("nave") else d.open_app("nave")
 	var world = d.world
 	await world.start_mission(w.content, 0)
+	await create_timer(0.2).timeout   # covered: começa depois da tela de espera
 	for i in 3:
 		await process_frame
 	var m: PedroMission = world.mission

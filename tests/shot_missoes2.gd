@@ -23,6 +23,7 @@ func _run() -> void:
 	var area: Rect2 = d.world.play_area()
 	# bônus
 	game.start_mission(5, 7)
+	await create_timer(0.2).timeout   # covered: começa depois da tela de espera
 	var m: PedroMission = d.world.mission
 	m.invuln = 9999
 	await create_timer(5.5).timeout

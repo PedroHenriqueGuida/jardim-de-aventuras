@@ -138,7 +138,8 @@ func setup(p_desktop, p_fx_layer: Control) -> void:
 	_talk_btn.text = "Falar"
 	_talk_btn.focus_mode = Control.FOCUS_NONE
 	_bold_button(_talk_btn)
-	_talk_btn.pressed.connect(func(): chat.open_menu(_overlay, _talk_btn.global_position + Vector2(0, -8)))
+	_talk_btn.pressed.connect(func(): chat.open_menu(_overlay, _talk_btn.global_position + Vector2(0, _talk_btn.size.y + 8)))
+	_build_pause()
 	for st in ["normal", "hover", "pressed"]:
 		_talk_btn.add_theme_stylebox_override(st, sb)
 	_talk_btn.visible = false
@@ -389,9 +390,14 @@ func warmup(m) -> void:
 	var t0 := Time.get_ticks_msec()
 	var t_sp := -1
 	var t_bg := -1
+	var frames := 0
 	while true:
 		await get_tree().process_frame
+		frames += 1
+		if frames == 2:
+			hide_cover()   # a tela de carregar da missão já está na frente
 		if my != _warm_id or mission != m:
+			hide_cover()
 			break
 		var sp_ok: bool = sprites == null or sprites.pending_count() == 0
 		var bg_ok: bool = desktop == null or desktop.mission_bg == null or desktop.mission_bg.warm_ready(m.level)
@@ -520,6 +526,8 @@ func dock_ship() -> void:
 		game.ship = local if inside else game.size / 2
 		game.in_world = false
 	ship_state = {}
+	if is_paused():
+		close_pause()
 	_pointer_down = false
 	_pointer_down_touch = false
 	_overlay.visible = false
@@ -578,7 +586,70 @@ static func hud_size() -> float:
 	return float(PedroSettings.get_value("jogo", "placar", def))
 
 
+## Tela de espera que aparece NA HORA, antes do trabalho pesado: sem ela o
+## jogo parecia travado (no celular, um tempão) antes da tela de carregar.
+## Igual ao começo da tela "Carregando o jardim" da missão (que a substitui).
+var _cover: CanvasLayer
+var _cover_ctl: Control
+var _cover_text := ""
+
+
+func show_cover(text := "Carregando o jardim") -> void:
+	if _cover == null:
+		_cover = CanvasLayer.new()
+		_cover.layer = 120
+		_cover_ctl = Control.new()
+		_cover_ctl.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_cover_ctl.mouse_filter = Control.MOUSE_FILTER_STOP
+		_cover_ctl.draw.connect(_draw_cover)
+		_cover.add_child(_cover_ctl)
+		add_child(_cover)
+	_cover_text = text
+	_cover.visible = true
+	_cover_ctl.queue_redraw()
+
+
+func hide_cover() -> void:
+	if _cover != null:
+		_cover.visible = false
+
+
+func cover_visible() -> bool:
+	return _cover != null and _cover.visible
+
+
+func _draw_cover() -> void:
+	var r := Rect2(Vector2.ZERO, _cover_ctl.size)
+	_cover_ctl.draw_rect(r, Color(0.10, 0.22, 0.14))
+	_cover_ctl.draw_rect(Rect2(Vector2(0, r.size.y * 0.72), Vector2(r.size.x, r.size.y * 0.28)), Color(0.13, 0.30, 0.16))
+	var font := ThemeDB.fallback_font
+	var c := r.get_center()
+	var hk := clampf(r.size.y / 720.0, 0.8, 2.0)
+	var fs := int(34 * hk)
+	var t1 := _cover_text + "..."
+	var w := font.get_string_size(t1, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var p := Vector2(c.x - w / 2.0, c.y - 30.0 * hk)
+	_cover_ctl.draw_string_outline(font, p, t1, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(6 * hk), Color(0, 0, 0, 0.6))
+	_cover_ctl.draw_string(font, p, t1, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.95, 0.7))
+	var bw := minf(r.size.x * 0.5, 520.0 * hk)
+	var bar := Rect2(c.x - bw / 2.0, c.y + 40.0 * hk, bw, 14.0 * hk)
+	_cover_ctl.draw_rect(bar, Color(0, 0, 0, 0.35))
+	_cover_ctl.draw_rect(bar, Color(1, 1, 1, 0.5), false, 2.0)
+
+
+## Mostra a tela de espera, deixa ela ser desenhada (2 quadros) e só então faz
+## o trabalho pesado `cb`.
+func after_cover(cb: Callable, text := "Carregando o jardim") -> void:
+	show_cover(text)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	cb.call()
+
+
 func start_mission(game, level: int, seed := -1, help := false) -> void:
+	if not cover_visible():   # primeiro a tela de espera, depois o resto
+		after_cover(start_mission.bind(game, level, seed, help))
+		return
 	# troca para o zoom da missão antes de tudo: a fase já começa com a tela
 	# no tamanho novo (sem "pulo" no meio do jogo)
 	# (o Godot ajusta o tamanho da tela na hora: a área de jogo já sai certa)
@@ -748,6 +819,113 @@ func _button_font_size() -> int:
 	return clampi(roundi(9.0 * k), 18, 32)
 
 
+# ---------------------------------------------------------------- pausa
+## Na missão, os botões de baixo tampavam o jogo: agora é uma bolinha de pausa
+## no canto. Ela pausa e abre o menu (Continuar, Ajustes, Sair da missão).
+var _pause_btn: Button
+var _pause_panel: Control
+var _pause_box: VBoxContainer
+var _pause_ajustes: Button
+var _esc_key := false
+
+
+func _build_pause() -> void:
+	_pause_btn = Button.new()
+	_pause_btn.text = "II"
+	_pause_btn.focus_mode = Control.FOCUS_NONE
+	_pause_btn.tooltip_text = "Pausar (Esc)"
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.06, 0.16, 0.08, 0.72)
+	sb.border_color = Color(0.85, 1.0, 0.75, 0.85)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(999)
+	var sb2: StyleBoxFlat = sb.duplicate()
+	sb2.bg_color = Color(0.2, 0.42, 0.18, 0.9)
+	for st in ["normal", "focus"]:
+		_pause_btn.add_theme_stylebox_override(st, sb)
+	for st in ["hover", "pressed"]:
+		_pause_btn.add_theme_stylebox_override(st, sb2)
+	_bold_button(_pause_btn)
+	_pause_btn.pressed.connect(open_pause)
+	_pause_btn.visible = false
+	_overlay.add_child(_pause_btn)
+
+	_pause_panel = Control.new()
+	_pause_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_pause_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_pause_panel.visible = false
+	var dim := ColorRect.new()
+	dim.color = Color(0.0, 0.05, 0.02, 0.6)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pause_panel.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pause_panel.add_child(center)
+	_pause_box = VBoxContainer.new()
+	_pause_box.add_theme_constant_override("separation", 14)
+	center.add_child(_pause_box)
+	var title := Label.new()
+	title.text = "Pausado"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_override("font", ShipTitle.bold_font())
+	title.add_theme_constant_override("outline_size", 6)
+	title.add_theme_color_override("font_outline_color", Color(0.02, 0.08, 0.03))
+	title.add_theme_color_override("font_color", Color(1.0, 0.95, 0.7))
+	_pause_box.add_child(title)
+	var cont := _pause_item("Continuar", Color(0.55, 0.9, 0.35), close_pause)
+	_pause_ajustes = _pause_item("Ajustes", Color(0.45, 0.8, 1.0), func(): _open_mission_menu())
+	_pause_item("Sair da missão", Color(1.0, 0.5, 0.4), exit_mission)
+	cont.grab_focus.call_deferred()
+	_overlay.add_child(_pause_panel)
+
+
+func _pause_item(text: String, col: Color, cb: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	ShipTitle.style_button(b, col)
+	b.pressed.connect(cb)
+	_pause_box.add_child(b)
+	return b
+
+
+## Sair da missão com a tela de espera: voltar ao menu também trava um pouco
+## (o menu e o zoom normal voltam); a tela aparece antes e some depois.
+func exit_mission() -> void:
+	close_pause()
+	show_cover("Voltando ao menu")
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	dock_ship()
+	for k in 3:
+		await get_tree().process_frame
+	hide_cover()
+
+
+func open_pause() -> void:
+	if mission == null or _pause_panel.visible:
+		return
+	_pause_panel.visible = true
+	menu_open = true   # tudo para (o _process sai cedo)
+	_pause_btn.visible = false
+	_talk_btn.visible = false
+	var fs := clampi(_button_font_size() + 4, 22, 36)
+	for c in _pause_box.get_children():
+		c.add_theme_font_size_override("font_size", fs + (10 if c is Label else 0))
+		if c is Button:
+			c.custom_minimum_size = Vector2(fs * 11.0, fs * 2.2)
+
+
+func close_pause() -> void:
+	_pause_panel.visible = false
+	menu_open = false
+
+
+func is_paused() -> bool:
+	return _pause_panel != null and _pause_panel.visible
+
+
 ## Menu "Ajustes" da missão: muda e já aplica (o jogo fica pausado com ele aberto).
 func set_mission_zoom(z: float) -> void:
 	PedroSettings.set_value("jogo", "zoom_missao", z)
@@ -811,13 +989,15 @@ func _open_mission_menu() -> void:
 			else:
 				set_hud_size(md[1]))
 	pm.popup_hide.connect(func():
-		menu_open = false
+		menu_open = is_paused()   # volta para a tela de pausa (continua parado)
 		pm.queue_free())
 	add_child(pm)
 	menu_open = true
-	var b := _menu_btn.get_global_rect()
+	var b := _pause_ajustes.get_global_rect() if is_paused() else _menu_btn.get_global_rect()
 	pm.popup(Rect2i(Vector2i(b.position.x, b.position.y - 10), Vector2i.ZERO))
 	pm.position.y = int(b.position.y - pm.size.y - 6)
+	if pm.position.y < 0:   # não cabe acima: no meio da tela
+		pm.position = Vector2i((get_viewport().get_visible_rect().size - Vector2(pm.size)) / 2.0)
 
 
 func in_mission() -> bool:
@@ -1017,8 +1197,16 @@ func _process(delta: float) -> void:
 		light_mode = true
 	elif light_mode and _frame_ms < 21.0:
 		light_mode = false
+	# Esc: na missão, pausa / continua (sair é pelo menu da pausa)
+	var esc := Input.is_key_pressed(KEY_ESCAPE)
+	if esc and not _esc_key and mission != null and is_ship_flying():
+		if is_paused():
+			close_pause()
+		elif not menu_open:
+			open_pause()
+	_esc_key = esc
 	if menu_open:
-		return   # menu "Ajustes" aberto: tudo parado esperando
+		return   # pausa ou menu "Ajustes" aberto: tudo parado esperando
 	var bounds: Rect2 = desktop.get_global_rect().grow(40.0)
 	_update_projectiles(delta, bounds)
 	_update_rocks(delta, bounds)
@@ -1253,7 +1441,7 @@ func _update_ship(delta: float) -> void:
 	if not is_instance_valid(game) or not game.is_inside_tree():
 		dock_ship()
 		return
-	if _key(KEY_ESCAPE):
+	if _key(KEY_ESCAPE) and mission == null:
 		dock_ship()
 		return
 	var enter := _key(KEY_ENTER)
@@ -2000,13 +2188,20 @@ func _on_fx_draw() -> void:
 			fx_layer.size.y - desktop.bar_h() - _back_btn.size.y - 10.0)
 		var fs := _button_font_size()   # acompanha o tamanho do placar
 		if _back_btn.get_theme_font_size("font_size") != fs:
-			for b in [_back_btn, _menu_btn, _talk_btn]:
+			for b in [_back_btn, _menu_btn, _talk_btn, _pause_btn]:
 				b.add_theme_font_size_override("font_size", fs)
 				b.reset_size()
-		_menu_btn.visible = mission != null
-		_menu_btn.position = _back_btn.position + Vector2(_back_btn.size.x + 12.0, 0.0)
-		_talk_btn.visible = mission != null and chat != null and chat.can_talk()
-		_talk_btn.position = _back_btn.position - Vector2(_talk_btn.size.x + 12.0, 0.0)
+		# na missão: só a bolinha de pausa no canto (e o Falar, em grupo, ao lado)
+		var in_m := mission != null
+		_back_btn.visible = not in_m
+		_menu_btn.visible = false
+		_pause_btn.visible = in_m and not is_paused()
+		var ps := float(fs) * 2.3
+		_pause_btn.custom_minimum_size = Vector2(ps, ps)
+		_pause_btn.size = Vector2(ps, ps)
+		_pause_btn.position = Vector2(14.0, 14.0)
+		_talk_btn.visible = in_m and chat != null and chat.can_talk() and not is_paused()
+		_talk_btn.position = _pause_btn.position + Vector2(ps + 12.0, (ps - _talk_btn.size.y) / 2.0)
 
 	for r in _rocks:
 		var pts := PackedVector2Array()

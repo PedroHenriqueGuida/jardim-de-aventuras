@@ -159,7 +159,7 @@ static func _frog(m, e: Dictionary, delta: float, area: Rect2, ship: Vector2) ->
 ## Mosquito: fica um tempo parado no ar, indo devagar de um lado para o outro
 ## e tremendo; aí dispara rápido para outro ponto e chega com um tranco
 ## elástico (passa um pouco do ponto e volta).
-const MQ_DASH_SPEED := 900.0   ## px/s médios da arrancada
+const MQ_DASH_SPEED := 1150.0   ## px/s médios da arrancada
 
 
 static func _mosquito_move(m, e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> void:
@@ -181,19 +181,26 @@ static func _mosquito_move(m, e: Dictionary, delta: float, area: Rect2, ship: Ve
 		anchor = e.mq_to
 		e.goal_t -= delta
 		if e.goal_t <= 0.0:
-			var near: bool = m.rng.randf() < 0.4
-			var to: Vector2 = ship + Vector2(m.rng.randf_range(-160, 160), m.rng.randf_range(-120, 60)) if near \
-				else Vector2(m.rng.randf_range(area.position.x, area.end.x), m.rng.randf_range(area.position.y, area.position.y + area.size.y * 0.6))
+			var roll: float = m.rng.randf()
+			var to: Vector2
+			if roll < 0.18:   # de vez em quando: viagem longa, quase atravessando a tela
+				var left: bool = e.pos.x > area.get_center().x
+				to = Vector2(area.position.x + area.size.x * (m.rng.randf_range(0.05, 0.18) if left else m.rng.randf_range(0.82, 0.95)),
+					m.rng.randf_range(area.position.y + area.size.y * 0.1, area.position.y + area.size.y * 0.65))
+			elif roll < 0.55:   # perto do jogador
+				to = ship + Vector2(m.rng.randf_range(-160, 160), m.rng.randf_range(-120, 60))
+			else:
+				to = Vector2(m.rng.randf_range(area.position.x, area.end.x), m.rng.randf_range(area.position.y, area.position.y + area.size.y * 0.6))
 			to = to.clamp(area.position + Vector2(30, 30), area.end - Vector2(30, 30))
 			e.mq_from = e.mq_to
 			e.mq_to = to
 			e.mq_k = 0.0
-			e.mq_dur = clampf(Vector2(e.mq_from).distance_to(to) / MQ_DASH_SPEED, 0.25, 0.6)
+			e.mq_dur = clampf(Vector2(e.mq_from).distance_to(to) / MQ_DASH_SPEED, 0.22, 0.75)
 			e.goal_t = m.rng.randf_range(0.7, 1.5)
 	# de lado a lado devagar, tremendo para cima e para baixo
 	var hover := Vector2(sin(m.time * 1.7 + e.seed) * 26.0, sin(m.time * 14.0 + e.seed) * 5.0 + sin(m.time * 2.3 + e.seed) * 8.0)
 	e.vel = (anchor + hover - e.pos) / maxf(delta, 0.001)
-	e.vel = e.vel.limit_length(2200.0)
+	e.vel = e.vel.limit_length(2800.0)
 
 
 ## 0 → 1 passando um pouco do 1 e voltando (o "elástico" da chegada).

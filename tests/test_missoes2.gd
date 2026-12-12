@@ -54,6 +54,7 @@ func _run() -> void:
 	# ================= power-ups (Grupo 1, sem pacote)
 	_ok("sem pacote: 5 fases", PedroMission.levels().size() == 5)
 	game.start_mission(0, 3)
+	await create_timer(0.2).timeout   # covered: começa depois da tela de espera
 	var m: PedroMission = world.mission
 	m.invuln = 999.0
 	await create_timer(2.3).timeout
@@ -255,6 +256,7 @@ func _run() -> void:
 
 	# fase bônus
 	game.start_mission(5, 4)
+	await create_timer(0.2).timeout   # covered: começa depois da tela de espera
 	m = world.mission
 	m.invuln = 999.0
 	await create_timer(2.4).timeout

@@ -47,6 +47,7 @@ func _run() -> void:
 
 	# --- fases trancadas
 	game.start_mission(3)
+	await create_timer(0.2).timeout   # covered: começa depois da tela de espera
 	_ok("fase trancada não começa", not world.in_mission())
 
 	# --- voo livre no toque: arrastar move a nave (relativo), mira para onde anda
@@ -91,6 +92,7 @@ func _run() -> void:
 
 	# --- começa a fase 1
 	game.start_mission(0, 7)
+	await create_timer(0.2).timeout   # covered: começa depois da tela de espera
 	await _frames(2)
 	var m: PedroMission = world.mission
 	_ok("missão começa e a nave voa", world.in_mission() and world.is_ship_flying())

@@ -52,6 +52,7 @@ func _run() -> void:
 	# --- missão: sem desktop => presentes por onda
 	var world: PedroWorld = d.world
 	await world.start_mission(w.content, 0)
+	await create_timer(0.2).timeout   # covered: começa depois da tela de espera
 	for i in 3:
 		await process_frame
 	_ok("missão conta como 'sem desktop'", world.mission != null and world.mission.no_desktop())

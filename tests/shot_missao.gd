@@ -22,6 +22,7 @@ func _run() -> void:
 	var game = w.content
 	DesktopIcon.force_touch = true
 	game.start_mission(0, 5)
+	await create_timer(0.2).timeout   # covered: começa depois da tela de espera
 	var m: PedroMission = d.world.mission
 	m.invuln = 999.0
 	await create_timer(2.1).timeout
