@@ -47,6 +47,7 @@ var server_override := ""   ## só para testes (ex.: ws://127.0.0.1:8765)
 ## peer -> {peer, topic, pc, ctl, game, rtc_t, mode, offerer, offered, last_snap_t, last_in_t}
 var _links := {}
 var _room := 0           ## sala aberta (quantos) avisada na presença
+var _room_code := ""     ## código da sala (quem tem o código entra sem pedir)
 var _room_group := ""    ## e o grupo de fases dela (chave, nome)
 var _room_gname := ""
 
@@ -163,17 +164,18 @@ func _leave(name: String) -> void:
 func _track() -> void:
 	_push(_topic(LOBBY), "presence", {"type": "presence", "event": "track", "payload": {
 		"nome": PedroPlacar.pilot_name(), "rtc": rtc_available(), "plat": OS.get_name(), "sala": _room,
-		"grupo": _room_group, "gnome": _room_gname}})
+		"grupo": _room_group, "gnome": _room_gname, "code": _room_code}})
 
 
 ## Avisa (pela presença) que tenho uma sala aberta com `n` naves (0 = fechada).
 ## Só manda de novo quando muda (cada aviso conta na cota do Supabase).
-func set_room(n: int, group := "", gname := "") -> void:
-	if n == _room and group == _room_group:
+func set_room(n: int, group := "", gname := "", code := "") -> void:
+	if n == _room and group == _room_group and code == _room_code:
 		return
 	_room = n
 	_room_group = group
 	_room_gname = gname
+	_room_code = code
 	if is_connected_online():
 		_track()
 
@@ -276,7 +278,8 @@ func _presence_add(state: Dictionary) -> void:
 			peers[PREFIX + key] = {"name": PedroPlacar.clean_name(str(meta.get("nome", "Piloto"))),
 				"dev": key, "rtc": bool(meta.get("rtc", false)), "plat": str(meta.get("plat", "")),
 				"sala": int(meta.get("sala", 0)), "grupo": str(meta.get("grupo", "")).left(40),
-				"gnome": PedroPlacar.clean_name(str(meta.get("gnome", ""))).left(30)}
+				"gnome": PedroPlacar.clean_name(str(meta.get("gnome", ""))).left(30),
+				"code": PedroCoop.clean_code(str(meta.get("code", "")))}
 
 
 func _on_broadcast(topic: String, event: String, p) -> void:

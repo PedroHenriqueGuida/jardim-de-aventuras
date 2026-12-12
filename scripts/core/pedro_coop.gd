@@ -24,6 +24,7 @@ signal joined(peer_id: String, name: String)           ## (anfitrião) entrou ma
 signal left(peer_id: String, name: String)             ## (anfitrião) alguém saiu
 signal ended(reason: String)
 signal status(text: String)                            ## mensagens para a tela
+signal lobby_changed()                                 ## sala de espera mudou (entrou/saiu/trocou inseto)
 
 const MAX_PLAYERS := 8
 const SNAP_EVERY := 0.05     ## anfitrião → convidados: 20 fotos por segundo
@@ -71,6 +72,15 @@ var _tap_req := 0
 var _wsel := [0, -1]      ## convidado: [nº do pedido, posição escolhida] (troca de arma)
 var _helper_off := PedroMission.GUIDED_START   ## convidado: onde pôs o ajudante guiado (coord. do anfitrião)
 
+# ---- sala com código (sala de espera antes de voar)
+var code := ""          ## anfitrião: o código da minha sala ("" = sala antiga, por convite)
+var lobby := {}         ## convidado: o que o anfitrião mandou da sala de espera
+var _seek := ""         ## convidado: código que estou procurando
+var _seek_t := 0.0
+var _lobby_t := 0.0
+const SEEK_TIMEOUT := 15.0
+const CODE_WORDS := ["FLOR", "SAPO", "MEL", "LAGO", "NINHO", "TREVO", "BROTO", "FOLHA", "GOTA", "SOL", "RAIZ", "GRAMA", "ABELHA", "JOANINHA"]
+
 
 func _ready() -> void:
 	if net:
@@ -103,6 +113,90 @@ func _peer_name(id: String) -> String:
 	return str(net.peers.get(id, {}).get("name", "PedroOS")) if net else "PedroOS"
 
 
+## Código só com letras e números, maiúsculo ("flor-27 " → "FLOR27").
+static func clean_code(s: String) -> String:
+	var out := ""
+	for ch in s.to_upper():
+		if (ch >= "A" and ch <= "Z") or (ch >= "0" and ch <= "9"):
+			out += ch
+	return out.left(12)
+
+
+## Para mostrar: palavra e número separados ("FLOR27" → "FLOR 27").
+static func pretty_code(c: String) -> String:
+	for i in c.length():
+		if c[i] >= "0" and c[i] <= "9":
+			return c.left(i) + " " + c.substr(i)
+	return c
+
+
+## Anfitrião: abre uma sala de espera com código. Ainda não voa: quem tem o
+## código entra direto; o anfitrião aperta VOAR! quando todos chegarem.
+func open_room() -> void:
+	if active():
+		return
+	role = "host"
+	code = CODE_WORDS[randi() % CODE_WORDS.size()] + str(randi_range(10, 99))
+	group_key = chosen_group()
+	_last_recv = _now()
+	_room_t = ROOM_EVERY   # avisa já
+	status.emit("Sala aberta! Código: %s" % pretty_code(code))
+	lobby_changed.emit()
+
+
+## Convidado: entra na sala de quem tem esse código (procura por uns segundos:
+## a lista de quem está online demora um pouco para chegar).
+func join_code(c: String) -> void:
+	c = clean_code(c)
+	if c.length() < 3 or active():
+		status.emit("Digite o código da sala.")
+		return
+	_seek = c
+	_seek_t = 0.0
+	status.emit("Procurando a sala %s..." % pretty_code(c))
+	_try_seek()
+
+
+func _try_seek() -> bool:
+	for p in available():
+		if str(p.get("code", "")) == _seek and int(p.sala) > 0:
+			var c := _seek
+			_seek = ""
+			role = "joining"
+			peer = p.id
+			partner_name = str(p.name)
+			_join_t = 0.0
+			_send(p.id, {"t": "coop_join", "piloto": PedroPlacar.pilot_name(), "code": c, "ins": InsectArt.current()})
+			status.emit("Entrando na sala de %s..." % partner_name)
+			return true
+	return false
+
+
+func seeking() -> bool:
+	return _seek != ""
+
+
+func cancel_seek() -> void:
+	_seek = ""
+
+
+## Sala de espera: está nela (ainda sem missão)?
+func in_lobby() -> bool:
+	return active() and (world == null or world.mission == null)
+
+
+## Quem está na sala: [[nome, inseto, índice da cor, é o anfitrião]].
+func lobby_players() -> Array:
+	if role == "host":
+		var out: Array = [[PedroPlacar.pilot_name().left(12), InsectArt.current(), 0, true]]
+		for id in players:
+			out.append([players[id].piloto, str(players[id].get("ins", "joaninha")), int(players[id].ci), false])
+		return out
+	if role == "guest":
+		return lobby.get("pl", [])
+	return []
+
+
 ## Quem dá para chamar agora: [{id, name, via ("wifi"|"internet"), sala (n ou 0)}].
 ## Quem aparece pelos dois caminhos fica só no Wi-Fi (mais rápido, sem cota).
 ## `sala` > 0: essa pessoa está com uma sala aberta (dá para pedir para entrar).
@@ -117,7 +211,7 @@ func available() -> Array:
 				var r: Dictionary = rooms.get(id, {})
 				var n := int(r.get("n", 0)) if now - float(r.get("t", -99.0)) < ROOM_FRESH else 0
 				out.append({"id": id, "name": str(r.get("piloto", net.peers[id].name)) if n > 0 else str(net.peers[id].name), "via": "wifi", "sala": n,
-					"grupo": str(r.get("grupo", PedroGroups.BASE)), "gnome": str(r.get("gnome", "Grupo 1"))})
+					"grupo": str(r.get("grupo", PedroGroups.BASE)), "gnome": str(r.get("gnome", "Grupo 1")), "code": str(r.get("code", "")) if n > 0 else ""})
 	if online:
 		for id in online.peers:
 			var dev := str(online.peers[id].get("dev", ""))
@@ -126,7 +220,8 @@ func available() -> Array:
 			var op: Dictionary = online.peers[id]
 			var gk := str(op.get("grupo", ""))
 			out.append({"id": id, "name": str(op.name), "via": "internet", "sala": int(op.get("sala", 0)),
-				"grupo": gk if gk != "" else PedroGroups.BASE, "gnome": str(op.get("gnome", "")) if gk != "" else "Grupo 1"})
+				"grupo": gk if gk != "" else PedroGroups.BASE, "gnome": str(op.get("gnome", "")) if gk != "" else "Grupo 1",
+				"code": str(op.get("code", ""))})
 	return out
 
 
@@ -242,7 +337,7 @@ func _add_player(id: String, piloto: String) -> void:
 	while used.has(ci) and ci < COLORS.size() - 1:
 		ci += 1
 	players[id] = {"pos": Vector2.INF, "aim": Vector2.UP, "fire": false, "cool": 0.0,
-		"piloto": PedroPlacar.clean_name(piloto).left(12), "ci": ci, "seen_bomb": 0, "seen_tap": 0, "last_recv": _now()}
+		"piloto": PedroPlacar.clean_name(piloto).left(12), "ci": ci, "seen_bomb": 0, "seen_tap": 0, "last_recv": _now(), "ins": "joaninha"}
 	if world and world.mission != null:
 		world.mission.add_player(id)
 	if role == "inviting":
@@ -252,6 +347,8 @@ func _add_player(id: String, piloto: String) -> void:
 	joined.emit(id, players[id].piloto)
 	status.emit("%s entrou na sala (%d/%d)." % [players[id].piloto, player_count(), MAX_PLAYERS])
 	_room_t = ROOM_EVERY   # avisa já
+	_lobby_t = 1.0
+	lobby_changed.emit()
 
 
 ## Placar da equipe: [[nome, cor (índice), pontos, abates, reviveu, combos]],
@@ -303,6 +400,7 @@ func _remove_player(id: String, reason: String) -> void:
 	left.emit(id, nm)
 	status.emit(reason % nm)
 	_room_t = ROOM_EVERY
+	lobby_changed.emit()
 
 
 ## Encerra (anfitrião: a sala inteira; convidado: só eu saio).
@@ -331,7 +429,10 @@ func _finish(reason: String) -> void:
 	_pending.clear()
 	stats.clear()
 	last_snap = {}
+	lobby = {}
+	code = ""
 	peer = ""
+	lobby_changed.emit()
 	_events.clear()
 	if was == "host" or was == "guest":
 		ended.emit(reason)
@@ -360,7 +461,16 @@ func _on_message(id: String, msg: Dictionary) -> void:
 					_add_player(id, str(msg.get("piloto", _peer_name(id))))
 		"coop_join":
 			if role == "host" and not room_full() and not players.has(id):
-				join_requested.emit(id, PedroPlacar.clean_name(str(msg.get("piloto", _peer_name(id)))).left(16))
+				var nm := PedroPlacar.clean_name(str(msg.get("piloto", _peer_name(id)))).left(16)
+				if code != "" and clean_code(str(msg.get("code", ""))) == code:
+					admit(id, nm)   # tem o código: entra direto
+					var ins := str(msg.get("ins", ""))
+					if players.has(id) and ins in InsectArt.ids():
+						players[id].ins = ins
+				elif code != "":   # sala com código: sem o código certo não entra
+					_send(id, {"t": "coop_no"})
+				else:
+					join_requested.emit(id, nm)
 			else:
 				_send(id, {"t": "coop_no", "ocupado": true})
 		"coop_go":
@@ -400,8 +510,24 @@ func _on_message(id: String, msg: Dictionary) -> void:
 			if role == "guest" and id == peer:
 				_last_recv = _now()
 				last_snap = msg
+		"coop_lobby":   # convidado na sala de espera: quem está e o grupo
+			if role == "guest" and id == peer:
+				_last_recv = _now()
+				var pl: Array = []
+				for p in msg.get("pl", []):
+					if p is Array and p.size() >= 4:
+						pl.append([PedroPlacar.clean_name(str(p[0])).left(12), str(p[1]) if str(p[1]) in InsectArt.ids() else "joaninha", int(p[2]), bool(p[3])])
+				lobby = {"pl": pl, "gnome": PedroPlacar.clean_name(str(msg.get("gnome", ""))).left(30), "code": clean_code(str(msg.get("code", "")))}
+				lobby_changed.emit()
+		"coop_hi":   # anfitrião: convidado na sala de espera, com o inseto dele
+			if role == "host" and players.has(id):
+				players[id].last_recv = _now()
+				var ins2 := str(msg.get("ins", ""))
+				if ins2 in InsectArt.ids() and ins2 != str(players[id].get("ins", "")):
+					players[id].ins = ins2
+					lobby_changed.emit()
 		"coop_room":
-			rooms[id] = {"n": int(msg.get("n", 0)), "piloto": PedroPlacar.clean_name(str(msg.get("piloto", ""))).left(16),
+			rooms[id] = {"n": int(msg.get("n", 0)), "piloto": PedroPlacar.clean_name(str(msg.get("piloto", ""))).left(16), "code": clean_code(str(msg.get("code", ""))),
 				"grupo": str(msg.get("grupo", PedroGroups.BASE)).left(40), "gnome": PedroPlacar.clean_name(str(msg.get("gnome", "Grupo 1"))).left(30), "t": _now()}
 
 
@@ -418,6 +544,9 @@ func _on_input(id: String, msg: Dictionary) -> void:
 	if pl.aim == Vector2.ZERO:
 		pl.aim = Vector2.UP
 	pl.fire = bool(msg.get("f", false))
+	var ins := str(msg.get("ins", ""))
+	if ins in InsectArt.ids():
+		pl["ins"] = ins   # o inseto que ele escolheu
 	pl["auto"] = bool(msg.get("af", false))
 	pl["aa"] = bool(msg.get("aa", false))
 	var b := int(msg.get("b", 0))
@@ -454,6 +583,11 @@ func _process(delta: float) -> void:
 			status.emit("%s não respondeu." % _peer_name(id))
 			if role == "inviting" and _pending.is_empty():
 				role = ""
+	if _seek != "":   # procurando a sala do código
+		_seek_t += delta
+		if not _try_seek() and _seek_t > SEEK_TIMEOUT:
+			status.emit("Não achei a sala %s. Confira o código e se a sala está aberta." % pretty_code(_seek))
+			_seek = ""
 	if role == "joining":
 		_join_t += delta
 		if _join_t > INVITE_TIMEOUT:
@@ -487,9 +621,16 @@ func _host_tick(delta: float) -> void:
 		if net and net.is_running():
 			for id in net.peers:
 				if not players.has(id) and net.is_online(id):
-					net.send_coop(id, {"t": "coop_room", "n": n, "piloto": PedroPlacar.pilot_name(), "grupo": group_key, "gnome": group_name()})
+					net.send_coop(id, {"t": "coop_room", "n": n, "piloto": PedroPlacar.pilot_name(), "grupo": group_key, "gnome": group_name(), "code": code})
 		if online:
-			online.set_room(n, group_key, group_name())
+			online.set_room(n, group_key, group_name(), code)
+	# sala de espera: conta para os convidados quem está (e mantém a ligação viva)
+	_lobby_t += delta
+	if _lobby_t >= 0.5 and (world == null or world.mission == null) and not players.is_empty():
+		_lobby_t = 0.0
+		var lp := lobby_players()
+		for id in players:
+			_send(id, {"t": "coop_lobby", "pl": lp, "gnome": group_name(), "code": code})
 	_snap_t += delta
 	if _snap_t >= SNAP_EVERY and world and world.mission != null and not players.is_empty():
 		_snap_t = 0.0
@@ -505,13 +646,16 @@ func _guest_tick(delta: float) -> void:
 		_finish("A conexão com %s caiu." % partner_name)
 		return
 	_in_t += delta
+	if _in_t >= 0.5 and world and not world.is_ship_flying():   # sala de espera: "estou aqui"
+		_in_t = 0.0
+		_send(peer, {"t": "coop_hi", "ins": InsectArt.current()})
 	if _in_t >= INPUT_EVERY and world and world.is_ship_flying() and host_area.has_area():
 		_in_t = 0.0
 		var s: Dictionary = world.ship_state
 		var hp := to_host(s.pos)
 		_send(peer, {"t": "coop_in", "x": snappedf(hp.x, 0.1), "y": snappedf(hp.y, 0.1),
 			"ax": snappedf(s.aim.x, 0.01), "ay": snappedf(s.aim.y, 0.01), "f": world.coop_guest_firing(), "af": world._guest_auto, "aa": world._guest_aa,
-			"b": _bomb_req, "tap": _tap_req, "ws": _wsel, "ho": [_helper_off.x, _helper_off.y]})
+			"b": _bomb_req, "tap": _tap_req, "ws": _wsel, "ho": [_helper_off.x, _helper_off.y], "ins": InsectArt.current()})
 
 
 func _now() -> float:
@@ -601,9 +745,14 @@ func snapshot() -> Dictionary:
 	var ef := PackedFloat32Array()
 	var trails := {}
 	var boss_i := -1
+	# jardim (3 por bicho): minhoca saindo da terra (-1 = não é minhoca),
+	# marcas (1 tatuzinho enrolado, 2 debaixo da terra, 4 rasteiro) e o lado para onde olha
+	var e2 := PackedFloat32Array()
 	for i in m.enemies.size():
 		var e: Dictionary = m.enemies[i]
 		names.append(e.type)
+		var fl := (1 if e.get("roll", false) else 0) | (2 if e.get("under", false) else 0) | (4 if e.get("low", false) else 0)
+		e2.append_array([float(e.get("pop", -1.0)), float(fl), float(e.get("face", 1.0))])
 		ef.append_array([e.pos.x, e.pos.y, e.r, e.get("flash", 0.0), e.get("spin", 0.0), e.vel.x, e.vel.y, e.seed, e.t, float(e.hp), float(e.maxhp),
 			float(e.get("z", 0.0)), float(e.get("r0", 0.0))])
 		var tr: Array = e.get("trail", [])
@@ -635,8 +784,16 @@ func snapshot() -> Dictionary:
 		kn.append(p.kind)
 		kf.append_array([p.pos.x, p.pos.y, p.t, p.life, float(p.value), p.seed])
 	var lz := PackedFloat32Array()
+	var lz2 := PackedFloat32Array()   # língua de sapo: [é língua, comprimento]
 	for l in m.lasers:
 		lz.append_array([l.from.x, l.from.y, l.dir.x, l.dir.y, l.t, l.warn, l.dur])
+		lz2.append_array([1.0 if l.get("tongue", false) else 0.0, float(l.get("len", 0.0))])
+	# perigo da fase: [estado, tempo, lado, x, relógio] e as teias [x, y, t, vida, giro]
+	var hz: Dictionary = m.hazard
+	var hza := [str(hz.get("st", "")), float(hz.get("t", 0.0)), float(hz.get("dir", 1.0)), float(hz.get("x", 0.0)), float(hz.get("time", 0.0))]
+	var wb := PackedFloat32Array()
+	for w in hz.get("webs", []):
+		wb.append_array([w.pos.x, w.pos.y, w.t, w.life, w.rot])
 	var ev := _events.duplicate()
 	_events.clear()
 	# todas as naves: [id, x, y, mira x, mira y, cor, nome, fantasma, escudo, arma]
@@ -645,7 +802,7 @@ func snapshot() -> Dictionary:
 	var hg := m.my_guided_pos() if m.weapon == "guiado" else Vector2.INF
 	var pl: Array = [[HOST_ID, sp.x, sp.y, sa.x, sa.y, 0, PedroPlacar.pilot_name().left(12), m.lives <= 0, m.shield, m.weapon,
 		float(m.revive.get("", 0.0)) / PedroMission.REVIVE_T, hg.x if hg != Vector2.INF else 0.0, hg.y if hg != Vector2.INF else 0.0, hg != Vector2.INF,
-		m.reflect_t, float(world.ship_state.get("charge", 0.0)) / PedroWorld.CHARGE_FULL]]
+		m.reflect_t, float(world.ship_state.get("charge", 0.0)) / PedroWorld.CHARGE_FULL, InsectArt.current()]]
 	for id in players:
 		var p: Dictionary = players[id]
 		if p.pos == Vector2.INF:
@@ -657,13 +814,13 @@ func snapshot() -> Dictionary:
 		pl.append([id, p.pos.x, p.pos.y, p.aim.x, p.aim.y, int(p.ci), p.piloto,
 			int(kit.get("lives", 1)) <= 0, bool(kit.get("shield", false)), str(kit.get("weapon", "")),
 			float(m.revive.get(id, 0.0)) / PedroMission.REVIVE_T, gp.x if gp != Vector2.INF else 0.0, gp.y if gp != Vector2.INF else 0.0, gp != Vector2.INF,
-			float(kit.get("reflect_t", 0.0)), float(p.get("charge", 0.0)) / PedroWorld.CHARGE_FULL])
+			float(kit.get("reflect_t", 0.0)), float(p.get("charge", 0.0)) / PedroWorld.CHARGE_FULL, str(p.get("ins", "joaninha"))])
 	return {
 		"t": "coop_snap", "fa": [a.position.x, a.position.y, a.size.x, a.size.y],
 		"lv": m.level, "lid": str(m.cur.get("id", str(m.level))), "gk": PedroGroups.of_level(m.cur), "st": m.state, "sc": m.score, "rt": m.run_total, "n": player_count(),
 		"bn": m.banner, "bs": m.banner_sub, "bt": m.banner_t, "wa": m.wave, "tm": m.timer,
 		"en": names, "e": ef, "tr": trails, "bi": boss_i, "s": sf, "sc2": sc, "p": pf,
-		"kn": kn, "k": kf, "lz": lz, "ev": ev, "pl": pl,
+		"kn": kn, "k": kf, "lz": lz, "lz2": lz2, "hz": hza, "wb": wb, "e2": e2, "ev": ev, "pl": pl,
 		"bm": [m.beam_on(), m.beam_from.x, m.beam_from.y, m.beam_dir.x, m.beam_dir.y],
 	}
 

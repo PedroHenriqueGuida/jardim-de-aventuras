@@ -432,6 +432,9 @@ func start(p_world, p_game, p_level: int, seed := -1, p_carry := {}) -> void:
 		if p_carry.get("vida_extra", 0) > 0:
 			kits[id].lives = mini(LIVES + int(p_carry.vida_extra), MAX_LIVES)
 		as_player(id, _apply_kit_carry.bind(pc))
+	if world.get("coop") and world.coop.is_host():   # sala: todos que estão nela
+		for id in world.coop.players:
+			add_player(id)
 	_banner(cur.get("titulo", "Fase %d" % (level + 1)), cur.name, 2.2)
 	if world.get("sprites"):
 		world.sprites.bake_all(self)
@@ -4135,6 +4138,26 @@ func apply_snapshot(sn: Dictionary, co) -> void:
 			for j in range(0, tf.size() - 1, 2):
 				tr.append(co.to_guest(Vector2(tf[j], tf[j + 1])))
 		e.trail = tr
+	# jardim: minhoca saindo da terra, tatuzinho enrolado, debaixo da terra, rasteiro, lado
+	var e2: PackedFloat32Array = sn.get("e2", PackedFloat32Array())
+	if e2.size() == n * 3:
+		for i in n:
+			var e: Dictionary = enemies[i]
+			var pop := e2[i * 3]
+			if pop >= 0.0:
+				e.pop = pop
+				e.hide = pop < 0.5
+			else:
+				e.erase("pop")
+				e.erase("hide")
+			var fl := int(e2[i * 3 + 1])
+			e.roll = (fl & 1) != 0
+			e.under = (fl & 2) != 0
+			e.low = (fl & 4) != 0
+			e.face = e2[i * 3 + 2]
+			if e.under:   # debaixo da terra: na faixa de terra DESTA tela
+				e.target = Vector2(e.target.x, _under_y(e))
+				e.pos.y = e.target.y
 	var bi := int(sn.get("bi", -1))
 	boss = enemies[bi] if bi >= 0 and bi < enemies.size() else {}
 	if not boss.is_empty():
@@ -4159,9 +4182,28 @@ func apply_snapshot(sn: Dictionary, co) -> void:
 	# lasers do chefão
 	lasers.clear()
 	var lz: PackedFloat32Array = sn.get("lz", PackedFloat32Array())
+	var lz2: PackedFloat32Array = sn.get("lz2", PackedFloat32Array())
 	for i in range(0, lz.size() - 6, 7):
-		lasers.append({"from": co.to_guest(Vector2(lz[i], lz[i + 1])), "dir": Vector2(lz[i + 2], lz[i + 3]),
-			"t": lz[i + 4], "warn": lz[i + 5], "dur": lz[i + 6], "hit_windows": false, "owner": null})
+		var l := {"from": co.to_guest(Vector2(lz[i], lz[i + 1])), "dir": Vector2(lz[i + 2], lz[i + 3]),
+			"t": lz[i + 4], "warn": lz[i + 5], "dur": lz[i + 6], "hit_windows": false, "owner": null}
+		var j := i / 7 * 2
+		if j + 1 < lz2.size() and lz2[j] > 0.5:   # língua de sapo (estica e volta)
+			l.tongue = true
+			l.len = lz2[j + 1] * k
+		lasers.append(l)
+	# perigo da fase (regador, teias, vento): igual ao do anfitrião
+	var hza: Array = sn.get("hz", [])
+	if hza.size() == 5:
+		hazard.st = str(hza[0])
+		hazard.t = float(hza[1])
+		hazard.dir = float(hza[2])
+		hazard.x = co.to_guest(Vector2(float(hza[3]), 0.0)).x
+		hazard.time = float(hza[4])
+		var webs: Array = []
+		var wb: PackedFloat32Array = sn.get("wb", PackedFloat32Array())
+		for i in range(0, wb.size() - 4, 5):
+			webs.append({"pos": co.to_guest(Vector2(wb[i], wb[i + 1])), "t": wb[i + 2], "life": wb[i + 3], "rot": wb[i + 4]})
+		hazard.webs = webs
 	# raio de energia do anfitrião
 	var bm: Array = sn.get("bm", [])
 	if bm.size() == 5 and bm[0]:
@@ -4192,10 +4234,22 @@ func apply_snapshot(sn: Dictionary, co) -> void:
 					_bus_play("bip", p2, 2.0, -4.0)
 
 
+## Altura da minhoca debaixo da terra (na faixa de terra lá embaixo).
+func _under_y(e: Dictionary) -> float:
+	if _bg() and _bg().ground_active():
+		return _bg().front_base_y() + float(e.get("r0", e.r)) * 0.9 + 4.0
+	return float(e.pos.y)
+
+
 func _update_replica(delta: float) -> void:
 	time += delta
 	banner_t -= delta
 	invuln -= delta
+	# o perigo anda entre uma foto e outra (o vento empurra também quem é convidado)
+	hazard.t = float(hazard.get("t", 0.0)) - delta
+	hazard.time = float(hazard.get("time", 0.0)) + delta
+	for w in hazard.get("webs", []):
+		w.t += delta
 	for e in enemies:
 		if e.has("target"):
 			e.target += e.vel * delta   # segue andando até a próxima foto

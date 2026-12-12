@@ -18,12 +18,15 @@ const SPEEDS := [["Lenta", 0.65], ["Normal", 1.0], ["Rápida", 1.45]]
 const FIRE_COOLDOWN := 0.14
 
 var picker: InsectPicker   ## tela de escolha do inseto
+var lobby: CoopLobby       ## tela "Jogar junto" (salas com código)
+var _guest_starting := false
 var _after_pick := Callable()   ## o que fazer depois de escolher (começar a aventura, uma fase...)
 
 
 ## Mostra a escolha do inseto; depois de escolher, chama `then` (se tiver).
-func pick_insect(then: Callable) -> void:
+func pick_insect(then: Callable, quick := false) -> void:
 	_after_pick = then
+	picker.quick = quick
 	picker.visible = true
 var world: PedroWorld
 var window: PedroWindow
@@ -112,27 +115,68 @@ func _ready() -> void:
 			next.call())
 	picker.back.connect(func():
 		picker.visible = false
-		_after_pick = Callable())
+		_after_pick = Callable()
+		if picker.quick:
+			lobby.open())
+	# "Jogar junto": salas com código
+	lobby = CoopLobby.new()
+	lobby.coop = world.coop if world else null
+	lobby.visible = false
+	add_child(lobby)
+	lobby.insect_pressed.connect(func():
+		lobby.visible = false
+		pick_insect(func(): lobby.open(), true))
+	lobby.fly_pressed.connect(func():
+		lobby.visible = false
+		last_result = ""
+		world.start_mission(self, PedroGroups.first_level(world.coop.group_key)))
 	title.start_pressed.connect(func(): pick_insect(start_missions))
 	title.insect_pressed.connect(func(): pick_insect(start_missions))   # escolher e VOAR já começa
 	title.phases_pressed.connect(open_mission_menu)
 	title.free_pressed.connect(func(): set_free_mode(true))
-	title.coop_pressed.connect(open_coop_menu)
+	title.coop_pressed.connect(func(): open_lobby())
 	# economia do Supabase: só fica conectado (aparece online, recebe convite)
 	# com a Nave aberta. Os testes (headless) não falam com a internet.
 	if world and world.online and DisplayServer.get_name() != "headless":
 		world.online.start()
 	if world and world.coop:
 		world.coop.started.connect(_on_coop_started)
-		world.coop.status.connect(func(t): title.coop_status.text = t)
+		world.coop.status.connect(func(t):
+			title.coop_status.text = t
+			lobby.set_status(t))
 		world.coop.ended.connect(func(reason):
 			if reason != "":
 				title.coop_status.text = reason)
 	placar.refresh()
+	_check_invite_link.call_deferred()
 
 
 ## "Jogar junto": quem está no mesmo Wi-Fi e quem está online. Quem tem sala
 ## aberta aparece como "Entrar na sala de Fulano (3/8)" (pede ao anfitrião).
+## Abre a tela "Jogar junto" (e, com código, já tenta entrar na sala).
+func open_lobby(code := "") -> void:
+	if world == null or world.coop == null:
+		return
+	lobby.open()
+	if code != "":
+		lobby.set_code(code)
+		world.coop.join_code(code)
+
+
+## Link de convite (#sala=FLOR27): abre o jogo direto na sala.
+func _check_invite_link() -> void:
+	if not OS.has_feature("web"):
+		return
+	var h := str(JavaScriptBridge.eval("window.location.hash", true))
+	var i := h.find("sala=")
+	if i < 0:
+		return
+	var code := PedroCoop.clean_code(h.substr(i + 5))
+	JavaScriptBridge.eval("history.replaceState(null, '', location.pathname + location.search)", true)
+	if code != "":
+		open_lobby(code)
+
+
 func open_coop_menu(from: Control = null) -> void:
 	var pm := PopupMenu.new()
 	_menu_font(pm)
@@ -221,14 +265,15 @@ func _join_room(host_id: String, key: String) -> void:
 	world.coop.ask_join(host_id)
 
 
-## Sala formada: o anfitrião começa a fase 1; o convidado entra em réplica.
+## Sala formada: o anfitrião começa a fase 1 (convite antigo); o convidado
+## espera na sala até o anfitrião voar (a primeira foto da missão chega).
 func _on_coop_started(role: String) -> void:
 	last_result = ""
 	title.coop_status.text = ("Jogando em grupo no %s!" % world.coop.group_name()) if role == "host" else "Na sala de %s!" % world.coop.partner_name
 	if role == "host":
 		world.start_mission(self, PedroGroups.first_level(world.coop.group_key))   # começa no grupo escolhido
 	else:
-		world.start_coop_guest(self)
+		lobby.open()   # sala de espera (o _process entra na missão quando ela começar)
 
 
 ## Botão grande da tela inicial: instruções e depois a fase 1.
@@ -401,7 +446,13 @@ func _process(delta: float) -> void:
 
 	_hud.position = Vector2(size.x - _hud.size.x - 6, 6)
 	_hud.visible = not in_world and free_mode
-	title.visible = not in_world and not free_mode and not picker.visible
+	title.visible = not in_world and not free_mode and not picker.visible and not lobby.visible
+	if lobby.size != size:
+		lobby.position = Vector2.ZERO
+		lobby.size = size
+	# convidado na sala: o anfitrião apertou VOAR! (chegou a primeira foto)
+	if world and world.coop and world.coop.is_guest() and not world.coop.last_snap.is_empty() and not world.is_ship_flying() and not _guest_starting:
+		_guest_enter()
 	if in_world or free_mode:
 		picker.visible = false
 	if picker.size != size:
@@ -481,3 +532,10 @@ static func _menu_font(pm: PopupMenu) -> void:
 	pm.add_theme_font_override("font", ShipTitle.bold_font())
 	pm.add_theme_font_size_override("font_size", 24 if DisplayServer.is_touchscreen_available() else 18)
 	pm.add_theme_constant_override("v_separation", 10)
+
+
+func _guest_enter() -> void:
+	_guest_starting = true
+	lobby.visible = false
+	await world.start_coop_guest(self)
+	_guest_starting = false

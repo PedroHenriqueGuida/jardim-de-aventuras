@@ -648,7 +648,7 @@ func after_cover(cb: Callable, text := "Carregando o jardim") -> void:
 
 func start_mission(game, level: int, seed := -1, help := false) -> void:
 	if not cover_visible():   # primeiro a tela de espera, depois o resto
-		after_cover(start_mission.bind(game, level, seed, help))
+		await after_cover(start_mission.bind(game, level, seed, help))
 		return
 	# troca para o zoom da missão antes de tudo: a fase já começa com a tela
 	# no tamanho novo (sem "pulo" no meio do jogo)
@@ -2055,7 +2055,7 @@ func _draw_other_ships(origin: Vector2) -> void:
 			list.append([p.pos, p.aim, coop.player_color(id), p.piloto, int(kit.get("lives", 1)) <= 0,
 				bool(kit.get("shield", false)), str(kit.get("weapon", "")), float(mission.revive.get(id, 0.0)) / PedroMission.REVIVE_T, id,
 				mission.guided_pos(id, p.pos, kit.get("helper_off", PedroMission.GUIDED_START)) if str(kit.get("weapon", "")) == "guiado" else Vector2.INF,
-				float(kit.get("reflect_t", 0.0)), float(p.get("charge", 0.0)) / CHARGE_FULL])
+				float(kit.get("reflect_t", 0.0)), float(p.get("charge", 0.0)) / CHARGE_FULL, str(p.get("ins", "joaninha"))])
 	else:
 		for e in coop.last_snap.get("pl", []):
 			if e is Array and e.size() >= 10:
@@ -2063,7 +2063,8 @@ func _draw_other_ships(origin: Vector2) -> void:
 					PedroCoop.COLORS[int(e[5]) % PedroCoop.COLORS.size()], str(e[6]), bool(e[7]), bool(e[8]), str(e[9]),
 					float(e[10]) if e.size() > 10 else 0.0, "o:" + str(e[0]),
 					coop.to_guest(Vector2(e[11], e[12])) if e.size() > 13 and bool(e[13]) else Vector2.INF,
-					float(e[14]) if e.size() > 14 else 0.0, float(e[15]) if e.size() > 15 else 0.0])
+					float(e[14]) if e.size() > 14 else 0.0, float(e[15]) if e.size() > 15 else 0.0,
+					str(e[16]) if e.size() > 16 else "joaninha"])
 	var font := ThemeDB.fallback_font
 	for o in list:
 		var pos: Vector2 = o[0]
@@ -2073,8 +2074,11 @@ func _draw_other_ships(origin: Vector2) -> void:
 		var c := pos - origin
 		var aim: Vector2 = o[1]
 		var f := aim.normalized() if aim != Vector2.ZERO else Vector2.UP
-		# amigo: por enquanto joaninha na cor dele (o inseto escolhido ainda não vai pela rede)
-		InsectArt.draw(fx_layer, "joaninha", c, f, mission.time + float(hash(str(o[8])) % 100), InsectArt.GAME_SCALE, al, col)
+		# amigo: o inseto que ele escolheu, com um anel da cor dele embaixo
+		var oid: String = o[12] if o.size() > 12 and str(o[12]) in InsectArt.ids() else "joaninha"
+		fx_layer.draw_arc(c + Vector2(0, 6), 22.0, 0.0, TAU, 28, Color(col, 0.7 * al), 3.0)
+		InsectArt.draw(fx_layer, oid, c, f, mission.time + float(hash(str(o[8])) % 100), InsectArt.GAME_SCALE * InsectArt.size_k(oid), al,
+			Color(0, 0, 0, 0), 1.0, 1.0 if absf(f.x) > 0.6 else 0.0)
 		if o[5] and not ghost:
 			fx_layer.draw_arc(c, 24.0 + sin(mission.time * 6.0) * 1.5, 0.0, TAU, 32, Color(0.65, 0.8, 1.0, 0.75), 2.5)
 		if ghost:

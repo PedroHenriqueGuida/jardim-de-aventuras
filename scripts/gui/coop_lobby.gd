@@ -1,0 +1,277 @@
+class_name CoopLobby
+extends Control
+## "Jogar junto": salas com código.
+##  - Início: Criar sala / Entrar com o código (e as salas perto, no mesmo Wi-Fi).
+##  - Sala: o código grande, convite por link, quem está (com o inseto de cada
+##    um), trocar de inseto; o anfitrião escolhe o grupo de fases e aperta VOAR!
+## Desenho: fundo fosco (um degradê só) e controles comuns do Godot.
+
+signal closed
+signal fly_pressed           ## anfitrião: começar
+signal insect_pressed        ## trocar de inseto
+
+var coop: PedroCoop
+var _home: VBoxContainer
+var _room: VBoxContainer
+var _code_edit: LineEdit
+var _near: VBoxContainer
+var _status: Label
+var _code_label: Label
+var _who: VBoxContainer
+var _group_btn: Button
+var _fly_btn: Button
+var _wait_label: Label
+var _invite_btn: Button
+var _back_btn: Button
+var _refresh_t := 0.0
+var _last_key := ""
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	col.custom_minimum_size.x = 460
+	center.add_child(col)
+
+	# ---------- início
+	_home = VBoxContainer.new()
+	_home.add_theme_constant_override("separation", 12)
+	col.add_child(_home)
+	_home.add_child(_title("Jogar junto"))
+	_home.add_child(_small("Crie uma sala e passe o código para quem vai jogar com você."))
+	_home.add_child(_button("Criar sala", Color(0.55, 0.9, 0.35), func(): coop.open_room(), true))
+	_home.add_child(_small("Ou entre na sala de alguém:"))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	_home.add_child(row)
+	_code_edit = LineEdit.new()
+	_code_edit.placeholder_text = "Código (ex.: FLOR 27)"
+	_code_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_code_edit.custom_minimum_size.y = 50
+	_code_edit.add_theme_font_override("font", ShipTitle.bold_font())
+	_code_edit.add_theme_font_size_override("font_size", 22)
+	_code_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_code_edit.max_length = 14
+	_code_edit.text_submitted.connect(func(_t): _enter())
+	row.add_child(_code_edit)
+	row.add_child(_button("Entrar", Color(0.45, 0.8, 1.0), _enter))
+	_near = VBoxContainer.new()
+	_near.add_theme_constant_override("separation", 6)
+	_home.add_child(_near)
+
+	# ---------- sala
+	_room = VBoxContainer.new()
+	_room.add_theme_constant_override("separation", 10)
+	_room.visible = false
+	col.add_child(_room)
+	_room.add_child(_small("Código da sala"))
+	_code_label = _title("")
+	_code_label.add_theme_font_size_override("font_size", 46)
+	_room.add_child(_code_label)
+	_invite_btn = _button("Enviar convite", Color(0.45, 0.8, 1.0), _share)
+	_room.add_child(_invite_btn)
+	_who = VBoxContainer.new()
+	_who.add_theme_constant_override("separation", 4)
+	_room.add_child(_who)
+	_group_btn = _button("", Color(0.75, 0.6, 1.0), _next_group)
+	_room.add_child(_group_btn)
+	_room.add_child(_button("Trocar inseto", Color(1.0, 0.8, 0.3), func(): insect_pressed.emit()))
+	_fly_btn = _button("VOAR!", Color(1.0, 0.78, 0.2), func(): fly_pressed.emit(), true)
+	_room.add_child(_fly_btn)
+	_wait_label = _small("")
+	_room.add_child(_wait_label)
+
+	_status = _small("")
+	_status.add_theme_color_override("font_color", Color(1.0, 0.92, 0.6))
+	col.add_child(_status)
+	_back_btn = _button("Voltar", Color(0.85, 0.5, 0.45), _back)
+	col.add_child(_back_btn)
+
+
+func open() -> void:
+	visible = true
+	_status.text = ""
+	_last_key = ""
+	_refresh()
+
+
+func set_code(c: String) -> void:
+	_code_edit.text = PedroCoop.pretty_code(c)
+
+
+func set_status(t: String) -> void:
+	_status.text = t
+
+
+func _enter() -> void:
+	coop.join_code(_code_edit.text)
+
+
+func _back() -> void:
+	# na sala: sair dela; no início: fechar
+	if coop.active() or coop.role == "joining" or coop.seeking():
+		coop.cancel_seek()
+		coop.end("Você saiu da sala.")
+		_refresh()
+		return
+	visible = false
+	closed.emit()
+
+
+func _next_group() -> void:
+	if not coop.is_host():
+		return
+	var gs: Array = PedroGroups.all().filter(func(g): return g.instalado)
+	if gs.size() < 2:
+		return
+	var i := 0
+	for k in gs.size():
+		if gs[k].key == coop.group_key:
+			i = k
+	coop.group_key = gs[(i + 1) % gs.size()].key
+	PedroCoop.set_chosen_group(coop.group_key)
+	_last_key = ""
+
+
+## Convite: link que abre o jogo direto na sala (no celular, o "compartilhar").
+func _share() -> void:
+	var c := coop.code
+	var text := "Vem jogar Jardim de Aventuras comigo! Código da sala: %s" % PedroCoop.pretty_code(c)
+	if OS.has_feature("web"):
+		var js := """
+			(function(){
+				var url = location.origin + location.pathname + '#sala=%s';
+				var txt = '%s';
+				if (navigator.share) { navigator.share({title: 'Jardim de Aventuras', text: txt, url: url}).catch(function(){}); return 'share'; }
+				if (navigator.clipboard) { navigator.clipboard.writeText(txt + ' ' + url); return 'copy'; }
+				return 'none';
+			})()""" % [c, text.replace("'", "")]
+		var how = JavaScriptBridge.eval(js, true)
+		_status.text = "Link copiado! Cole na conversa." if str(how) == "copy" else ("Escolha para quem mandar." if str(how) == "share" else "Passe o código: %s" % PedroCoop.pretty_code(c))
+	else:
+		DisplayServer.clipboard_set(text)
+		_status.text = "Convite copiado! Cole na conversa."
+
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	_refresh_t += delta
+	if _refresh_t >= 0.4:
+		_refresh_t = 0.0
+		_refresh()
+
+
+func _refresh() -> void:
+	var in_room := coop.active()
+	_home.visible = not in_room
+	_room.visible = in_room
+	_back_btn.text = "Sair da sala" if in_room else "Voltar"
+	if not in_room:
+		var rooms: Array = coop.available().filter(func(p): return int(p.sala) > 0 and str(p.get("code", "")) != "" and p.via == "wifi")
+		var key := str(rooms.map(func(p): return [p.id, p.sala]))
+		if key != _last_key:
+			_last_key = key
+			for ch in _near.get_children():
+				ch.queue_free()
+			if not rooms.is_empty():
+				_near.add_child(_small("Perto de você (mesmo Wi-Fi):"))
+			for p in rooms:
+				var c := str(p.code)
+				_near.add_child(_button("Sala de %s  (%d/%d)" % [str(p.name).left(14), int(p.sala), PedroCoop.MAX_PLAYERS], Color(0.55, 0.9, 0.35),
+					func(): coop.join_code(c)))
+		return
+	var host := coop.is_host()
+	var lp: Array = coop.lobby_players()
+	var code := coop.code if host else str(coop.lobby.get("code", ""))
+	var gname := coop.group_name() if host else str(coop.lobby.get("gnome", ""))
+	var key2 := str([host, lp, code, gname])
+	if key2 == _last_key:
+		return
+	_last_key = key2
+	_code_label.text = PedroCoop.pretty_code(code) if code != "" else "..."
+	_invite_btn.visible = host
+	_group_btn.visible = host
+	_group_btn.text = "Fases: %s" % gname
+	_fly_btn.visible = host
+	_fly_btn.disabled = lp.size() < 2
+	_fly_btn.text = "VOAR!" if lp.size() >= 2 else "Esperando alguém entrar..."
+	var host_name := ""
+	for p in lp:
+		if p[3]:
+			host_name = str(p[0])
+	_wait_label.text = "" if host else ("Esperando %s começar..." % (host_name if host_name != "" else coop.partner_name))
+	for ch in _who.get_children():
+		ch.queue_free()
+	_who.add_child(_small("Na sala (%d/%d):" % [lp.size(), PedroCoop.MAX_PLAYERS]))
+	for p in lp:
+		_who.add_child(_player_row(str(p[0]), str(p[1]), PedroCoop.COLORS[int(p[2]) % PedroCoop.COLORS.size()], bool(p[3])))
+
+
+func _player_row(nm: String, ins: String, col: Color, is_host: bool) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	var icon := Control.new()
+	icon.custom_minimum_size = Vector2(70, 64)
+	icon.draw.connect(func():
+		icon.draw_circle(Vector2(35, 32), 30.0, Color(col, 0.25))
+		icon.draw_arc(Vector2(35, 32), 30.0, 0.0, TAU, 32, col, 3.0)
+		InsectArt.draw(icon, ins, Vector2(35, 32), Vector2.UP, 0.0, 2.6 * InsectArt.size_k(ins)))
+	row.add_child(icon)
+	var info: Dictionary = {}
+	for it in InsectArt.LIST:
+		if it.id == ins:
+			info = it
+	var l := Label.new()
+	l.text = "%s  •  %s%s" % [nm, str(info.get("name", ins)), "  (criou a sala)" if is_host else ""]
+	l.add_theme_font_override("font", ShipTitle.bold_font())
+	l.add_theme_font_size_override("font_size", 19)
+	l.add_theme_constant_override("outline_size", 4)
+	l.add_theme_color_override("font_outline_color", Color(0.02, 0.08, 0.03))
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(l)
+	return row
+
+
+func _title(t: String) -> Label:
+	var l := Label.new()
+	l.text = t
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_override("font", ShipTitle.bold_font())
+	l.add_theme_font_size_override("font_size", 34)
+	l.add_theme_constant_override("outline_size", 6)
+	l.add_theme_color_override("font_outline_color", Color(0.02, 0.08, 0.03))
+	l.add_theme_color_override("font_color", Color(1.0, 0.95, 0.7))
+	return l
+
+
+func _small(t: String) -> Label:
+	var l := Label.new()
+	l.text = t
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size", 17)
+	l.add_theme_constant_override("outline_size", 4)
+	l.add_theme_color_override("font_outline_color", Color(0.02, 0.08, 0.03))
+	return l
+
+
+func _button(t: String, col: Color, cb: Callable, big := false) -> Button:
+	var b := Button.new()
+	b.text = t
+	ShipTitle.style_button(b, col, big)
+	if big:
+		b.custom_minimum_size.y = 60
+	b.pressed.connect(cb)
+	return b
+
+
+func _draw() -> void:
+	# fundo fosco: degradê bem fraquinho de verde
+	var r := Rect2(Vector2.ZERO, size)
+	draw_rect(r, Color(0.07, 0.16, 0.09))
+	draw_rect(Rect2(0, size.y * 0.55, size.x, size.y * 0.45), Color(0.09, 0.2, 0.11, 0.8))

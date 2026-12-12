@@ -87,10 +87,17 @@ func select(i: int) -> void:
 var loading := false
 
 
+## Sem o aviso "Carregando" (só trocar de inseto, sem começar a fase).
+var quick := false
+
+
 func _confirm() -> void:
 	if loading:
 		return
 	InsectArt.set_current(InsectArt.LIST[selected].id)
+	if quick:
+		chosen.emit(InsectArt.LIST[selected].id)
+		return
 	# Preparar a fase trava o jogo por um instante. Antes disso, o aviso
 	# "Carregando..." já precisa estar desenhado na tela (espera 2 quadros).
 	loading = true
