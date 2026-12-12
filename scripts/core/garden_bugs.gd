@@ -1047,12 +1047,14 @@ static func _carrier_fly(ci: CanvasItem, c: Vector2, r: float, t: float, ph: flo
 	var body := Color(0.2, 0.45, 0.4).lerp(Color.WHITE, hit)
 	if back:
 		body = body.darkened(0.25)
-	var flap := sin(t * 34.0 + ph)
+	# asa de inseto: bate muito rápido. A folha do Sapo Guloso tem 24 quadros e
+	# este ritmo (12 batidas por volta) faz a asa trocar de lado a cada quadro
+	var flap := sin(t * 48.0 + 0.7 + fposmod(ph, 1.8))
 	for s in [-1.0, 1.0]:   # asas grandes para os lados, transparentes, batendo
 		var a: float = (0.0 if s > 0.0 else PI) - float(s) * (0.35 + 0.55 * flap)
 		ci.draw_set_transform(c + Vector2(0, -r * 0.2), a, Vector2(1.0, 0.42))
-		ci.draw_circle(Vector2(r * 1.0, 0), r * 1.0, Color(0.85, 0.95, 1.0, 0.5 if not back else 0.32))
-		ci.draw_arc(Vector2(r * 1.0, 0), r * 1.0, 0, TAU, 16, Color(0.6, 0.75, 0.85, 0.5), 2.0)
+		ci.draw_circle(Vector2(r * 0.85, 0), r * 0.85, Color(0.85, 0.95, 1.0, 0.5 if not back else 0.32))
+		ci.draw_arc(Vector2(r * 0.85, 0), r * 0.85, 0, TAU, 16, Color(0.6, 0.75, 0.85, 0.5), 2.0)
 		ci.draw_set_transform(Vector2.ZERO)
 	ci.draw_set_transform(c, 0.0, Vector2(1.0, 0.7))
 	ci.draw_circle(Vector2.ZERO, r * 0.6, body)

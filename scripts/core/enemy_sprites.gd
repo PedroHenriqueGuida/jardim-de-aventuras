@@ -15,6 +15,8 @@ extends Node
 ## (_draw_enemy_shape) é usado.
 
 const FRAMES := 12
+## Quem precisa de mais quadros (bate asa muito rápido): o dobro, no mesmo tempo.
+const FRAMES_OF := {"sapo_guloso": 24}
 const DIR_FRAMES := 8        ## tipos com 8 direções de olhar usam menos quadros
 const DIRS := 8
 const PERIOD := TAU / 4.0     ## a maioria das animações usa sin(tempo * 4)
@@ -349,7 +351,7 @@ func request(mission, type: String, boss: bool, r: float) -> void:
 ## Devolve [vp, cell, frames, dirs, seg (0 = sem gomo)].
 func _make_vp(mission, type: String, boss: bool, r: float) -> Array:
 	var looks: bool = type in LOOKS or (mission.has_method("sprite_hint") and mission.sprite_hint(type).get("looks", false))
-	var frames := DIR_FRAMES if looks else FRAMES
+	var frames: int = DIR_FRAMES if looks else int(FRAMES_OF.get(type, FRAMES))
 	var dirs := DIRS if looks else 1
 	var cell := int(ceil(r * 4.2)) + 8
 	var seg := int(ceil(r * 2.0)) + 4
