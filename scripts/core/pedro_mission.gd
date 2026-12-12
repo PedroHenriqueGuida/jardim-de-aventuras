@@ -2687,6 +2687,8 @@ func _update_boss(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> vo
 			if type_pack.has(e.type):
 				type_pack[e.type].update_boss(self, e, delta, area, ship, rate, to_ship)
 	e.vel = e.vel.lerp((e.goal - e.pos) * 1.6, delta * float(e.get("accel", 2.0))).limit_length(float(e.get("max_speed", 220.0)))   # pacotes podem dar uma investida
+	if e.type == "sapo_guloso" and GardenBugs.tongue_out(self, e):
+		e.vel = Vector2.ZERO   # língua de fora: fica parado até ela sumir
 	e.pos += e.vel * delta
 	e.pos = e.pos.clamp(area.position + Vector2(e.r, e.r) * 0.6, area.end - Vector2(e.r, e.r) * 0.6)
 

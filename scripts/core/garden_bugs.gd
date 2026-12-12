@@ -84,14 +84,7 @@ static func update(m, e: Dictionary, delta: float, area: Rect2, ship: Vector2) -
 				e.vel.x = sp * (1.0 if fmod(e.seed, 2.0) < 1.0 else -1.0)
 			e.vel = Vector2(signf(e.vel.x) * sp * (0.6 + 0.4 * absf(sin(m.time * 2.0 + e.seed))), 0.0)
 		"mosquito":
-			# zigue-zague rápido e nervoso, chegando perto do jogador às vezes
-			e.goal_t -= delta
-			if e.goal_t <= 0.0:
-				e.goal_t = m.rng.randf_range(0.5, 1.1)
-				var near: bool = m.rng.randf() < 0.4
-				e.goal = ship + Vector2(m.rng.randf_range(-160, 160), m.rng.randf_range(-120, 60)) if near \
-					else Vector2(m.rng.randf_range(area.position.x, area.end.x), m.rng.randf_range(area.position.y, area.position.y + area.size.y * 0.6))
-			e.vel = e.vel.lerp((e.goal - e.pos).limit_length(sp) + Vector2(0, sin(m.time * 14.0 + e.seed) * 50.0), delta * 4.0)
+			_mosquito_move(m, e, delta, area, ship)
 		"caramujo":
 			if absf(e.vel.x) < 1.0:
 				e.vel.x = sp * (1.0 if fmod(e.seed, 2.0) < 1.0 else -1.0)
@@ -161,6 +154,61 @@ static func _frog(m, e: Dictionary, delta: float, area: Rect2, ship: Vector2) ->
 	if e.cool <= 0.0 and e.t > 1.2 and m.ship_alive() and e.pos.distance_to(ship) < 420.0:
 		e.cool = m.rng.randf_range(3.5, 5.0)
 		tongue(m, e, (ship - e.pos).normalized(), 0.7, 380.0)
+
+
+## Mosquito: fica um tempo parado no ar, indo devagar de um lado para o outro
+## e tremendo; aí dispara rápido para outro ponto e chega com um tranco
+## elástico (passa um pouco do ponto e volta).
+const MQ_DASH_SPEED := 900.0   ## px/s médios da arrancada
+
+
+static func _mosquito_move(m, e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> void:
+	if not e.has("mq_to"):   # começa parado onde nasceu
+		e.mq_from = e.pos
+		e.mq_to = e.pos
+		e.mq_k = 1.0
+		e.mq_dur = 0.4
+		e.goal_t = m.rng.randf_range(0.6, 1.2)
+		if e.vel.length() > 1.0:   # cuspido pelo sapo: sai disparado da boca
+			e.mq_to = (e.pos + e.vel.normalized() * 110.0).clamp(area.position + Vector2(30, 30), area.end - Vector2(30, 30))
+			e.mq_k = 0.0
+			e.mq_dur = 0.3
+	var anchor: Vector2
+	if float(e.mq_k) < 1.0:   # arrancada até o ponto novo
+		e.mq_k = minf(1.0, float(e.mq_k) + delta / float(e.mq_dur))
+		anchor = Vector2(e.mq_from).lerp(Vector2(e.mq_to), _ease_out_back(float(e.mq_k)))
+	else:   # pairando
+		anchor = e.mq_to
+		e.goal_t -= delta
+		if e.goal_t <= 0.0:
+			var near: bool = m.rng.randf() < 0.4
+			var to: Vector2 = ship + Vector2(m.rng.randf_range(-160, 160), m.rng.randf_range(-120, 60)) if near \
+				else Vector2(m.rng.randf_range(area.position.x, area.end.x), m.rng.randf_range(area.position.y, area.position.y + area.size.y * 0.6))
+			to = to.clamp(area.position + Vector2(30, 30), area.end - Vector2(30, 30))
+			e.mq_from = e.mq_to
+			e.mq_to = to
+			e.mq_k = 0.0
+			e.mq_dur = clampf(Vector2(e.mq_from).distance_to(to) / MQ_DASH_SPEED, 0.25, 0.6)
+			e.goal_t = m.rng.randf_range(0.7, 1.5)
+	# de lado a lado devagar, tremendo para cima e para baixo
+	var hover := Vector2(sin(m.time * 1.7 + e.seed) * 26.0, sin(m.time * 14.0 + e.seed) * 5.0 + sin(m.time * 2.3 + e.seed) * 8.0)
+	e.vel = (anchor + hover - e.pos) / maxf(delta, 0.001)
+	e.vel = e.vel.limit_length(2200.0)
+
+
+## 0 → 1 passando um pouco do 1 e voltando (o "elástico" da chegada).
+static func _ease_out_back(x: float) -> float:
+	const C1 := 2.0
+	const C3 := C1 + 1.0
+	return 1.0 + C3 * pow(x - 1.0, 3.0) + C1 * pow(x - 1.0, 2.0)
+
+
+## O sapo está com a língua de fora (aviso ou esticada)? Aí ele não sai do lugar.
+static func tongue_out(m, e: Dictionary) -> bool:
+	for l in m.lasers:
+		if l.get("tongue", false) and is_same(l.get("owner"), e):
+			return true
+	return false
 
 
 ## Língua de sapo: um "laser" cor-de-rosa que sai da boca, com aviso antes.
