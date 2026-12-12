@@ -236,40 +236,34 @@ static func update_boss(m, e: Dictionary, delta: float, area: Rect2, ship: Vecto
 						var t := "minhoca" if (e.phase == 2 and k == 1) else "lagarta"
 						m.spawn_enemy(t, e.pos + Vector2(-40 + 80 * k, 30), 0.0).t = 0.2
 		"sapo_guloso":
-			# pula pela metade de baixo: um arco de cada vez; no chão, ataca
-			var st := str(e.get("hst", "chao"))
-			e.ht = float(e.get("ht", 1.5)) - delta
+			# voa carregado por um monte de moscões (desenhados embaixo dele):
+			# passeia balançando pela tela, estica a língua, solta bolhas e
+			# de vez em quando cospe mosquitinhos chatos
 			e.face = -1.0 if ship.x < e.pos.x else 1.0
-			if st == "chao":
-				e.goal = e.pos
-				e.max_speed = 40.0
-				if e.cool <= 0.0:   # língua
-					e.cool = 2.6 if e.phase == 1 else 1.8
-					tongue(m, e, to_ship, 0.75, 620.0)
-				if e.cool2 <= 0.0:   # bolhas d'água em leque
-					e.cool2 = 3.4 if e.phase == 1 else 2.4
-					for k in 5:
-						m._shoot(e.pos, to_ship.rotated((k - 2) * 0.28) * 170.0, Color(0.6, 0.85, 1.0), 8.0)
-				if e.ht <= 0.0:
-					e.hst = "pulo"
-					e.ht = 0.9
-					e.hfrom = e.pos
-					e.hto = Vector2(m.rng.randf_range(area.position.x + 90, area.end.x - 90),
-						m.rng.randf_range(area.position.y + area.size.y * 0.5, area.end.y - 70))
-			else:
-				var k := 1.0 - clampf(float(e.ht) / 0.9, 0.0, 1.0)
-				var p: Vector2 = Vector2(e.hfrom).lerp(Vector2(e.hto), k)
-				p.y -= sin(k * PI) * area.size.y * 0.35   # o arco do pulo
-				e.goal = p
-				e.max_speed = 2000.0
-				e.accel = 30.0
-				if e.ht <= 0.0:
-					e.hst = "chao"
-					e.ht = m.rng.randf_range(2.6, 3.6) if e.phase == 1 else m.rng.randf_range(1.6, 2.4)
-					e.accel = 2.0
-					m.world.spawn_explosion(e.pos + Vector2(0, e.r * 0.7), 0.6)   # tchibum
-					if e.phase == 2 and m.enemies.size() < PedroMission.MAX_ENEMIES:
-						m.spawn_enemy("mosquito", e.pos, 0.0).t = 0.2
+			e.wt = float(e.get("wt", 0.0)) - delta
+			if e.wt <= 0.0:
+				e.wt = m.rng.randf_range(2.0, 3.5)
+				e.wgoal = Vector2(m.rng.randf_range(area.position.x + 110, area.end.x - 110),
+					m.rng.randf_range(area.position.y + area.size.y * 0.25, area.position.y + area.size.y * 0.7))
+			var wob := Vector2(sin(m.time * 2.3) * 22.0, sin(m.time * 3.1) * 16.0)   # os moscões não voam firmes
+			e.goal = Vector2(e.get("wgoal", e.pos)) + wob
+			e.max_speed = 150.0 if e.phase == 1 else 210.0
+			if e.cool <= 0.0:   # língua
+				e.cool = 2.6 if e.phase == 1 else 1.8
+				tongue(m, e, to_ship, 0.75, 620.0)
+			if e.cool2 <= 0.0:   # bolhas d'água em leque
+				e.cool2 = 3.4 if e.phase == 1 else 2.4
+				for k in 5:
+					m._shoot(e.pos, to_ship.rotated((k - 2) * 0.28) * 170.0, Color(0.6, 0.85, 1.0), 8.0)
+			e.mq = float(e.get("mq", 3.0)) - delta
+			if e.mq <= 0.0:   # mosquitinhos saindo da boca
+				e.mq = m.rng.randf_range(4.0, 6.0) if e.phase == 1 else m.rng.randf_range(2.6, 4.0)
+				var mouth: Vector2 = e.pos + Vector2(float(e.face) * e.r * 0.55, -e.r * 0.05)
+				for k in (1 if e.phase == 1 else 2):
+					if m.enemies.size() < PedroMission.MAX_ENEMIES:
+						var q: Dictionary = m.spawn_enemy("mosquito", mouth, 0.0)
+						q.t = 0.25
+						q.vel = Vector2(float(e.face) * 160.0, -40.0 + 80.0 * k)
 		"aranha_tecela":
 			# passeia lá em cima pendurada; de vez em quando desce num bote
 			var st := str(e.get("ast", "alto"))
@@ -747,6 +741,9 @@ static func _frog_side(ci: CanvasItem, c: Vector2, r: float, t: float, hit: floa
 	var belly := Color(0.88, 0.92, 0.6).lerp(Color.WHITE, hit)
 	var dark := skin.darkened(0.4)
 	var breath := 0.5 + 0.5 * sin(t * 4.0)
+	if king:   # moscões de trás
+		for k in 3:
+			_carrier_fly(ci, c + Vector2(-r * 0.85 + k * r * 0.75, r * 0.78 + (k % 2) * r * 0.14), r * 0.42, t, k * 2.3, hit * 0.5, true)
 	# perna de trás dobrada
 	ci.draw_set_transform(c + Vector2(-r * 0.45, r * 0.35), -0.3, Vector2(1.0, 0.6))
 	ci.draw_circle(Vector2.ZERO, r * 0.5, dark)
@@ -764,6 +761,9 @@ static func _frog_side(ci: CanvasItem, c: Vector2, r: float, t: float, hit: floa
 	ci.draw_arc(c + Vector2(r * 0.25, r * 0.0), r * 0.5, -0.1, 0.7, 10, dark, 2.5)   # boca larga
 	for k in 3:   # pintas
 		_circle(ci, c + Vector2(-r * 0.45 + k * r * 0.25, -r * 0.3 + (k % 2) * r * 0.15), r * 0.08, dark)
+	if king:   # moscões da frente carregando o sapo (os de trás ficam atrás do corpo)
+		for k in 3:
+			_carrier_fly(ci, c + Vector2(-r * 0.55 + k * r * 0.7, r * 1.02 + (k % 2) * r * 0.1), r * 0.46, t, k * 1.7 + 0.4, hit)
 	if king:   # coroa de folha
 		var cr := c + Vector2(r * 0.15, -r * 0.62)
 		ci.draw_colored_polygon(PackedVector2Array([cr + Vector2(-r * 0.3, 0), cr + Vector2(-r * 0.25, -r * 0.3), cr + Vector2(-r * 0.1, -r * 0.12),
@@ -1039,3 +1039,25 @@ static func _hawk_wing(ci: CanvasItem, root: Vector2, span: float, ang: float, c
 	pts.append(root.lerp(tip, 0.5) + side * span * 0.2)
 	ci.draw_colored_polygon(pts, col)
 	ci.draw_line(root, root.lerp(tip, 0.9), col.lightened(0.15), 2.0)
+
+
+## Moscão que ajuda a carregar o Sapo Guloso: corpo verde-metálico, olhão
+## vermelho e asas grandes batendo bem rápido (cada um num ritmo).
+static func _carrier_fly(ci: CanvasItem, c: Vector2, r: float, t: float, ph: float, hit: float, back := false) -> void:
+	var body := Color(0.2, 0.45, 0.4).lerp(Color.WHITE, hit)
+	if back:
+		body = body.darkened(0.25)
+	var flap := sin(t * 34.0 + ph)
+	for s in [-1.0, 1.0]:   # asas grandes para os lados, transparentes, batendo
+		var a: float = (0.0 if s > 0.0 else PI) - float(s) * (0.35 + 0.55 * flap)
+		ci.draw_set_transform(c + Vector2(0, -r * 0.2), a, Vector2(1.0, 0.42))
+		ci.draw_circle(Vector2(r * 1.0, 0), r * 1.0, Color(0.85, 0.95, 1.0, 0.5 if not back else 0.32))
+		ci.draw_arc(Vector2(r * 1.0, 0), r * 1.0, 0, TAU, 16, Color(0.6, 0.75, 0.85, 0.5), 2.0)
+		ci.draw_set_transform(Vector2.ZERO)
+	ci.draw_set_transform(c, 0.0, Vector2(1.0, 0.7))
+	ci.draw_circle(Vector2.ZERO, r * 0.6, body)
+	ci.draw_set_transform(Vector2.ZERO)
+	_circle(ci, c + Vector2(-r * 0.15, -r * 0.15), r * 0.15, Color(1, 1, 1, 0.3))
+	_circle(ci, c + Vector2(r * 0.5, 0), r * 0.3, Color(0.75, 0.15, 0.12).lerp(Color.WHITE, hit))   # olhão vermelho
+	for k in 3:   # perninhas segurando
+		ci.draw_line(c + Vector2(-r * 0.2 + k * r * 0.2, -r * 0.3), c + Vector2(-r * 0.25 + k * r * 0.22, -r * 0.6), Color(0.1, 0.1, 0.1), 1.5)
