@@ -262,7 +262,8 @@ func open_menu(parent: Control, at: Vector2) -> void:
 	if not can_talk():
 		return
 	var pm := PopupMenu.new()
-	pm.add_theme_font_size_override("font_size", 18)
+	pm.add_theme_font_size_override("font_size", 24 if DisplayServer.is_touchscreen_available() else 18)
+	pm.add_theme_font_override("font", ShipTitle.bold_font())
 	for q in QUICK:
 		pm.add_item(q)
 	if not PedroEdition.play():

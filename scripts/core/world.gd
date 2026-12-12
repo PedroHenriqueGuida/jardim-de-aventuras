@@ -118,6 +118,10 @@ func setup(p_desktop, p_fx_layer: Control) -> void:
 	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(6)
 	sb.set_content_margin_all(8)
+	sb.content_margin_left = 16
+	sb.content_margin_right = 16
+	for b in [_back_btn]:
+		_bold_button(b)
 	for st in ["normal", "hover", "pressed"]:
 		_back_btn.add_theme_stylebox_override(st, sb)
 	_overlay.add_child(_back_btn)
@@ -125,6 +129,7 @@ func setup(p_desktop, p_fx_layer: Control) -> void:
 	_menu_btn.text = "Ajustes"
 	_menu_btn.focus_mode = Control.FOCUS_NONE
 	_menu_btn.pressed.connect(_open_mission_menu)
+	_bold_button(_menu_btn)
 	for st in ["normal", "hover", "pressed"]:
 		_menu_btn.add_theme_stylebox_override(st, sb)
 	_menu_btn.visible = false
@@ -132,6 +137,7 @@ func setup(p_desktop, p_fx_layer: Control) -> void:
 	_talk_btn = Button.new()
 	_talk_btn.text = "Falar"
 	_talk_btn.focus_mode = Control.FOCUS_NONE
+	_bold_button(_talk_btn)
 	_talk_btn.pressed.connect(func(): chat.open_menu(_overlay, _talk_btn.global_position + Vector2(0, -8)))
 	for st in ["normal", "hover", "pressed"]:
 		_talk_btn.add_theme_stylebox_override(st, sb)
@@ -593,7 +599,7 @@ func start_mission(game, level: int, seed := -1, help := false) -> void:
 	_hide_until = Time.get_ticks_msec() + 1200
 	if help:
 		mission.show_help()
-	_back_btn.text = "Sair da missão (Esc)"
+	_back_btn.text = "Sair da missão" if touch_mode() else "Sair da missão (Esc)"
 	_exit_guard_until = Time.get_ticks_msec() + 2500
 
 
@@ -726,6 +732,22 @@ func _hud_for_zoom() -> float:
 	return maxf(1.0, sys / maxf(desktop.ui_scale if desktop else 1.0, 0.1)) * hud_size()
 
 
+## Botões da missão: letra gorda e com contorno (a fina sumia no celular).
+func _bold_button(b: Button) -> void:
+	b.add_theme_font_override("font", ShipTitle.bold_font())
+	b.add_theme_constant_override("outline_size", 5)
+	b.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.08, 0.9))
+	for k in ["font_color", "font_hover_color", "font_pressed_color"]:
+		b.add_theme_color_override(k, Color.WHITE)
+
+
+## Letra dos botões da missão: cresce junto com o placar (no toque, o placar
+## já é maior).
+func _button_font_size() -> int:
+	var k: float = mission.hud_scale if mission != null else hud_size()
+	return clampi(roundi(9.0 * k), 18, 32)
+
+
 ## Menu "Ajustes" da missão: muda e já aplica (o jogo fica pausado com ele aberto).
 func set_mission_zoom(z: float) -> void:
 	PedroSettings.set_value("jogo", "zoom_missao", z)
@@ -744,7 +766,8 @@ func _open_mission_menu() -> void:
 	if mission == null:
 		return
 	var pm := PopupMenu.new()
-	pm.add_theme_font_size_override("font_size", 18)
+	pm.add_theme_font_size_override("font_size", _button_font_size())
+	pm.add_theme_font_override("font", ShipTitle.bold_font())
 	pm.add_separator("Zoom na missão")
 	var cur_z := mission_zoom_setting()
 	for z in MISSION_ZOOMS:
@@ -1959,6 +1982,11 @@ func _on_fx_draw() -> void:
 		# embaixo, no centro, logo acima da barra de tarefas
 		_back_btn.position = Vector2((fx_layer.size.x - _back_btn.size.x) / 2.0,
 			fx_layer.size.y - desktop.bar_h() - _back_btn.size.y - 10.0)
+		var fs := _button_font_size()   # acompanha o tamanho do placar
+		if _back_btn.get_theme_font_size("font_size") != fs:
+			for b in [_back_btn, _menu_btn, _talk_btn]:
+				b.add_theme_font_size_override("font_size", fs)
+				b.reset_size()
 		_menu_btn.visible = mission != null
 		_menu_btn.position = _back_btn.position + Vector2(_back_btn.size.x + 12.0, 0.0)
 		_talk_btn.visible = mission != null and chat != null and chat.can_talk()

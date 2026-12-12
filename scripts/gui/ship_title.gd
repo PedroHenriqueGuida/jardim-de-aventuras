@@ -46,19 +46,38 @@ static func glass(alpha := 0.12, radius := 14) -> StyleBoxFlat:
 	return sb
 
 
-## Botão de vidro: a cor só fica mais forte no hover e no toque.
+## Letra "gorda" para os botões (a fonte padrão engrossada): no celular a
+## letra fina sumia. Uma só para todos.
+static var _bold: FontVariation
+
+
+static func bold_font() -> Font:
+	if _bold == null:
+		_bold = FontVariation.new()
+		_bold.base_font = ThemeDB.fallback_font
+		_bold.variation_embolden = 0.7
+	return _bold
+
+
+## Tamanho da letra dos botões pequenos (no toque, maior: dá para ler no celular).
+static func small_font_size() -> int:
+	return 21 if DisplayServer.is_touchscreen_available() else 18
+
+
+## Botão: fundo bem escuro da cor do botão (o texto branco aparece sobre
+## qualquer fundo); a cor fica mais forte no hover e no toque.
 static func style_button(b: Button, col: Color, big := false) -> void:
 	var radius := 16 if big else 10
-	for st in [["normal", 0.16, 0.65], ["hover", 0.28, 0.9], ["pressed", 0.42, 1.0], ["focus", 0.16, 0.65], ["disabled", 0.06, 0.25]]:
+	for st in [["normal", 0.16, 0.8], ["hover", 0.28, 1.0], ["pressed", 0.42, 1.0], ["focus", 0.16, 0.8], ["disabled", 0.06, 0.3]]:
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(col.darkened(0.15 if big else 0.5), 1.0 if big else 0.6 + st[1] * 0.5)
+		sb.bg_color = Color(col.darkened(0.15 if big else 0.62 - st[1] * 0.4), 1.0 if big else 0.9)
 		sb.border_color = Color(col, st[2])
-		sb.set_border_width_all(2 if big else 1)
+		sb.set_border_width_all(2)
 		sb.set_corner_radius_all(radius)
-		sb.content_margin_left = 14
-		sb.content_margin_right = 14
-		sb.content_margin_top = 6
-		sb.content_margin_bottom = 6
+		sb.content_margin_left = 16
+		sb.content_margin_right = 16
+		sb.content_margin_top = 7
+		sb.content_margin_bottom = 7
 		if big:   # um brilho por baixo que não custa nada (sombra da própria StyleBox)
 			sb.shadow_color = Color(col, 0.22 if st[0] == "normal" else 0.35)
 			sb.shadow_size = 8
@@ -66,9 +85,12 @@ static func style_button(b: Button, col: Color, big := false) -> void:
 	b.add_theme_color_override("font_color", Color.WHITE)
 	b.add_theme_color_override("font_hover_color", Color.WHITE)
 	b.add_theme_color_override("font_pressed_color", Color.WHITE)
-	b.add_theme_font_size_override("font_size", 22 if big else 14)
-	b.add_theme_constant_override("outline_size", 4)
-	b.add_theme_color_override("font_outline_color", Color(0.03, 0.12, 0.04, 0.85))
+	b.add_theme_font_override("font", bold_font())
+	b.add_theme_font_size_override("font_size", 24 if big else small_font_size())
+	b.add_theme_constant_override("outline_size", 5)
+	b.add_theme_color_override("font_outline_color", Color(0.02, 0.08, 0.03, 0.9))
+	if not big:
+		b.custom_minimum_size.y = maxf(b.custom_minimum_size.y, 44.0)
 	b.focus_mode = Control.FOCUS_NONE
 
 
@@ -182,11 +204,10 @@ func _ready() -> void:
 	coop_button.text = "Jogar junto"
 	coop_button.custom_minimum_size = Vector2(0, 38)
 	style_button(coop_button, Color(1.0, 0.65, 0.3))
-	coop_button.add_theme_font_size_override("font_size", 15)
 	coop_button.pressed.connect(func(): coop_pressed.emit(coop_button))
 	crow.add_child(coop_button)
 	coop_status = Label.new()
-	coop_status.add_theme_font_size_override("font_size", 12)
+	coop_status.add_theme_font_size_override("font_size", 15)
 	coop_status.add_theme_color_override("font_color", Color(1.0, 0.95, 0.8))
 	coop_status.add_theme_constant_override("outline_size", 4)
 	coop_status.add_theme_color_override("font_outline_color", Color(0.1, 0.3, 0.12, 0.85))
@@ -203,7 +224,6 @@ func _ready() -> void:
 		quit_button.text = "Sair"
 		quit_button.custom_minimum_size = Vector2(70, 38)
 		style_button(quit_button, Color(1.0, 0.5, 0.5))
-		quit_button.add_theme_font_size_override("font_size", 15)
 		quit_button.pressed.connect(func(): PedroEdition.ask_quit(get_tree().root))
 		crow.add_child(quit_button)
 
@@ -212,7 +232,7 @@ func _ready() -> void:
 	col.add_child(row)
 	var pl := Label.new()
 	pl.text = "Nome"
-	pl.add_theme_font_size_override("font_size", 12)
+	pl.add_theme_font_size_override("font_size", 16)
 	pl.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
 	pl.add_theme_constant_override("outline_size", 4)
 	pl.add_theme_color_override("font_outline_color", Color(0.1, 0.3, 0.12, 0.85))
@@ -223,7 +243,7 @@ func _ready() -> void:
 	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_edit.add_theme_stylebox_override("normal", glass(0.1, 10))
 	name_edit.add_theme_stylebox_override("focus", glass(0.2, 10))
-	name_edit.add_theme_font_size_override("font_size", 13)
+	name_edit.add_theme_font_size_override("font_size", 17)
 	name_edit.text_changed.connect(func(t): PedroPlacar.set_pilot_name(t))
 	name_edit.text_submitted.connect(func(_t): name_edit.release_focus())
 	row.add_child(name_edit)
@@ -319,7 +339,7 @@ func _on_resized() -> void:
 	_panel.visible = mode != "mini"
 	start_button.custom_minimum_size.y = 56.0 if small else 68.0
 	start_button.add_theme_font_size_override("font_size", 24 if small else 28)
-	coop_button.custom_minimum_size.y = 32.0 if small else 38.0
+	coop_button.custom_minimum_size.y = 40.0 if small else 44.0
 	if quit_button:
 		quit_button.custom_minimum_size.y = coop_button.custom_minimum_size.y
 	for side in ["top", "bottom"]:

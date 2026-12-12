@@ -1961,15 +1961,15 @@ func _draw_help(ci: CanvasItem, font: Font, area: Rect2) -> void:
 ## O texto da tela "Como jogar" (em grupo, mais duas linhas sobre a sala).
 func help_lines(touch: bool) -> Array:
 	var lines := [
-		["nave", "Pilotar", "Arraste o dedo em qualquer lugar da tela. A nave mira e atira sozinha." if touch else "WASD ou setas movem, o mouse mira, clique ou Espaço atira."],
-		["inimigo", "Alienígenas", "Eles chegam em ondas. No fim de cada fase vem um chefão."],
-		["power", "Power-ups", "Triplo, rápido, laser, espalhado, teleguiado, ricochete, raio, relâmpago, ajudantes, robôs (balançam presos em braços: mexa a nave para mirar com eles), ajudante guiado (arraste ele com o dedo para onde quiser), canhão (segure para carregar, solte para disparar), escudo refletor (5 s devolvendo os tiros), fragmentação, escudo e vida. Os que você pega ficam guardados no canto de cima. Toque numa arma para trocar (a outra fica pausada); toque na que está em uso para voltar ao tiro normal." if touch else "Os que você pega ficam guardados no canto de cima. Clique numa arma ou tecle 1 a 6 para trocar (a outra fica pausada); Q volta ao tiro normal."],
-		["itens", "Pontos", "Pegue o dinheirinho, as moedas, as gemas e os chips que caem."],
+		["nave", "Voar", "Arraste o dedo em qualquer lugar da tela. Seu inseto mira e atira sozinho." if touch else "WASD ou setas movem, o mouse mira, clique ou Espaço atira."],
+		["inimigo", "Bichos do jardim", "Formigas, vespas, lagartas e outros bichos chegam em ondas. No fim de cada fase vem um chefão. Os rasteiros, lá embaixo, só são acertados de perto."],
+		["power", "Power-ups", "Triplo, rápido, laser, espalhado, teleguiado, ricochete, raio, relâmpago, ajudantes, robôs (balançam presos em braços: mexa o inseto para mirar com eles), ajudante guiado (arraste ele com o dedo para onde quiser), canhão (segure para carregar, solte para disparar), escudo refletor (5 s devolvendo os tiros), fragmentação, escudo e vida. Os que você pega ficam guardados no canto de cima. Toque numa arma para trocar (a outra fica pausada); toque na que está em uso para voltar ao tiro normal." if touch else "Os que você pega ficam guardados no canto de cima. Clique numa arma ou tecle 1 a 6 para trocar (a outra fica pausada); Q volta ao tiro normal."],
+		["itens", "Pontos", "Pegue as moedas, as gemas e os outros prêmios que caem."],
 		["bomba", "Bombas", "Ficam no canto de baixo. Toque nelas para explodir tudo em volta." if touch else "Ficam no canto de baixo. Tecla B ou clique nelas para explodir tudo em volta."],
-		["vida", "Vidas", "Você começa com 3 (até 5). Encostar num alienígena ou num tiro tira uma."],
+		["vida", "Vidas", "Você começa com 3 (até 5). Encostar num bicho ou num tiro tira uma."],
 	]
 	if no_desktop():
-		lines.insert(4, ["icone", "Presentes", "Cada onda vencida manda um presente, e a cada 10 alienígenas derrubados cai um power-up."])
+		lines.insert(4, ["icone", "Presentes", "Cada onda vencida manda um presente, e a cada 10 bichos derrubados cai um power-up."])
 	else:
 		lines.insert(4, ["icone", "Ícones e janelas", "Atire neles! Girando ou apanhando muito, soltam prêmios."])
 	if group_mode():
@@ -1995,15 +1995,14 @@ func _glass(ci: CanvasItem, r: Rect2) -> void:
 
 func _help_icon(ci: CanvasItem, kind: String, c: Vector2) -> void:
 	match kind:
-		"nave":
-			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -15), c + Vector2(11, 12), c + Vector2(0, 6), c + Vector2(-11, 12)]), Color(0.6, 0.9, 1.0))
+		"nave":   # o inseto escolhido
+			InsectArt.draw(ci, InsectArt.current(), c, Vector2.UP, time, 0.9)
 		"inimigo":
-			var e := {"type": "polvo", "t": 1.0, "r": 18.0, "seed": 0.3, "flash": 0.0, "pos": c, "vel": Vector2.ZERO,
+			var e := {"type": "olhudo", "t": 1.0, "r": 18.0, "seed": 0.3, "flash": 0.0, "pos": c, "vel": Vector2.ZERO,
 				"boss": false, "hp": 1, "maxhp": 1, "spin": 0.0, "cool": 0.0, "goal": c, "goal_t": 0.0, "trail": [], "bite": 0.0, "win": null}
-			if types.has("polvo"):
-				_xf(ci, c, 0.0, Vector2(0.8, 0.8))
-				_draw_enemy_shape(ci, e, Vector2.ZERO, c + Vector2(0, 100))
-				_xf_reset(ci)
+			if types.has("olhudo"):   # a vespa (ela mesma posiciona o desenho em c)
+				e.r = 15.0
+				_draw_enemy_shape(ci, e, c + Vector2(4, 2), c + Vector2(0, 100))
 			else:
 				PedroDraw.dot(ci, c, 14.0, Color(0.6, 1.0, 0.4))
 		"power":
@@ -3446,11 +3445,11 @@ func _draw_wasp(ci: CanvasItem, c: Vector2, r: float, e: Dictionary, hit: float,
 	r *= 1.3   # vespa é fininha: desenha maior para aparecer
 	var yellow := Color(1.0, 0.82, 0.12).lerp(Color.WHITE, hit)
 	var black := Color(0.08, 0.06, 0.04)
-	var w := 0.5 + 0.5 * sin(time * 40.0 + e.seed)
+	var w := 0.5 + 0.5 * sin(time * 48.0 + 0.7 + e.seed)   # bate rápido: 24 quadros, troca a cada quadro
 	var root := Vector2(0, -r * 0.16)
 	# asa de lá
-	var a2 := -PI * 0.9 + (1.0 - w) * 0.9
-	_ell(ci, root + Vector2.from_angle(a2) * r * 0.36, r * 0.4, r * 0.11, Color(0.75, 0.82, 0.95, 0.35), a2)
+	var a2 := -PI * 0.9 + (1.0 - w) * 1.2
+	_ell(ci, root + Vector2.from_angle(a2) * r * 0.32, r * 0.35, r * 0.1, Color(0.75, 0.82, 0.95, 0.35), a2)
 	# pernas penduradas
 	for i in 3:
 		var hip := Vector2(r * (0.08 - i * 0.08), r * 0.1)
@@ -3472,8 +3471,8 @@ func _draw_wasp(ci: CanvasItem, c: Vector2, r: float, e: Dictionary, hit: float,
 	PedroDraw.dot(ci, head + Vector2(r * 0.05, -r * 0.09), r * 0.03, Color(1, 1, 1, 0.8))
 	ci.draw_polyline(PackedVector2Array([head + Vector2(r * 0.05, -r * 0.15), head + Vector2(r * 0.18, -r * 0.42), head + Vector2(r * 0.32, -r * 0.38)]), black, maxf(1.2, r * 0.04))
 	# asa de cá
-	var a1 := -PI * 0.92 + w * 0.95
-	_ell(ci, root + Vector2.from_angle(a1) * r * 0.38, r * 0.42, r * 0.12, Color(0.88, 0.94, 1.0, 0.5), a1)
+	var a1 := -PI * 0.98 + w * 1.25
+	_ell(ci, root + Vector2.from_angle(a1) * r * 0.34, r * 0.37, r * 0.11, Color(0.88, 0.94, 1.0, 0.5), a1)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -3549,10 +3548,10 @@ func _draw_wasp_view(ci: CanvasItem, c: Vector2, r: float, e: Dictionary, hit: f
 	r *= 1.3
 	var yellow := Color(1.0, 0.82, 0.12).lerp(Color.WHITE, hit)
 	var black := Color(0.08, 0.06, 0.04)
-	var w := 0.5 + 0.5 * sin(time * 40.0 + e.seed)
+	var w := 0.5 + 0.5 * sin(time * 48.0 + 0.7 + e.seed)   # bate rápido: 24 quadros, troca a cada quadro
 	for s in [-1.0, 1.0]:   # asas para os lados, zumbindo
 		var a: float = -PI / 2.0 + s * (0.9 + w * 0.5)
-		_ell(ci, Vector2(0, -r * 0.08) + Vector2.from_angle(a) * r * 0.4, r * 0.42, r * 0.12, Color(0.85, 0.92, 1.0, 0.45), a)
+		_ell(ci, Vector2(0, -r * 0.08) + Vector2.from_angle(a) * r * 0.35, r * 0.37, r * 0.11, Color(0.85, 0.92, 1.0, 0.45), a)
 	for s in [-1.0, 1.0]:   # pernas penduradas
 		for i in 2:
 			var hip := Vector2(s * r * 0.08, r * (0.05 + i * 0.06))

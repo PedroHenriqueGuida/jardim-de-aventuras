@@ -90,6 +90,7 @@ func _ready() -> void:
 			_speed_btn = b
 	_update_speed_label()
 	_mission_menu = PopupMenu.new()
+	_menu_font(_mission_menu)
 	add_child(_mission_menu)
 	for i in 80:
 		_stars.append(Vector3(randf(), randf(), randf_range(0.2, 1.0)))
@@ -134,7 +135,7 @@ func _ready() -> void:
 ## aberta aparece como "Entrar na sala de Fulano (3/8)" (pede ao anfitrião).
 func open_coop_menu(from: Control = null) -> void:
 	var pm := PopupMenu.new()
-	pm.add_theme_font_size_override("font_size", 16)
+	_menu_font(pm)
 	var coop: PedroCoop = world.coop if world else null
 	var list: Array = coop.available() if coop else []
 	var wifi := list.filter(func(p): return p.via == "wifi")
@@ -173,11 +174,11 @@ func open_coop_menu(from: Control = null) -> void:
 		pm.add_item("Conectando... tente de novo em instantes.")
 		pm.set_item_disabled(pm.item_count - 1, true)
 	elif inet.is_empty():
-		pm.add_item("Ninguém online agora. Peça para abrirem a Nave.")
+		pm.add_item("Ninguém online agora. Peça para abrirem o Jardim de Aventuras.")
 		pm.set_item_disabled(pm.item_count - 1, true)
 	for p in inet:
 		add.call(p)
-	pm.add_separator("Sala de até %d naves" % PedroCoop.MAX_PLAYERS)
+	pm.add_separator("Sala de até %d insetos" % PedroCoop.MAX_PLAYERS)
 	pm.index_pressed.connect(func(i):
 		var md = pm.get_item_metadata(i)
 		if md is Array:
@@ -328,6 +329,7 @@ func open_mission_menu(from: Control = null) -> void:
 			groups.append({"name": kp.group, "install": kp.id, "nome": kp.nome})
 	for g in groups:
 		var sub := PopupMenu.new()
+		_menu_font(sub)
 		sub.id_pressed.connect(_on_mission_pick)
 		_mission_menu.add_child(sub)
 		var title: String = g.name
@@ -462,7 +464,7 @@ func _draw() -> void:
 	for s in _stars:
 		draw_rect(Rect2(Vector2(s.x * size.x, s.y * size.y), Vector2(2, 2)), Color(1, 1, 1, s.z))
 	if in_world:
-		draw_string(ThemeDB.fallback_font, Vector2(0, size.y / 2), "Missão em andamento: defenda o desktop!" if world.in_mission() else "A nave está voando pelo desktop...",
+		draw_string(ThemeDB.fallback_font, Vector2(0, size.y / 2), "Missão em andamento!" if world.in_mission() else "O inseto está voando pelo jardim...",
 			HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, Color(1, 1, 1, 0.5))
 		return
 	if not free_mode:
@@ -472,3 +474,10 @@ func _draw() -> void:
 		draw_string(ThemeDB.fallback_font, Vector2(0, size.y - 30), last_result, HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Color(0.5, 1.0, 0.5, 0.8))
 	draw_string(ThemeDB.fallback_font, Vector2(8, size.y - 10),
 		"Arraste daqui para mirar e atirar  •  WASD move  •  Espaço atira", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.45))
+
+
+## Menus (Fases, Jogar junto): letra gorda e maior, para ler no celular.
+static func _menu_font(pm: PopupMenu) -> void:
+	pm.add_theme_font_override("font", ShipTitle.bold_font())
+	pm.add_theme_font_size_override("font_size", 24 if DisplayServer.is_touchscreen_available() else 18)
+	pm.add_theme_constant_override("v_separation", 10)

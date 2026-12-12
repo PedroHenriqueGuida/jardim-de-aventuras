@@ -46,7 +46,6 @@ func _ready() -> void:
 	back_button.text = "Voltar"
 	back_button.custom_minimum_size = Vector2(90, 38)
 	ShipTitle.style_button(back_button, Color(1.0, 0.7, 0.5))
-	back_button.add_theme_font_size_override("font_size", 15)
 	back_button.pressed.connect(func(): back.emit())
 	add_child(back_button)
 	resized.connect(_place_buttons)

@@ -679,7 +679,9 @@ static func _giant_head(ci: CanvasItem, c: Vector2, r: float, t: float, hit: flo
 static func _mosquito(ci: CanvasItem, c: Vector2, r: float, t: float, hit: float) -> void:
 	var body := Color(0.45, 0.4, 0.35).lerp(Color.WHITE, hit)
 	var dark := Color(0.2, 0.17, 0.15)
-	var flap := sin(t * 40.0)
+	# asa batendo muito rápido (igual aos mosquitões do Sapo Guloso): com 24
+	# quadros na folha, ela troca de lado a cada quadro
+	var flap := sin(t * 48.0 + 0.7)
 	for k in 3:   # pernas
 		var hip: Vector2 = c + Vector2(-r * 0.1 + k * r * 0.2, r * 0.1)
 		ci.draw_polyline(PackedVector2Array([hip, hip + Vector2(-r * 0.25 + k * r * 0.1, r * 0.5), hip + Vector2(-r * 0.35 + k * r * 0.15, r * 1.0)]), dark, 1.5)
@@ -695,7 +697,7 @@ static func _mosquito(ci: CanvasItem, c: Vector2, r: float, t: float, hit: float
 	for s in [0.0, 1.0]:
 		var wa: float = -0.9 + flap * 0.6 - float(s) * 0.35
 		ci.draw_set_transform(c + Vector2(r * 0.1, -r * 0.25), wa, Vector2(1.0, 0.35))
-		ci.draw_circle(Vector2(-r * 0.6, 0), r * 0.62, Color(0.85, 0.92, 1.0, 0.35 - float(s) * 0.1))
+		ci.draw_circle(Vector2(-r * 0.52, 0), r * 0.54, Color(0.85, 0.92, 1.0, 0.35 - float(s) * 0.1))
 		ci.draw_set_transform(Vector2.ZERO)
 
 

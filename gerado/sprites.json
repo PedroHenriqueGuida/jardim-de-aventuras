@@ -73,19 +73,19 @@
 	},
 	"caramujo_costas@23": {
 		"cell": 107,
-		"cols": 12,
+		"cols": 8,
 		"dirs": 1,
 		"file": "sprite_caramujo_costas_23.png",
-		"frames": 12,
+		"frames": 8,
 		"res": 1.0,
 		"seg": 0
 	},
 	"caramujo_frente@23": {
 		"cell": 107,
-		"cols": 12,
+		"cols": 8,
 		"dirs": 1,
 		"file": "sprite_caramujo_frente_23.png",
-		"frames": 12,
+		"frames": 8,
 		"res": 1.0,
 		"seg": 0
 	},
@@ -343,19 +343,19 @@
 	},
 	"lesminha_costas@23": {
 		"cell": 107,
-		"cols": 12,
+		"cols": 8,
 		"dirs": 1,
 		"file": "sprite_lesminha_costas_23.png",
-		"frames": 12,
+		"frames": 8,
 		"res": 1.0,
 		"seg": 0
 	},
 	"lesminha_frente@23": {
 		"cell": 107,
-		"cols": 12,
+		"cols": 8,
 		"dirs": 1,
 		"file": "sprite_lesminha_frente_23.png",
-		"frames": 12,
+		"frames": 8,
 		"res": 1.0,
 		"seg": 0
 	},
@@ -460,10 +460,10 @@
 	},
 	"mosquito@18": {
 		"cell": 85,
-		"cols": 12,
+		"cols": 24,
 		"dirs": 1,
 		"file": "sprite_mosquito_18.png",
-		"frames": 12,
+		"frames": 24,
 		"res": 1.0,
 		"seg": 0
 	},
@@ -478,28 +478,28 @@
 	},
 	"olhudo@27": {
 		"cell": 123,
-		"cols": 12,
+		"cols": 24,
 		"dirs": 1,
 		"file": "sprite_olhudo_27.png",
-		"frames": 12,
+		"frames": 24,
 		"res": 1.0,
 		"seg": 0
 	},
 	"olhudo_costas@27": {
 		"cell": 123,
-		"cols": 12,
+		"cols": 24,
 		"dirs": 1,
 		"file": "sprite_olhudo_costas_27.png",
-		"frames": 12,
+		"frames": 24,
 		"res": 1.0,
 		"seg": 0
 	},
 	"olhudo_frente@27": {
 		"cell": 123,
-		"cols": 12,
+		"cols": 24,
 		"dirs": 1,
 		"file": "sprite_olhudo_frente_27.png",
-		"frames": 12,
+		"frames": 24,
 		"res": 1.0,
 		"seg": 0
 	},

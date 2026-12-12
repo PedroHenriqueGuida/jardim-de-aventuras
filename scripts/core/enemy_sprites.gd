@@ -16,7 +16,14 @@ extends Node
 
 const FRAMES := 12
 ## Quem precisa de mais quadros (bate asa muito rápido): o dobro, no mesmo tempo.
-const FRAMES_OF := {"sapo_guloso": 24, "caramujo": 8, "lesminha": 8}
+## Mosquitos e vespas também: com 12 quadros a asa parecia bater devagar.
+const FRAMES_OF := {"sapo_guloso": 24, "mosquito": 24, "olhudo": 24, "caramujo": 8, "lesminha": 8}
+
+
+## Quadros de um tipo (as vistas "_costas"/"_frente" seguem o bicho).
+static func frames_of(type: String) -> int:
+	var base := type.trim_suffix("_costas").trim_suffix("_frente")
+	return int(FRAMES_OF.get(type, FRAMES_OF.get(base, FRAMES)))
 ## Chefões são desenhados a 80% e esticados na tela: gastam ~36% menos memória
 ## de vídeo e na tela do celular a diferença quase não aparece.
 const BOSS_RES := 0.8
@@ -408,7 +415,7 @@ static func _seg_rect(cell: int, frames: int, cols: int, dirs: int, seg: int) ->
 ## Devolve [vp, cell, frames, dirs, seg (0 = sem gomo)].
 func _make_vp(mission, type: String, boss: bool, r: float) -> Array:
 	var looks: bool = type in LOOKS or (mission.has_method("sprite_hint") and mission.sprite_hint(type).get("looks", false))
-	var frames: int = DIR_FRAMES if looks else int(FRAMES_OF.get(type, FRAMES))
+	var frames: int = DIR_FRAMES if looks else frames_of(type)
 	var dirs := DIRS if looks else 1
 	var res: float = BOSS_RES if boss else 1.0
 	var cell := int(ceil((ceil(r * 4.2) + 8) * res))
