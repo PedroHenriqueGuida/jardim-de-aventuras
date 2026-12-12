@@ -341,6 +341,12 @@ func has_peer(id: String) -> bool:
 
 ## Como a ligação com `peer_id` está agora: "direto", "ponte" ou "".
 ## Sem `peer_id`: a primeira (convidado só tem uma).
+## Há quanto tempo (s) a ligação com `peer_id` está no modo atual.
+func link_age(peer_id: String) -> float:
+	var l: Dictionary = _links.get(peer_id, {})
+	return Time.get_ticks_msec() / 1000.0 - float(l.get("since", Time.get_ticks_msec() / 1000.0))
+
+
 func link_mode(peer_id := "") -> String:
 	if peer_id == "":
 		return "" if _links.is_empty() else str(_links.values()[0].mode)

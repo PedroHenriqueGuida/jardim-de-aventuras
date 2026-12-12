@@ -74,6 +74,7 @@ var _helper_off := PedroMission.GUIDED_START   ## convidado: onde pôs o ajudant
 
 # ---- sala com código (sala de espera antes de voar)
 var code := ""          ## anfitrião: o código da minha sala ("" = sala antiga, por convite)
+var via := "wifi"       ## como a sala liga: "wifi" (mesma rede, direto e rápido) ou "internet" (de longe)
 var lobby := {}         ## convidado: o que o anfitrião mandou da sala de espera
 var _seek := ""         ## convidado: código que estou procurando
 var _seek_t := 0.0
@@ -132,15 +133,16 @@ static func pretty_code(c: String) -> String:
 
 ## Anfitrião: abre uma sala de espera com código. Ainda não voa: quem tem o
 ## código entra direto; o anfitrião aperta VOAR! quando todos chegarem.
-func open_room() -> void:
+func open_room(p_via := "wifi") -> void:
 	if active():
 		return
+	via = p_via
 	role = "host"
 	code = CODE_WORDS[randi() % CODE_WORDS.size()] + str(randi_range(10, 99))
 	group_key = chosen_group()
 	_last_recv = _now()
 	_room_t = ROOM_EVERY   # avisa já
-	status.emit("Sala aberta! Código: %s" % pretty_code(code))
+	status.emit("Sala aberta (%s)! Código: %s" % ["mesmo Wi-Fi" if via == "wifi" else "pela internet", pretty_code(code)])
 	lobby_changed.emit()
 
 
@@ -185,16 +187,49 @@ func in_lobby() -> bool:
 	return active() and (world == null or world.mission == null)
 
 
-## Quem está na sala: [[nome, inseto, índice da cor, é o anfitrião]].
+## Quem está na sala: [[nome, inseto, índice da cor, é o anfitrião, ligação]].
+## Ligação (só a minha com cada um): "wifi"/"direto" (rápida), "ponte" (lenta,
+## pela internet do Supabase), "" (eu mesmo / ainda ligando).
 func lobby_players() -> Array:
 	if role == "host":
-		var out: Array = [[PedroPlacar.pilot_name().left(12), InsectArt.current(), 0, true]]
+		var out: Array = [[PedroPlacar.pilot_name().left(12), InsectArt.current(), 0, true, ""]]
 		for id in players:
-			out.append([players[id].piloto, str(players[id].get("ins", "joaninha")), int(players[id].ci), false])
+			out.append([players[id].piloto, str(players[id].get("ins", "joaninha")), int(players[id].ci), false, link_of(id)])
 		return out
 	if role == "guest":
-		return lobby.get("pl", [])
+		var out2: Array = []
+		for p in lobby.get("pl", []):
+			var q: Array = p.duplicate()
+			while q.size() < 5:
+				q.append("")
+			q[4] = link_of(peer) if q[3] else ""   # a minha ligação é com quem criou a sala
+			out2.append(q)
+		return out2
 	return []
+
+
+## Como estou ligado com `id`: "wifi" (rede local), "direto" (WebRTC), "ponte" ou "".
+func link_of(id: String) -> String:
+	if not id.begins_with(PedroOnline.PREFIX):
+		return "wifi"
+	if not online:
+		return ""
+	var m := online.link_mode(id)
+	if m == "ponte" and online.link_age(id) < PedroOnline.RTC_WAIT:
+		return "ligando"   # ainda tentando ligar direto
+	return m
+
+
+## A ligação de alguém está lenta (pela ponte) faz tempo?
+func slow_link() -> bool:
+	if not online:
+		return false
+	if role == "guest":
+		return peer.begins_with(PedroOnline.PREFIX) and online.link_mode(peer) == "ponte" and online.link_age(peer) > PedroOnline.RTC_WAIT
+	for id in players:
+		if id.begins_with(PedroOnline.PREFIX) and online.link_mode(id) == "ponte" and online.link_age(id) > PedroOnline.RTC_WAIT:
+			return true
+	return false
 
 
 ## Quem dá para chamar agora: [{id, name, via ("wifi"|"internet"), sala (n ou 0)}].
@@ -517,7 +552,8 @@ func _on_message(id: String, msg: Dictionary) -> void:
 				for p in msg.get("pl", []):
 					if p is Array and p.size() >= 4:
 						pl.append([PedroPlacar.clean_name(str(p[0])).left(12), str(p[1]) if str(p[1]) in InsectArt.ids() else "joaninha", int(p[2]), bool(p[3])])
-				lobby = {"pl": pl, "gnome": PedroPlacar.clean_name(str(msg.get("gnome", ""))).left(30), "code": clean_code(str(msg.get("code", "")))}
+				lobby = {"pl": pl, "gnome": PedroPlacar.clean_name(str(msg.get("gnome", ""))).left(30), "code": clean_code(str(msg.get("code", ""))),
+					"via": "internet" if str(msg.get("via", "")) == "internet" else "wifi"}
 				lobby_changed.emit()
 		"coop_hi":   # anfitrião: convidado na sala de espera, com o inseto dele
 			if role == "host" and players.has(id):
@@ -630,7 +666,7 @@ func _host_tick(delta: float) -> void:
 		_lobby_t = 0.0
 		var lp := lobby_players()
 		for id in players:
-			_send(id, {"t": "coop_lobby", "pl": lp, "gnome": group_name(), "code": code})
+			_send(id, {"t": "coop_lobby", "pl": lp.map(func(p): return p.slice(0, 4)), "gnome": group_name(), "code": code, "via": via})
 	_snap_t += delta
 	if _snap_t >= SNAP_EVERY and world and world.mission != null and not players.is_empty():
 		_snap_t = 0.0

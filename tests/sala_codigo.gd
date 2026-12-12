@@ -15,9 +15,10 @@ func _run() -> void:
 		game = n
 	var co: PedroCoop = d.world.coop
 	game.open_lobby()
+	game.lobby._set_via("internet")
 	await create_timer(0.5).timeout
 	root.get_texture().get_image().save_png("/home/claude/shots/sala_inicio.png")
-	co.open_room()
+	co.open_room("internet")
 	await create_timer(0.6).timeout
 	print("SALA codigo=", co.code, " papel=", co.role)
 	co._on_message("web:ana", {"t": "coop_join", "piloto": "Ana", "code": "ERRADO1", "ins": "abelha"})

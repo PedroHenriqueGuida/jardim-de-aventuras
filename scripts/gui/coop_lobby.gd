@@ -23,6 +23,12 @@ var _fly_btn: Button
 var _wait_label: Label
 var _invite_btn: Button
 var _back_btn: Button
+var _wifi_btn: Button
+var _net_btn: Button
+var _via_hint: Label
+var _via_label: Label
+var _slow_label: Label
+var _via := "wifi"
 var _refresh_t := 0.0
 var _last_key := ""
 
@@ -42,8 +48,19 @@ func _ready() -> void:
 	_home.add_theme_constant_override("separation", 12)
 	col.add_child(_home)
 	_home.add_child(_title("Jogar junto"))
-	_home.add_child(_small("Crie uma sala e passe o código para quem vai jogar com você."))
-	_home.add_child(_button("Criar sala", Color(0.55, 0.9, 0.35), func(): coop.open_room(), true))
+	_home.add_child(_small("Onde vocês estão?"))
+	var modes := HBoxContainer.new()
+	modes.add_theme_constant_override("separation", 8)
+	_home.add_child(modes)
+	_wifi_btn = _button("Mesmo Wi-Fi", Color(0.55, 0.9, 0.35), func(): _set_via("wifi"))
+	_net_btn = _button("Longe (internet)", Color(0.45, 0.8, 1.0), func(): _set_via("internet"))
+	for b in [_wifi_btn, _net_btn]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.toggle_mode = true
+		modes.add_child(b)
+	_via_hint = _small("")
+	_home.add_child(_via_hint)
+	_home.add_child(_button("Criar sala", Color(0.55, 0.9, 0.35), func(): coop.open_room(_via), true))
 	_home.add_child(_small("Ou entre na sala de alguém:"))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -72,6 +89,11 @@ func _ready() -> void:
 	_code_label = _title("")
 	_code_label.add_theme_font_size_override("font_size", 46)
 	_room.add_child(_code_label)
+	_via_label = _small("")
+	_room.add_child(_via_label)
+	_slow_label = _small("")
+	_slow_label.add_theme_color_override("font_color", Color(1.0, 0.7, 0.45))
+	_room.add_child(_slow_label)
 	_invite_btn = _button("Enviar convite", Color(0.45, 0.8, 1.0), _share)
 	_room.add_child(_invite_btn)
 	_who = VBoxContainer.new()
@@ -92,8 +114,23 @@ func _ready() -> void:
 	col.add_child(_back_btn)
 
 
+func _set_via(v: String) -> void:
+	_via = v
+	PedroSettings.set_value("nave", "sala_via", v)
+	_wifi_btn.set_pressed_no_signal(v == "wifi")
+	_net_btn.set_pressed_no_signal(v == "internet")
+	# o escolhido fica forte e marcado; o outro, apagadinho
+	_wifi_btn.text = ("✔ " if v == "wifi" else "") + "Mesmo Wi-Fi"
+	_net_btn.text = ("✔ " if v == "internet" else "") + "Longe (internet)"
+	_wifi_btn.modulate.a = 1.0 if v == "wifi" else 0.5
+	_net_btn.modulate.a = 1.0 if v == "internet" else 0.5
+	_via_hint.text = "Rápido: os dois no mesmo Wi-Fi (em casa, na escola). Dados móveis não servem." if v == "wifi" \
+		else "De qualquer lugar. Se não der para ligar direto, vai mais devagar."
+
+
 func open() -> void:
 	visible = true
+	_set_via(str(PedroSettings.get_value("nave", "sala_via", "wifi")))
 	_status.text = ""
 	_last_key = ""
 	_refresh()
@@ -189,9 +226,14 @@ func _refresh() -> void:
 	var lp: Array = coop.lobby_players()
 	var code := coop.code if host else str(coop.lobby.get("code", ""))
 	var gname := coop.group_name() if host else str(coop.lobby.get("gnome", ""))
-	var key2 := str([host, lp, code, gname])
+	var v := coop.via if host else str(coop.lobby.get("via", "wifi"))
+	var slow := coop.slow_link()
+	var key2 := str([host, lp, code, gname, v, slow])
 	if key2 == _last_key:
 		return
+	_via_label.text = "Sala no mesmo Wi-Fi" if v == "wifi" else "Sala pela internet"
+	_slow_label.text = "" if not slow else ("Ligação lenta: não deu para ligar direto. Confiram se estão no mesmo Wi-Fi (dados móveis não servem)." if v == "wifi" \
+		else "Ligação lenta: não deu para ligar direto (a rede de um de vocês bloqueia). Dá para jogar, mas mais devagar.")
 	_last_key = key2
 	_code_label.text = PedroCoop.pretty_code(code) if code != "" else "..."
 	_invite_btn.visible = host
@@ -209,10 +251,10 @@ func _refresh() -> void:
 		ch.queue_free()
 	_who.add_child(_small("Na sala (%d/%d):" % [lp.size(), PedroCoop.MAX_PLAYERS]))
 	for p in lp:
-		_who.add_child(_player_row(str(p[0]), str(p[1]), PedroCoop.COLORS[int(p[2]) % PedroCoop.COLORS.size()], bool(p[3])))
+		_who.add_child(_player_row(str(p[0]), str(p[1]), PedroCoop.COLORS[int(p[2]) % PedroCoop.COLORS.size()], bool(p[3]), str(p[4]) if p.size() > 4 else ""))
 
 
-func _player_row(nm: String, ins: String, col: Color, is_host: bool) -> Control:
+func _player_row(nm: String, ins: String, col: Color, is_host: bool, link := "") -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	var icon := Control.new()
@@ -234,6 +276,14 @@ func _player_row(nm: String, ins: String, col: Color, is_host: bool) -> Control:
 	l.add_theme_color_override("font_outline_color", Color(0.02, 0.08, 0.03))
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(l)
+	if link != "":   # como estou ligado com essa pessoa
+		var lk := Label.new()
+		var fast := link in ["wifi", "direto"]
+		lk.text = "rápida" if fast else ("lenta" if link == "ponte" else "ligando...")
+		lk.add_theme_font_size_override("font_size", 15)
+		lk.add_theme_color_override("font_color", Color(0.6, 1.0, 0.5) if fast else Color(1.0, 0.7, 0.45))
+		lk.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(lk)
 	return row
 
 
