@@ -159,7 +159,7 @@ static func _frog(m, e: Dictionary, delta: float, area: Rect2, ship: Vector2) ->
 ## Mosquito: fica um tempo parado no ar, indo devagar de um lado para o outro
 ## e tremendo; aí dispara rápido para outro ponto e chega com um tranco
 ## elástico (passa um pouco do ponto e volta).
-const MQ_DASH_SPEED := 1150.0   ## px/s médios da arrancada
+const MQ_DASH_SPEED := 620.0   ## px/s médios da arrancada (no pico ~2x isso: rápido, mas dá para ver)
 
 
 static func _mosquito_move(m, e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> void:
@@ -172,11 +172,11 @@ static func _mosquito_move(m, e: Dictionary, delta: float, area: Rect2, ship: Ve
 		if e.vel.length() > 1.0:   # cuspido pelo sapo: sai disparado da boca
 			e.mq_to = (e.pos + e.vel.normalized() * 110.0).clamp(area.position + Vector2(30, 30), area.end - Vector2(30, 30))
 			e.mq_k = 0.0
-			e.mq_dur = 0.3
+			e.mq_dur = 0.45
 	var anchor: Vector2
 	if float(e.mq_k) < 1.0:   # arrancada até o ponto novo
 		e.mq_k = minf(1.0, float(e.mq_k) + delta / float(e.mq_dur))
-		anchor = Vector2(e.mq_from).lerp(Vector2(e.mq_to), _ease_out_back(float(e.mq_k)))
+		anchor = Vector2(e.mq_from).lerp(Vector2(e.mq_to), _dash_ease(float(e.mq_k)))
 	else:   # pairando
 		anchor = e.mq_to
 		e.goal_t -= delta
@@ -195,12 +195,24 @@ static func _mosquito_move(m, e: Dictionary, delta: float, area: Rect2, ship: Ve
 			e.mq_from = e.mq_to
 			e.mq_to = to
 			e.mq_k = 0.0
-			e.mq_dur = clampf(Vector2(e.mq_from).distance_to(to) / MQ_DASH_SPEED, 0.22, 0.75)
+			e.mq_dur = clampf(Vector2(e.mq_from).distance_to(to) / MQ_DASH_SPEED, 0.35, 1.5)
 			e.goal_t = m.rng.randf_range(0.7, 1.5)
 	# de lado a lado devagar, tremendo para cima e para baixo
 	var hover := Vector2(sin(m.time * 1.7 + e.seed) * 26.0, sin(m.time * 14.0 + e.seed) * 5.0 + sin(m.time * 2.3 + e.seed) * 8.0)
 	e.vel = (anchor + hover - e.pos) / maxf(delta, 0.001)
-	e.vel = e.vel.limit_length(2800.0)
+	e.vel = e.vel.limit_length(1600.0)
+
+
+## Arrancada: acelera e freia macio até passar 10% do ponto, e volta (o
+## "elástico"). A velocidade máxima fica só ~2x a média (antes, 5x: no
+## navegador com poucos quadros ele parecia se teletransportar).
+static func _dash_ease(x: float) -> float:
+	const OVER := 0.1
+	if x < 0.75:
+		var u := x / 0.75
+		return (1.0 + OVER) * u * u * (3.0 - 2.0 * u)
+	var w := (x - 0.75) / 0.25
+	return 1.0 + OVER - OVER * w * w * (3.0 - 2.0 * w)
 
 
 ## 0 → 1 passando um pouco do 1 e voltando (o "elástico" da chegada).
