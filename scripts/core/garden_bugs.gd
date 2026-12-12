@@ -38,6 +38,9 @@ const BOSSES := {
 }
 ## Imagens a mais de um tipo (além de perfil/costas/frente): tatuzinho enrolado.
 const EXTRA_VIEWS := {"tatuzinho": ["tatuzinho_bola"]}
+## Bichos que cada chefão solta (as imagens deles já ficam prontas antes da luta).
+const BOSS_SPAWNS := {"rainha": ["gosma"], "lagarta_gigante": ["lagarta", "minhoca"],
+	"sapo_guloso": ["mosquito"], "aranha_tecela": ["aranha"], "gaviao": ["passarinho"]}
 ## Penduradas num fio que vem lá de cima (o fio é uma linha só por bicho).
 const THREAD := ["aranha", "aranha_tecela"]
 const GROUND := ["lagarta", "lesminha", "minhoca", "minhoca_terra", "caramujo", "sapo", "centopeia", "tatuzinho"]

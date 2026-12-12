@@ -43,7 +43,12 @@ func _run() -> void:
 		if t in m.VIEW_TYPES or t in m.GROUND:
 			for v in ["_costas", "_frente"]:
 				jobs.append([t + v, false, float(m.types[t].r)])
+	var level_bosses := {}   # só os chefões das fases (os antigos da nave não entram)
+	for lv in PedroMission.LEVELS:
+		level_bosses[str(lv.get("boss", ""))] = true
 	for b in m.bosses:
+		if not level_bosses.has(b):
+			continue
 		jobs.append([b, true, float(m.bosses[b].r)])
 		if b in m.VIEW_TYPES:
 			for v in ["_costas", "_frente"]:

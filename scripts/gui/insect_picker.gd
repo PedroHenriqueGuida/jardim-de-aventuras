@@ -84,12 +84,31 @@ func select(i: int) -> void:
 	PedroAudio.play("bip", global_position + _slot_center(i), PedroAudio.SYSTEM_BUS, 1.3, -8.0)
 
 
+## Ligado entre o VOAR! e a tela de carregar o jardim: o aviso aparece na hora.
+var loading := false
+
+
 func _confirm() -> void:
+	if loading:
+		return
 	InsectArt.set_current(InsectArt.LIST[selected].id)
+	# Preparar a fase trava o jogo por um instante. Antes disso, o aviso
+	# "Carregando..." já precisa estar desenhado na tela (espera 2 quadros).
+	loading = true
+	go_button.visible = false   # os botões ficariam por cima do aviso
+	back_button.visible = false
+	queue_redraw()
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
 	chosen.emit(InsectArt.LIST[selected].id)
+	loading = false
+	go_button.visible = true
+	back_button.visible = true
 
 
 func _gui_input(ev: InputEvent) -> void:
+	if loading:
+		return
 	var p := Vector2.INF
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 		p = ev.position
@@ -110,7 +129,7 @@ func _gui_input(ev: InputEvent) -> void:
 
 
 func _input(ev: InputEvent) -> void:
-	if not is_visible_in_tree() or not (ev is InputEventKey) or not ev.pressed or ev.echo:
+	if loading or not is_visible_in_tree() or not (ev is InputEventKey) or not ev.pressed or ev.echo:
 		return
 	match ev.keycode:
 		KEY_LEFT, KEY_A:
@@ -205,6 +224,13 @@ func _draw() -> void:
 	var hint := "Toque num inseto para escolher e depois em VOAR!" if DisplayServer.is_touchscreen_available() \
 		else "Setas para escolher  •  Enter para voar"
 	_text(font, hint, Vector2(0, 46.0 * k + 26.0 * k), size.x, int(12 * k), Color(1, 1, 1, 0.5))
+	if loading:   # aviso por cima de tudo
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.06, 0.03, 0.72))
+		var bw := minf(size.x * 0.8, 420.0 * k)
+		var box := Rect2((size.x - bw) / 2.0, size.y * 0.5 - 44.0 * k, bw, 88.0 * k)
+		draw_rect(box, Color(0.1, 0.22, 0.12, 0.95))
+		draw_rect(box, Color(sel.color, 0.8), false, 2.5)
+		_text(font, "Carregando o jardim...", Vector2(0, box.get_center().y + 9.0 * k), size.x, int(24 * k), Color(1.0, 0.95, 0.7))
 
 
 func _draw_bg(ci: Control) -> void:

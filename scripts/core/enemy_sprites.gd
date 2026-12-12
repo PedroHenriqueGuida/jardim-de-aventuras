@@ -16,7 +16,10 @@ extends Node
 
 const FRAMES := 12
 ## Quem precisa de mais quadros (bate asa muito rápido): o dobro, no mesmo tempo.
-const FRAMES_OF := {"sapo_guloso": 24}
+const FRAMES_OF := {"sapo_guloso": 24, "caramujo": 8, "lesminha": 8}
+## Chefões são desenhados a 80% e esticados na tela: gastam ~36% menos memória
+## de vídeo e na tela do celular a diferença quase não aparece.
+const BOSS_RES := 0.8
 ## Largura máxima de uma folha: imagem mais larga que isto vira um quadrado
 ## preto em muitos celulares (limite da placa de vídeo). Quando não cabe, os
 ## quadros quebram em mais linhas.
@@ -111,6 +114,7 @@ func draw(ci: CanvasItem, mission, e: Dictionary, c: Vector2, ship: Vector2, mod
 				ci.draw_texture_rect(g.tex, Rect2(tr[j] + off - Vector2(sr, sr), Vector2(sr, sr) * 2.0), false, Color(dk, dk, dk) * modulate)
 	var frames: int = s.frames
 	var cell: int = s.cell
+	var res: float = s.get("res", 1.0)
 	var i := posmod(int(mission.time * frames / PERIOD) + int(float(e.seed) * 7.0), frames)
 	var row := 0
 	if s.dirs > 1 and ship.distance_to(c) > 1.0:
@@ -119,6 +123,8 @@ func draw(ci: CanvasItem, mission, e: Dictionary, c: Vector2, ship: Vector2, mod
 	var rows: int = s.get("rows", 1)
 	var src := Rect2((i % cols) * cell, (row * rows + i / cols) * cell, cell, cell)
 	var dst := Rect2(-cell / 2.0, -cell / 2.0, cell, cell)
+	if res != 1.0:
+		persp /= res
 	if persp != 1.0:
 		dst = Rect2(dst.position * persp, dst.size * persp)
 	# "3D" de mentira (sprite stacking): cópias mais escuras atrás formam a
@@ -163,6 +169,32 @@ func bake_all(mission) -> void:
 		return
 	# só os bichos das ondas desta fase + o chefão (os outros, se aparecerem,
 	# carregam na hora: com as imagens prontas do projeto é instantâneo)
+	var jobs := needed(mission)
+	var keep := {}
+	for j in jobs:
+		keep[key_of(j[0], j[2])] = true
+	release_except(keep)
+	for j in jobs:
+		request(mission, j[0], j[1], j[2])
+	bake_pickups(mission)
+
+
+## Libera da memória de vídeo as folhas que não são desta fase (senão, jogando
+## as fases seguidas, as imagens de todas iam se acumulando).
+func release_except(keep: Dictionary) -> void:
+	for k in _tex.keys():
+		if keep.has(k) or _pending.has(k):
+			continue
+		var vp = _tex[k].get("vp")
+		if vp != null and is_instance_valid(vp):
+			vp.queue_free()
+		_tex.erase(k)
+		_seg.erase(k)
+
+
+## Lista [tipo, chefão?, raio] das folhas que a fase usa.
+func needed(mission) -> Array:
+	var out: Array = []
 	var used := {}
 	for w in mission.cur.get("waves", []):
 		for x in w:
@@ -171,20 +203,25 @@ func bake_all(mission) -> void:
 	if used.is_empty():
 		for t in mission.types:
 			used[t] = true
+	var b: String = str(mission.cur.get("boss", ""))
+	for sp in GardenBugs.BOSS_SPAWNS.get(b, []):   # filhotes que o chefão solta
+		if mission.types.has(sp):
+			used[sp] = true
 	for t in used:
-		request(mission, t, false, float(mission.types[t].r))
+		var r := float(mission.types[t].r)
+		out.append([t, false, r])
 		for xv in GardenBugs.EXTRA_VIEWS.get(t, []):   # tatuzinho enrolado...
-			request(mission, xv, false, float(mission.types[t].r))
+			out.append([xv, false, r])
 		if t in mission.VIEW_TYPES or t in mission.GROUND:   # vistas de costas e de frente
 			for v in ["_costas", "_frente"]:
-				request(mission, t + v, false, float(mission.types[t].r))
-	bake_pickups(mission)
-	var b: String = str(mission.cur.get("boss", ""))
+				out.append([t + v, false, r])
 	if mission.bosses.has(b):
-		request(mission, b, true, float(mission.bosses[b].r))
+		var br := float(mission.bosses[b].r)
+		out.append([b, true, br])
 		if b in mission.VIEW_TYPES:
 			for v in ["_costas", "_frente"]:
-				request(mission, b + v, true, float(mission.bosses[b].r))
+				out.append([b + v, true, br])
+	return out
 
 
 # ================================================================ itens (doces, peças)
@@ -348,7 +385,7 @@ func request(mission, type: String, boss: bool, r: float) -> void:
 		if tex is Texture2D:
 			var cols: int = int(m.get("cols", m.frames))
 			var rows: int = ceili(float(m.frames) / cols)
-			_tex[k] = {"tex": tex, "cell": int(m.cell), "frames": int(m.frames), "dirs": int(m.dirs), "cols": cols, "rows": rows}
+			_tex[k] = {"tex": tex, "cell": int(m.cell), "frames": int(m.frames), "dirs": int(m.dirs), "cols": cols, "rows": rows, "res": float(m.get("res", 1.0))}
 			if int(m.get("seg", 0)) > 0:
 				var at := AtlasTexture.new()
 				at.atlas = tex
@@ -373,8 +410,10 @@ func _make_vp(mission, type: String, boss: bool, r: float) -> Array:
 	var looks: bool = type in LOOKS or (mission.has_method("sprite_hint") and mission.sprite_hint(type).get("looks", false))
 	var frames: int = DIR_FRAMES if looks else int(FRAMES_OF.get(type, FRAMES))
 	var dirs := DIRS if looks else 1
-	var cell := int(ceil(r * 4.2)) + 8
-	var seg := int(ceil(r * 2.0)) + 4
+	var res: float = BOSS_RES if boss else 1.0
+	var cell := int(ceil((ceil(r * 4.2) + 8) * res))
+	var seg := int(ceil((ceil(r * 2.0) + 4) * res))
+	var lc := cell / res   # tamanho do quadro na escala do desenho
 	var segs: bool = type in SEGMENTS
 	var cols := sheet_cols(cell, frames)
 	var rows := ceili(float(frames) / cols)
@@ -387,6 +426,7 @@ func _make_vp(mission, type: String, boss: bool, r: float) -> Array:
 	vp.disable_3d = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var painter := Node2D.new()
+	painter.scale = Vector2(res, res)   # desenha no tamanho normal; a folha sai menor
 	painter.draw.connect(func():
 		var saved_time: float = mission.time
 		for row in dirs:
@@ -396,17 +436,17 @@ func _make_vp(mission, type: String, boss: bool, r: float) -> Array:
 				var e := {"type": type, "boss": boss, "r": r, "t": 1.0, "flash": 0.0, "seed": 0.0,
 					"spin": 0.0, "vel": Vector2(100, 0), "trail": [], "win": null, "phase": 1,
 					"hp": 1, "maxhp": 1, "pos": Vector2.ZERO, "goal": Vector2.ZERO}
-				var c := Vector2(cell * (i % cols + 0.5), cell * (row * rows + i / cols + 0.5))
+				var c := Vector2(lc * (i % cols + 0.5), lc * (row * rows + i / cols + 0.5))
 				mission._draw_enemy_shape(painter, e, c, c + look)
 		mission.time = saved_time
 		if segs:   # o gomo: bolinha com miolo mais claro (igual ao desenho antigo)
 			var col: Color = mission._color_of(type)
-			var sc := _seg_rect(cell, frames, cols, dirs, seg).get_center()
+			var sc := _seg_rect(cell, frames, cols, dirs, seg).get_center() / res
 			painter.draw_circle(sc, r, col.darkened(0.1))
 			painter.draw_circle(sc, r * 0.6, col.lightened(0.15)))
 	vp.add_child(painter)
 	add_child(vp)
-	return [vp, cell, frames, dirs, seg if segs else 0, cols]
+	return [vp, cell, frames, dirs, seg if segs else 0, cols, res]
 
 
 func _bake(mission, type: String, boss: bool, r: float, k: String) -> void:
@@ -428,7 +468,7 @@ func _bake(mission, type: String, boss: bool, r: float, k: String) -> void:
 		return
 	var vt := vp.get_texture()
 	var cols: int = made[5]
-	_tex[k] = {"tex": vt, "cell": cell, "frames": frames, "dirs": dirs, "vp": vp, "cols": cols, "rows": ceili(float(frames) / cols)}
+	_tex[k] = {"tex": vt, "cell": cell, "frames": frames, "dirs": dirs, "vp": vp, "cols": cols, "rows": ceili(float(frames) / cols), "res": made[6]}
 	if segs:
 		var at := AtlasTexture.new()
 		at.atlas = vt
@@ -450,7 +490,7 @@ func export_sheet(mission, type: String, boss: bool, r: float, dir: String) -> D
 	var k := key_of(type, r)
 	var file := "sprite_" + k.replace("@", "_") + ".png"
 	img.save_png(dir + file)
-	return {"file": file, "cell": made[1], "frames": made[2], "dirs": made[3], "seg": made[4], "cols": made[5]}
+	return {"file": file, "cell": made[1], "frames": made[2], "dirs": made[3], "seg": made[4], "cols": made[5], "res": made[6]}
 
 
 func pending_count() -> int:
