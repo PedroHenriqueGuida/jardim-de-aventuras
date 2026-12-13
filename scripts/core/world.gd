@@ -58,12 +58,20 @@ var mission: PedroMission = null ## modo Missão (fases, alienígenas, chefões)
 func setup(p_desktop, p_fx_layer: Control) -> void:
 	desktop = p_desktop
 	fx_layer = p_fx_layer
-	fx_layer.draw.connect(_on_fx_draw)
+	fx_layer.draw.connect(func():
+		var t0 := Time.get_ticks_usec() if prof_on else 0
+		_on_fx_draw()
+		if prof_on:
+			prof["desenho_fx"] = int(prof.get("desenho_fx", 0)) + Time.get_ticks_usec() - t0)
 	# sombra com o contorno de cada bicho: desenhada ANTES (atrás) do fx_layer
 	_shadow = Node2D.new()
 	_shadow.name = "Sombras"
 	_shadow.show_behind_parent = true
-	_shadow.draw.connect(_on_shadow_draw)
+	_shadow.draw.connect(func():
+		var t0 := Time.get_ticks_usec() if prof_on else 0
+		_on_shadow_draw()
+		if prof_on:
+			prof["desenho_sombra"] = int(prof.get("desenho_sombra", 0)) + Time.get_ticks_usec() - t0)
 	fx_layer.add_child(_shadow)
 	# Noite no Jardim: escuro por cima dos bichos e do cenário, com um buraco de
 	# luz em volta de cada inseto (1 retângulo com shader; os tiros ficam por cima)
@@ -1025,10 +1033,18 @@ func in_mission() -> bool:
 
 
 ## Área onde a nave e os alienígenas andam (global).
+## Guardada por quadro: é pedida centenas de vezes por quadro (cada bicho, cada
+## tiro) e, no celular, desktop.work_area() pergunta ao sistema a área segura.
+var _pa_frame := -1
+var _pa := Rect2()
+
 func play_area() -> Rect2:
-	var area: Rect2 = desktop.work_area()
-	area.position += desktop.get_global_rect().position
-	return area
+	var f := Engine.get_process_frames()
+	if f != _pa_frame:
+		_pa_frame = f
+		_pa = desktop.work_area()
+		_pa.position += desktop.get_global_rect().position
+	return _pa
 
 
 ## Onde fica o placar: a área do jogo, mas com a tela em pé ele vai para as
@@ -1926,6 +1942,9 @@ func _draw_linked_edges(origin: Vector2) -> void:
 
 var _shadow: Node2D
 var _hud: Node2D
+## Medição (testes de desempenho): tempo gasto em cada desenho, em µs.
+static var prof_on := false
+static var prof := {}
 var _hud_top: Node2D
 var _bars: Node2D
 var _bars_key := []

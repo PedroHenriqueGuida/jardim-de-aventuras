@@ -33,6 +33,7 @@ var world   ## PedroWorld
 var forced := -1
 var level := -1         ## fase mostrada agora
 var alpha := 0.0
+var is_wallpaper := false   ## este é o do papel de parede (não o fundo da missão)
 var time := 0.0
 var cam := Vector2.ZERO       ## posição da câmera virtual (px, relativa ao centro)
 var cam_vel := Vector2.ZERO   ## velocidade da câmera (px/s)
@@ -164,6 +165,15 @@ func animated_layer_count() -> int:
 func _process(delta: float) -> void:
 	if forced >= 0 and world and world.in_mission():
 		visible = false   # papel de parede animado: a missão desenha o dela por cima
+		return
+	if is_wallpaper and forced < 0:
+		# papel de parede sem cenário escolhido: não desenha nada. (Antes ele
+		# seguia a fase da missão e montava o MESMO cenário inteiro atrás do
+		# fundo da missão: tudo desenhado duas vezes, sem aparecer.)
+		if level >= 0:
+			level = -1
+			_clear_layers()
+		visible = false
 		return
 	var want := forced
 	if forced < 0 and world and world.in_mission():
@@ -1538,10 +1548,23 @@ func _ground_depth(local_y: float) -> float:
 
 
 ## Ponto do chão (coordenadas globais, sem câmera) -> onde aparece na tela.
+## O retângulo da tela, guardado por quadro (cada bicho do chão converte a
+## posição duas vezes por quadro; get_global_rect() é caro chamado tantas vezes).
+var _gr_frame := -1
+var _gr := Rect2()
+
+func _grect() -> Rect2:
+	var f := Engine.get_process_frames()
+	if f != _gr_frame:
+		_gr_frame = f
+		_gr = get_global_rect()
+	return _gr
+
+
 func ground_to_screen(g: Vector2) -> Vector2:
 	if not ground_active():
 		return g
-	var r := get_global_rect()
+	var r := _grect()
 	var p := g - r.position
 	var d := _ground_depth(p.y)
 	return r.position + Vector2(p.x - cam.x * d, p.y - cam.y * d * GROUND_CAM_Y)
@@ -1552,7 +1575,7 @@ func ground_to_screen(g: Vector2) -> Vector2:
 func screen_to_ground(s: Vector2, near_g: Vector2) -> Vector2:
 	if not ground_active():
 		return s
-	var r := get_global_rect()
+	var r := _grect()
 	var d := _ground_depth(near_g.y - r.position.y)
 	var p := s - r.position
 	return r.position + Vector2(p.x + cam.x * d, p.y + cam.y * d * GROUND_CAM_Y)

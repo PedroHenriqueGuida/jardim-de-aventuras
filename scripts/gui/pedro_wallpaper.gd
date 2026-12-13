@@ -18,6 +18,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	anim = MissionParallax.new()
 	anim.name = "Animado"
+	anim.is_wallpaper = true
 	anim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	anim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(anim)

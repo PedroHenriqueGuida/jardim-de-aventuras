@@ -2830,7 +2830,19 @@ func move_factor(pos: Vector2) -> float:
 const FOOT_NEAR := 40.0   ## px acima do rodapé que ainda contam como "encostado"
 
 
-func foot_y() -> float:
+var _fy_frame := -1
+var _fy := 0.0
+
+func foot_y() -> float:   # guardado por quadro (can_hit pergunta para cada bicho)
+	var f := Engine.get_process_frames()
+	if f == _fy_frame:
+		return _fy
+	_fy_frame = f
+	_fy = _foot_y_now()
+	return _fy
+
+
+func _foot_y_now() -> float:
 	var bg = _bg()
 	if bg and bg.ground_active():
 		return bg.front_base_y() - 10.0

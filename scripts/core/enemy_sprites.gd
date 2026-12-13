@@ -152,10 +152,15 @@ func draw(ci: CanvasItem, mission, e: Dictionary, c: Vector2, ship: Vector2, mod
 	var sy := cos(pitch)
 	var layers := 0
 	var vol: bool = stack_3d and volume
-	if vol:
-		layers = 4 if (mission.world and mission.world.light_mode) else STACK
 	# espessura total ~ 45% do raio, espalhada pelas cópias
 	var depth: float = clampf(e.r * 0.65, 7.0, 34.0)
+	if vol:
+		# uma cópia a cada ~2,5 px de espessura (degraus que não aparecem): bicho
+		# pequeno usa 3-5 cópias, chefão até 12. Antes eram sempre 12 (cada cópia
+		# é a imagem inteira desenhada de novo: pesava na placa de vídeo).
+		layers = clampi(int(depth / 2.5), 3, STACK)
+		if mission.world and mission.world.light_mode:
+			layers = mini(layers, 4)
 	var side := Vector2(-sin(yaw), 0.3 - sin(pitch) * 0.8) * (depth / maxf(1.0, layers))
 	var profile: bool = ROTATE.get(tp, "") in ["side", "side_ship"] or tp != e.type
 	if profile:
