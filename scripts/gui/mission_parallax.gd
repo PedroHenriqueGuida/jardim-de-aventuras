@@ -1108,15 +1108,19 @@ func _add_rain(l: Node2D) -> void:
 # que anda com a câmera (mexer o inseto mexe o flare). Tudo imagens prontas
 # somadas à tela (ADD), ~10 quadradinhos: quase de graça.
 var _flare: Node2D
-const FLARE_GHOSTS := [   # [posição na linha (0 = sol, 1 = centro), tamanho, imagem, cor]
-	[0.35, 26.0, "flare_hex", Color(0.55, 0.9, 1.0, 0.16)],
-	[0.55, 14.0, "flare_disc", Color(1.0, 0.85, 0.5, 0.22)],
-	[0.8, 46.0, "flare_ring", Color(0.75, 1.0, 0.6, 0.14)],
-	[1.05, 20.0, "flare_hex", Color(1.0, 0.6, 0.8, 0.16)],
-	[1.3, 60.0, "flare_disc", Color(0.6, 0.75, 1.0, 0.1)],
-	[1.55, 12.0, "flare_disc", Color(1.0, 1.0, 0.8, 0.25)],
-	[1.85, 90.0, "flare_ring", Color(1.0, 0.7, 0.45, 0.1)],
+const FLARE_GHOSTS := [   # [posição na linha (0 = sol, 1 = centro da lente), tamanho, imagem, cor]
+	[0.42, 10.0, "flare_disc", Color(1.0, 0.9, 0.6, 0.30)],
+	[0.52, 18.0, "flare_hex", Color(0.55, 0.9, 1.0, 0.24)],
+	[0.62, 9.0, "flare_disc", Color(1.0, 0.8, 0.5, 0.32)],
+	[0.72, 30.0, "flare_ring", Color(0.75, 1.0, 0.6, 0.22)],
+	[0.84, 14.0, "flare_hex", Color(1.0, 0.6, 0.8, 0.26)],
+	[0.96, 22.0, "flare_disc", Color(0.6, 0.75, 1.0, 0.18)],
+	[1.08, 8.0, "flare_disc", Color(1.0, 1.0, 0.8, 0.34)],
+	[1.2, 26.0, "flare_hex", Color(0.7, 1.0, 0.85, 0.2)],
+	[1.34, 44.0, "flare_ring", Color(1.0, 0.7, 0.45, 0.18)],
 ]
+const FLARE_SWING := 2.4   ## quanto a linha de reflexos gira quando a câmera anda
+var _flare_boost := 0.0    ## sobe quando a câmera se mexe, apaga devagar quando para
 
 
 func _day_theme() -> bool:
@@ -1136,8 +1140,13 @@ func _add_flare() -> void:
 func _draw_flare() -> void:
 	var gs := gstyle()
 	var sun := size * Vector2(gs.sun[0])
-	var lens := size / 2.0 - cam * 0.9   # o centro da "lente" anda com a câmera
+	# o centro da "lente" anda bem mais que a câmera: a linha de reflexos
+	# gira em volta do sol quando o inseto vai de um lado para o outro
+	var lens := size / 2.0 - cam * FLARE_SWING
 	var axis := lens - sun
+	var dt := get_process_delta_time()
+	var spd := clampf(cam_vel.length() / 260.0, 0.0, 1.0)
+	_flare_boost = maxf(spd, _flare_boost - dt * 0.6)
 	var a := 1.0
 	if world and world.get("light_mode"):
 		a = 0.7
@@ -1151,7 +1160,7 @@ func _draw_flare() -> void:
 	_flare.draw_set_transform(Vector2.ZERO)
 	_flare.draw_texture_rect(GardenFX.tex("flare_disc"), Rect2(sun - Vector2(110, 110), Vector2(220, 220)), false, Color(1.0, 0.95, 0.7, 0.25 * a))
 	# os "fantasmas" da lente, na linha do sol até o outro lado do centro
-	var pulse := 0.85 + 0.15 * sin(time * 0.7)
+	var pulse := (0.85 + 0.15 * sin(time * 0.7)) * (0.55 + 0.65 * _flare_boost)
 	for g in FLARE_GHOSTS:
 		var p: Vector2 = sun + axis * float(g[0])
 		var r: float = g[1]

@@ -1,0 +1,40 @@
+extends SceneTree
+## Flare: inseto parado na esquerda, andando, e parado na direita.
+func _initialize() -> void:
+	_run.call_deferred()
+func _run() -> void:
+	root.size = Vector2i(1280, 720)
+	PedroSettings.set_value("nave", "modo_teste", true)
+	var lv := 0
+	for a in OS.get_cmdline_user_args():
+		if a.is_valid_int():
+			lv = int(a)
+	var d = load("res://main.tscn").instantiate()
+	d.restore_session = false
+	d.show_boot = false
+	root.add_child(d)
+	await create_timer(1.0).timeout
+	var game = null
+	for n in d.find_children("*", "ShipGame", true, false):
+		game = n
+	game.start_mission(lv, 3)
+	await create_timer(0.3).timeout
+	var w = d.world
+	w.mission.invuln = 9999.0
+	var a: Rect2 = w.play_area()
+	for k in 300:
+		await process_frame
+		w.mission.enemies.clear()
+		w.ship_state.pos = a.position + a.size * Vector2(0.12, 0.55)
+	root.get_texture().get_image().save_png("/tmp/cmp/fl_esq.png")
+	for k in 40:
+		await process_frame
+		w.mission.enemies.clear()
+		w.ship_state.pos = a.position + a.size * Vector2(0.12 + 0.76 * k / 40.0, 0.55)
+	root.get_texture().get_image().save_png("/tmp/cmp/fl_meio.png")
+	for k in 300:
+		await process_frame
+		w.mission.enemies.clear()
+		w.ship_state.pos = a.position + a.size * Vector2(0.88, 0.55)
+	root.get_texture().get_image().save_png("/tmp/cmp/fl_dir.png")
+	quit()
