@@ -70,7 +70,7 @@ func current_theme() -> String:
 ## Jardim de Aventuras: todos os cenários do jardim usam o mesmo chão (bichos de
 ## chão presos nele, flores/verduras que levam tiro, grama da frente). Muda o
 ## "estilo": cores do céu, dos morros e do chão, o que nasce no chão, enfeites.
-const GARDEN_THEMES := ["pantano", "horta", "lago", "arvore", "ninho", "noite"]
+const GARDEN_THEMES := ["pantano", "horta", "lago", "arvore", "ninho", "noite", "chuva"]
 const GSTYLE := {
 	"pantano": {"sky": [Color(0.14, 0.3, 0.5), Color(0.55, 0.62, 0.45)], "sun": [Vector2(0.78, 0.2), Color(1.0, 0.88, 0.5)],
 		"ridges": [Color(0.3, 0.55, 0.32), Color(0.22, 0.45, 0.22), Color(0.15, 0.34, 0.15)],
@@ -110,6 +110,14 @@ const GSTYLE := {
 		"grass": [[Color(0.2, 0.36, 0.33), Color(0.28, 0.44, 0.4)], [Color(0.15, 0.32, 0.26), Color(0.23, 0.42, 0.33)], [Color(0.11, 0.27, 0.19), Color(0.18, 0.37, 0.26)]],
 		"heads": "noite", "stem": 2.4, "stem_line": false, "vines": false, "night": true, "cloud": Color(0.55, 0.6, 0.8),
 		"front": Color(0.55, 0.62, 0.8), "edge": Color(0.04, 0.09, 0.08)},
+	# Dia de Chuva: céu cinza-azulado de nuvens pesadas, verde bem vivo e
+	# molhado, poças no chão, cogumelos e flores pingando; chove sem parar
+	"chuva": {"sky": [Color(0.36, 0.42, 0.52), Color(0.62, 0.68, 0.72)], "sun": [Vector2(0.3, 0.12), Color(0.85, 0.88, 0.9, 0.25)],
+		"ridges": [Color(0.38, 0.5, 0.46), Color(0.28, 0.44, 0.36), Color(0.2, 0.36, 0.26)],
+		"field": [Color(0.3, 0.5, 0.32), Color(0.22, 0.42, 0.24), Color(0.16, 0.32, 0.18), Color(0.55, 0.7, 0.85, 0.22)],
+		"grass": [[Color(0.3, 0.56, 0.3), Color(0.42, 0.68, 0.38)], [Color(0.22, 0.5, 0.24), Color(0.34, 0.62, 0.32)], [Color(0.15, 0.42, 0.18), Color(0.26, 0.56, 0.26)]],
+		"heads": "chuva", "stem": 2.3, "stem_line": false, "vines": false, "pond": true, "rain": true, "cloud": Color(0.5, 0.54, 0.62), "cloud_a": [0.55, 0.7],
+		"front": Color(0.85, 0.95, 0.95), "edge": Color(0.1, 0.22, 0.12)},
 }
 
 
@@ -334,7 +342,7 @@ func _build_layers() -> void:
 	_clear_layers()
 	_built_size = size
 	match current_theme():
-		"pantano", "horta", "lago", "arvore", "ninho", "noite":
+		"pantano", "horta", "lago", "arvore", "ninho", "noite", "chuva":
 			# Jardim de Aventuras: o tema "pantano" virou o Canteiro de Flores; os
 			# outros cenários do jardim usam a mesma montagem com outro estilo
 			var gs := gstyle()
@@ -369,7 +377,10 @@ func _build_layers() -> void:
 			_flower_layer = _layers[-1]
 			_make_petal_pool()
 			_layer(func(_ci, _w, _h): pass, 0.6, 0.0, -1)   # pólen: partículas do Godot (ver _add_pollen)
-			_add_pollen(_layers[-1])
+			if gs.get("rain", false):
+				_add_rain(_layers[-1])   # chuva: gotas caindo e respingos (partículas, na placa de vídeo)
+			else:
+				_add_pollen(_layers[-1])
 		"nebulosa":
 			_layer(_grad_sky.bind(Color(0.05, 0.01, 0.1), Color(0.14, 0.03, 0.2)))
 			_layer(_stars.bind(Color(1.0, 0.85, 1.0)), 0.1, 8.0)
@@ -608,7 +619,7 @@ func _gen(th: String) -> Dictionary:
 	for i in 130:   # vai além da tela em cima e embaixo: a câmera sobe e desce bastante
 		it.stars.append([Vector2(_rng.randf(), _rng.randf_range(-0.4, 1.4)), _rng.randf_range(0.6, 2.0)])
 	match th:
-		"pantano", "horta", "lago", "arvore", "ninho", "noite":
+		"pantano", "horta", "lago", "arvore", "ninho", "noite", "chuva":
 			it.hills = [_ridge_pts(14, 0.55 - (OLD_H - GROUND_H), 0.12), _ridge_pts(18, 0.68 - (OLD_H - GROUND_H), 0.1), _ridge_pts(24, 0.8 - (OLD_H - GROUND_H), 0.08)]
 			it.shrooms = []
 			# flores/verduras: espalhadas pelo chão todo, de lá do fundo (pequenas) até a frente
@@ -945,6 +956,24 @@ func _add_pollen(l: Node2D) -> void:
 	l.add_child(p)
 
 
+## Chuva: riscos de gota caindo rápido pela tela toda (um emissor só) e
+## respingos no chão. Partículas do Godot: a placa de vídeo faz o trabalho.
+func _add_rain(l: Node2D) -> void:
+	var gpu := _fx_gpu()
+	var rain := GardenFX.make({"amount": 160 if gpu else 70, "lifetime": 0.9, "one_shot": false, "texture": GardenFX.tex("streak"),
+		"dir": Vector2(0.12, 1.0), "spread": 2.0, "vel": Vector2(820, 980), "gravity": Vector2.ZERO,
+		"scale": Vector2(0.7, 1.2), "box": Vector2(size.x * 0.65, 20.0), "preprocess": 1.0, "local_coords": true}, gpu)
+	rain.position = Vector2(size.x / 2.0, -size.y * 0.35)
+	rain.modulate = Color(0.85, 0.92, 1.0, 0.55)
+	l.add_child(rain)
+	var splash := GardenFX.make({"amount": 40 if gpu else 16, "lifetime": 0.35, "one_shot": false, "texture": GardenFX.tex("dot"),
+		"dir": Vector2.UP, "spread": 70.0, "vel": Vector2(30, 70), "gravity": Vector2(0, 260),
+		"scale": Vector2(0.12, 0.25), "box": Vector2(size.x * 0.6, size.y * 0.22), "local_coords": true}, gpu)
+	splash.position = Vector2(size.x / 2.0, size.y * 0.78)
+	splash.modulate = Color(0.85, 0.95, 1.0, 0.7)
+	l.add_child(splash)
+
+
 ## O jogador trocou GPU/CPU: refaz os emissores do cenário.
 func fx_reset() -> void:
 	if _petal_pool:
@@ -986,6 +1015,7 @@ const HEAD_COLORS := {
 	"arvore": [Color(0.95, 0.25, 0.2), Color(0.7, 0.5, 0.3), Color(0.6, 0.4, 0.2), Color(1.0, 0.55, 0.15)],
 	"ninho": [Color(0.75, 0.88, 1.0), Color(0.9, 0.15, 0.3), Color(1.0, 1.0, 1.0), Color(0.55, 0.38, 0.2)],
 	"noite": [Color(0.45, 0.75, 1.0), Color(0.4, 1.0, 0.85), Color(0.95, 0.95, 1.0), Color(1.0, 0.75, 0.35)],
+	"chuva": [Color(0.75, 0.55, 0.35), Color(0.55, 0.6, 1.0), Color(0.35, 0.65, 0.3), Color(1.0, 0.85, 0.2)],
 }
 
 
@@ -996,6 +1026,33 @@ static func _make_head_tex(kind: String, i: int) -> ImageTexture:
 	var r := FLOWER_TEX_R
 	var c := Vector2(S, S) / 2.0
 	var cs: Array = []
+	if kind == "chuva":
+		var gc2: Color = HEAD_COLORS.chuva[i]
+		match i:
+			0:   # cogumelo marrom molhado
+				for k in 4:
+					cs.append([c + Vector2(0, r * 0.75 - k * r * 0.22), r * 0.25, Color(0.92, 0.88, 0.78)])
+				cs.append([c + Vector2(0, -r * 0.05), r * 0.78, gc2.darkened(0.25)])
+				for x in [-0.45, 0.0, 0.45]:
+					cs.append([c + Vector2(r * x, -r * 0.2 + absf(x) * r * 0.3), r * 0.5, gc2])
+			1:   # flor azul fechadinha (botão) com folhas
+				for k in 2:
+					cs.append([c + Vector2((k * 2 - 1) * r * 0.4, r * 0.4), r * 0.32, Color(0.3, 0.6, 0.3)])
+				cs.append([c + Vector2(0, -r * 0.05), r * 0.5, gc2.darkened(0.15)])
+				cs.append([c + Vector2(-r * 0.15, -r * 0.15), r * 0.32, gc2])
+			2:   # folha larga (de guarda-chuva) inclinada
+				for k in 7:
+					var f := float(k) / 6.0
+					cs.append([c + Vector2(lerpf(-r * 0.9, r * 0.9, f), -r * 0.1 + sin(f * PI) * -r * 0.25), r * (0.2 + 0.4 * sin(f * PI)), gc2.lerp(gc2.darkened(0.25), f)])
+			_:   # dente-de-leão amarelo
+				for k in 10:
+					cs.append([c + Vector2.from_angle(TAU * k / 10.0) * r * 0.55, r * 0.28, gc2])
+				cs.append([c, r * 0.35, gc2.darkened(0.2)])
+		# gotas d'água brilhando em cima
+		for p in [Vector2(-0.35, -0.55), Vector2(0.4, -0.35), Vector2(0.05, -0.75)]:
+			cs.append([c + p * r, r * 0.1, Color(0.85, 0.95, 1.0, 0.9)])
+			cs.append([c + p * r + Vector2(-r * 0.03, -r * 0.03), r * 0.04, Color(1, 1, 1)])
+		return _paint_circles(cs)
 	if kind == "noite":
 		# coisas que brilham no escuro: um halo bem fraquinho em volta
 		var gc: Color = HEAD_COLORS.noite[i]
@@ -1691,8 +1748,8 @@ func _cristal_float(ci: CanvasItem, w: float, h: float) -> void:
 func _goo(ci: CanvasItem, w: float, h: float, layer: int) -> void:
 	# Jardim de Aventuras: nuvens fofas passando (as mais perto um pouco maiores e mais claras)
 	var base: Color = [Color(1.0, 0.97, 0.92, 0.35), Color(1.0, 0.98, 0.94, 0.5)][layer]
-	if gstyle().has("cloud"):   # à noite: nuvens azuladas e mais apagadas
-		base = Color(gstyle().cloud, [0.18, 0.28][layer])
+	if gstyle().has("cloud"):   # à noite / na chuva: nuvens de outra cor
+		base = Color(gstyle().cloud, gstyle().get("cloud_a", [0.18, 0.28])[layer])
 	for g in _items.goo[layer]:
 		var c := Vector2(g[0] * w, g[1] * h * 0.8)
 		var r: float = g[2]

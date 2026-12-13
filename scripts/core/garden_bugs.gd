@@ -32,6 +32,8 @@ const TYPES := {
 	# Grupo 2 — Noite no Jardim
 	"grilo": {"hp": 3, "r": 17.0, "speed": 150.0, "score": 25, "shoot": 0.0},
 	"mariposa": {"hp": 2, "r": 20.0, "speed": 80.0, "score": 20, "shoot": 0.0},
+	# Dia de Chuva
+	"mede_palmo": {"hp": 3, "r": 19.0, "speed": 60.0, "score": 25, "shoot": 0.0},
 }
 const BOSSES := {
 	"lagarta_gigante": {"name": "Lagarta Gigante", "hp": 60, "r": 40.0, "score": 700},
@@ -39,17 +41,18 @@ const BOSSES := {
 	"aranha_tecela": {"name": "Aranha Tecelã", "hp": 80, "r": 50.0, "score": 900},
 	"gaviao": {"name": "Gavião", "hp": 95, "r": 58.0, "score": 1000},
 	"morcego": {"name": "Morcegão", "hp": 105, "r": 56.0, "score": 1100},
+	"lesmao": {"name": "Lesmão de Lama", "hp": 115, "r": 58.0, "score": 1200},
 }
 ## Imagens a mais de um tipo (além de perfil/costas/frente): tatuzinho enrolado.
 const EXTRA_VIEWS := {"tatuzinho": ["tatuzinho_bola"]}
 ## Bichos que cada chefão solta (as imagens deles já ficam prontas antes da luta).
 const BOSS_SPAWNS := {"rainha": ["gosma"], "lagarta_gigante": ["lagarta", "minhoca"],
-	"sapo_guloso": ["mosquito"], "aranha_tecela": ["aranha"], "gaviao": ["passarinho"], "morcego": ["mariposa"]}
+	"sapo_guloso": ["mosquito"], "aranha_tecela": ["aranha"], "gaviao": ["passarinho"], "morcego": ["mariposa"], "lesmao": ["lesminha"]}
 ## Penduradas num fio que vem lá de cima (o fio é uma linha só por bicho).
 const THREAD := ["aranha", "aranha_tecela"]
-const GROUND := ["lagarta", "lesminha", "minhoca", "minhoca_terra", "caramujo", "sapo", "centopeia", "tatuzinho", "grilo"]
+const GROUND := ["lagarta", "lesminha", "minhoca", "minhoca_terra", "caramujo", "sapo", "centopeia", "tatuzinho", "grilo", "mede_palmo"]
 ## Parte de cada tipo que é "rasteira" (sempre na base da tela).
-const LOW := {"lesminha": 1.0, "minhoca": 1.0, "minhoca_terra": 1.0, "caramujo": 1.0, "centopeia": 1.0, "tatuzinho": 1.0, "grilo": 1.0}
+const LOW := {"lesminha": 1.0, "minhoca": 1.0, "minhoca_terra": 1.0, "caramujo": 1.0, "centopeia": 1.0, "tatuzinho": 1.0, "grilo": 1.0, "mede_palmo": 1.0}
 const COLORS := {
 	"lagarta": Color(0.5, 0.85, 0.3), "lesminha": Color(0.85, 0.6, 0.35), "minhoca": Color(1.0, 0.6, 0.65),
 	"lagarta_gigante": Color(0.45, 0.8, 0.28),
@@ -58,6 +61,7 @@ const COLORS := {
 	"aranha": Color(0.55, 0.45, 0.6), "centopeia": Color(0.9, 0.45, 0.2), "aranha_tecela": Color(0.6, 0.4, 0.7),
 	"passarinho": Color(0.45, 0.7, 1.0), "tatuzinho": Color(0.6, 0.62, 0.7), "gaviao": Color(0.75, 0.55, 0.35),
 	"grilo": Color(0.55, 0.62, 0.3), "mariposa": Color(0.85, 0.78, 0.6), "morcego": Color(0.55, 0.45, 0.7),
+	"mede_palmo": Color(0.6, 0.85, 0.3), "lesmao": Color(0.6, 0.48, 0.32),
 }
 ## Tipos desenhados de perfil que se viram para o jogador (e não para onde andam).
 const FACE_SHIP := ["mosquito", "sapo_guloso"]
@@ -139,6 +143,18 @@ static func update(m, e: Dictionary, delta: float, area: Rect2, ship: Vector2) -
 					if ship.x != INF and m.rng.randf() < 0.4:   # às vezes pula na direção do jogador
 						dir.x = signf(ship.x - e.pos.x) if absf(ship.x - e.pos.x) > 10.0 else dir.x
 					e.vel = dir.normalized() * sp * 2.2
+		"mede_palmo":
+			# lagarta mede-palmo: dobra o corpo num arco e estica (anda aos
+			# pulinhos, só na hora em que estica), no ritmo da própria imagem
+			var at: float = m.time + float(int(float(e.seed) * 7.0)) * EnemySprites.PERIOD / EnemySprites.FRAMES
+			var go := maxf(0.0, cos(at * 4.0))
+			if absf(e.vel.x) < 1.0 and e.get("dx", 0.0) == 0.0:
+				e.dx = 1.0 if fmod(e.seed, 2.0) < 1.0 else -1.0
+			var dx := float(e.get("dx", 1.0))
+			if absf(e.vel.x) > 1.0:
+				dx = signf(e.vel.x)
+				e.dx = dx
+			e.vel = Vector2(dx * sp * 2.4 * go + 0.001 * dx, depth_wander(m, e, sp) * go)
 		"mariposa":
 			# atraída pela luz do inseto: chega perto e fica rodeando, tremendo
 			# as asas; de vez em quando dá uma volta maior
@@ -429,6 +445,29 @@ static func update_boss(m, e: Dictionary, delta: float, area: Rect2, ship: Vecto
 						m.spawn_enemy("passarinho", e.pos, 0.0).t = 0.2
 						if e.phase == 2 and m.enemies.size() < PedroMission.MAX_ENEMIES:
 							m.spawn_enemy("passarinho", e.pos + Vector2(40, 0), 0.0).t = 0.2
+		"lesmao":
+			# Lesmão de Lama: escorrega pela metade de baixo, deixa um rastro de
+			# baba (gruda: o inseto fica lento em cima dela) e cospe bolas de lama
+			var c := area.get_center()
+			e.goal = Vector2(c.x + sin(m.time * 0.35) * area.size.x * 0.38, area.position.y + area.size.y * (0.62 + 0.08 * sin(m.time * 0.8)))
+			e.max_speed = 120.0 if e.phase == 1 else 170.0
+			e.face = -1.0 if e.vel.x < -3.0 else (1.0 if e.vel.x > 3.0 else float(e.get("face", 1.0)))
+			e.sl = float(e.get("sl", 0.0)) - delta
+			if e.sl <= 0.0:
+				e.sl = 0.7
+				add_slime(m, e.pos + Vector2(-float(e.face) * e.r * 0.6, e.r * 0.5))
+			if e.cool <= 0.0:   # bolas de lama em leque
+				e.cool = 2.2 if e.phase == 1 else 1.6
+				var n := 5 if e.phase == 1 else 7
+				var mouth: Vector2 = e.pos + Vector2(float(e.face) * e.r * 0.7, -e.r * 0.2)
+				var aim: Vector2 = (ship - mouth).normalized()
+				for k in n:
+					m._shoot(mouth, aim.rotated((k - (n - 1) / 2.0) * 0.2) * 190.0, Color(0.55, 0.4, 0.22), 8.0)
+			if e.phase == 2 and e.cool2 <= 0.0:   # bravo: solta lesminhas
+				e.cool2 = 6.0
+				for q in 2:
+					if m.enemies.size() < PedroMission.MAX_ENEMIES:
+						m.spawn_enemy("lesminha", e.pos + Vector2(-50 + 100 * q, 30), 0.0).t = 0.2
 		"morcego":
 			# Morcegão: voa em oito lá em cima, solta ondas de som (anéis de
 			# tiros) e mergulha rasante no jogador; bravo, chama mariposas
@@ -488,6 +527,11 @@ static func _trail(e: Dictionary, n: int, gap: float) -> void:
 ## Regador (Horta): a cada 7-10 s uma faixa pisca (aviso) e depois cai uma
 ## chuva de gotas nela. As gotas são tiros dos inimigos (machucam).
 static func update_level(m, delta: float, area: Rect2, _ship: Vector2) -> void:
+	if m.hazard.has("slime"):   # baba do Lesmão envelhece e some
+		var sl: Array = m.hazard.slime
+		for s2 in sl:
+			s2.t += delta
+		m.hazard.slime = sl.filter(func(q): return q.t < q.life)
 	if not m.state in ["wave", "boss"]:
 		return
 	match str(m.cur.get("hazard", "")):
@@ -499,12 +543,51 @@ static func update_level(m, delta: float, area: Rect2, _ship: Vector2) -> void:
 			_wind(m, delta, area)
 		"escuro":
 			_moon(m, delta)
+		"raio":
+			_storm(m, delta, area)
+
+
+## Dia de Chuva: de tempos em tempos cai um raio. Antes, um risquinho pisca
+## onde ele vai cair (em cima do jogador, quando ele chegou). O raio é um
+## "laser" de cima a baixo (machuca quem estiver nele, bichos também) e
+## clareia a tela toda por um instante.
+static func _storm(m, delta: float, area: Rect2) -> void:
+	var hz: Dictionary = m.hazard
+	hz.t = float(hz.get("t", 6.0)) - delta
+	hz.flash = maxf(0.0, float(hz.get("flash", 0.0)) - delta)
+	if hz.t <= 0.0:
+		hz.t = m.rng.randf_range(7.0, 11.0) if m.state == "wave" else m.rng.randf_range(5.0, 8.0)
+		var x: float = m.world.ship_state.get("pos", area.get_center()).x if m.world else area.get_center().x
+		x = clampf(x + m.rng.randf_range(-30.0, 30.0), area.position.x + 30.0, area.end.x - 30.0)
+		m.lasers.append({"from": Vector2(x, area.position.y), "dir": Vector2.DOWN, "t": 0.0, "warn": 1.1, "dur": 0.28,
+			"hit_windows": false, "owner": null, "len": area.size.y, "bolt": true, "seed": m.rng.randf() * 100.0})
+	for l in m.lasers:   # na hora em que cai: clarão e queima os bichos no caminho
+		if l.get("bolt", false) and not l.get("zap", false) and l.t >= l.warn:
+			l.zap = true
+			hz.flash = 0.35
+			m._bus_play("explosao", l.from + Vector2(0, area.size.y * 0.5), 1.0, -2.0)
+			for i in range(m.enemies.size() - 1, -1, -1):
+				var e: Dictionary = m.enemies[i]
+				if not e.boss and absf(e.pos.x - l.from.x) < 40.0 + e.r * 0.5:
+					m._damage_enemy(i, Vector2.DOWN, 3, e.pos)
+
+
+## Baba do Lesmão no chão: gruda (fica lento em cima), some sozinha.
+const SLIME_R := 56.0
+
+static func add_slime(m, pos: Vector2) -> void:
+	var sl: Array = m.hazard.get("slime", [])
+	if sl.size() >= 10:
+		sl.pop_front()
+	sl.append({"pos": pos, "t": 0.0, "life": 7.0})
+	m.hazard.slime = sl
 
 
 ## Noite (Noite no Jardim): é escuro, só se enxerga perto de quem tem luz.
 ## De tempos em tempos uma nuvem cobre a lua e fica mais escuro ainda.
 const DARK := 0.7          ## escuridão de sempre (0 = nada, 1 = preto)
 const DARK_CLOUD := 0.88    ## com a nuvem na frente da lua
+const RAIN_DARK := 0.3      ## dia de chuva: nublado
 
 static func _moon(m, delta: float) -> void:
 	var hz: Dictionary = m.hazard
@@ -527,7 +610,11 @@ static func _moon(m, delta: float) -> void:
 
 ## Quanto está escuro agora (0 = dia). Só na fase da noite.
 static func darkness(m) -> float:
-	if str(m.cur.get("hazard", "")) != "escuro" or m.loading:
+	if m.loading:
+		return 0.0
+	if str(m.cur.get("hazard", "")) == "raio":   # chuva: nublado (o raio clareia tudo)
+		return 0.0 if float(m.hazard.get("flash", 0.0)) > 0.12 else RAIN_DARK
+	if str(m.cur.get("hazard", "")) != "escuro":
 		return 0.0
 	var hz: Dictionary = m.hazard
 	match str(hz.get("st", "")):
@@ -582,6 +669,25 @@ static func add_web(m, pos: Vector2) -> void:
 	m.hazard.webs = webs
 
 
+static var _slime_tex: Texture2D
+
+## Poça de baba: mancha marrom-esverdeada brilhante, mais forte no meio.
+static func slime_tex() -> Texture2D:
+	if _slime_tex != null:
+		return _slime_tex
+	var S := 64
+	var img := Image.create(S, S, false, Image.FORMAT_RGBA8)
+	for y in S:
+		for x in S:
+			var d := Vector2(x + 0.5, y + 0.5).distance_to(Vector2(S, S) / 2.0) / (S * 0.5)
+			var wob := 0.08 * sin(atan2(y - S * 0.5, x - S * 0.5) * 5.0)
+			var a := clampf((1.0 + wob - d) * 4.0, 0.0, 1.0) * 0.75
+			var col := Color(0.55, 0.62, 0.35).lerp(Color(0.8, 0.9, 0.6), clampf(1.0 - d * 1.6, 0.0, 1.0))
+			img.set_pixel(x, y, Color(col, a))
+	_slime_tex = ImageTexture.create_from_image(img)
+	return _slime_tex
+
+
 static func _webs(m, delta: float, area: Rect2) -> void:
 	var hz: Dictionary = m.hazard
 	var webs: Array = hz.get("webs", [])
@@ -595,11 +701,16 @@ static func _webs(m, delta: float, area: Rect2) -> void:
 			m.rng.randf_range(area.position.y + area.size.y * 0.2, area.position.y + area.size.y * 0.75)))
 
 
-## Quanto o inseto consegue andar aqui (1 = normal; dentro da teia, bem menos).
+## Quanto o inseto consegue andar aqui (1 = normal; dentro da teia, bem menos;
+## em cima da baba do Lesmão, metade).
 static func move_factor(m, pos: Vector2) -> float:
 	for w in m.hazard.get("webs", []):
 		if w.t > 0.6 and pos.distance_to(w.pos) < WEB_R:
 			return 0.35
+	for s in m.hazard.get("slime", []):
+		var d: Vector2 = pos - Vector2(s.pos)
+		if s.t > 0.3 and Vector2(d.x, d.y * 2.2).length() < SLIME_R:
+			return 0.5
 	return 1.0
 
 
@@ -631,6 +742,10 @@ static func _watering(m, delta: float, area: Rect2) -> void:
 ## O aviso e o regador lá em cima (só enquanto acontece: poucos desenhos).
 static func draw_level(m, ci: CanvasItem, origin: Vector2) -> void:
 	var hz: Dictionary = m.hazard
+	for sl in hz.get("slime", []):   # baba do Lesmão: imagem pronta, achatada no chão
+		var a2: float = clampf(float(sl.t) / 0.3, 0.0, 1.0) * clampf((float(sl.life) - float(sl.t)) / 1.0, 0.0, 1.0)
+		var sz2 := Vector2(SLIME_R * 2.2, SLIME_R * 1.0)
+		ci.draw_texture_rect(slime_tex(), Rect2(Vector2(sl.pos) - origin - sz2 / 2.0, sz2), false, Color(1, 1, 1, 0.8 * a2))
 	for w in hz.get("webs", []):   # teias: uma imagem pronta cada (aparece e some devagar)
 		var a: float = clampf(float(w.t) / 0.6, 0.0, 1.0) * clampf((float(w.life) - float(w.t)) / 0.8, 0.0, 1.0)
 		var tex := web_tex()
@@ -712,6 +827,10 @@ static func draw(m, ci: CanvasItem, e: Dictionary, c: Vector2, hit: float) -> bo
 			_moth(ci, c, r, t, hit)
 		"morcego":
 			_bat(ci, c, r, t, hit)
+		"mede_palmo", "mede_palmo_frente", "mede_palmo_costas":
+			_inchworm(ci, c, r, t, hit)
+		"lesmao":
+			_big_slug(ci, c, r, t, hit)
 		"tatuzinho_bola":
 			_pillbug(ci, c, r, t, hit, true)
 		_:
@@ -1380,3 +1499,56 @@ static func _bat(ci: CanvasItem, c: Vector2, r: float, t: float, hit: float) -> 
 		ci.draw_colored_polygon(PackedVector2Array([tx, tx + Vector2(r * 0.05, 0), tx + Vector2(r * 0.025, r * 0.08)]), Color(1, 1, 1))
 	ci.draw_line(c + Vector2(-r * 0.1, r * 0.4), c + Vector2(-r * 0.15, r * 0.6), dark, 2.0)   # pezinhos
 	ci.draw_line(c + Vector2(r * 0.1, r * 0.4), c + Vector2(r * 0.12, r * 0.6), dark, 2.0)
+
+
+# ================================================================ Grupo 2: Dia de Chuva
+
+## Lagarta mede-palmo de perfil: corpo verde em arco (sobe e estica).
+static func _inchworm(ci: CanvasItem, c: Vector2, r: float, t: float, hit: float) -> void:
+	var body := Color(0.5, 0.78, 0.25).lerp(Color.WHITE, hit)
+	var arch := 0.5 + 0.5 * sin(t * 4.0)   # 0 = esticada, 1 = em arco
+	var half := r * lerpf(1.25, 0.7, arch)
+	var n := 9
+	for k in n:
+		var f := float(k) / (n - 1)
+		var x := lerpf(-half, half, f)
+		var y := r * 0.45 - sin(f * PI) * r * 1.3 * arch
+		_circle(ci, c + Vector2(x, y), r * 0.3, body.darkened(0.08 * (k % 2)))
+	var hc := c + Vector2(half + r * 0.1, r * 0.3)
+	_circle(ci, hc, r * 0.32, body.lightened(0.08))
+	_eye(ci, hc + Vector2(r * 0.08, -r * 0.08), r * 0.1, Vector2.RIGHT)
+	for sd in [-1.0, 1.0]:   # pezinhos nas pontas (agarrados no chão)
+		var px: float = c.x + sd * half
+		ci.draw_line(Vector2(px, c.y + r * 0.6), Vector2(px + r * 0.1, c.y + r * 0.78), body.darkened(0.4), 2.0)
+
+
+## Lesmão de Lama de perfil (olhando para a direita): corpão marrom molhado,
+## dois chifrinhos com olhos que balançam, boca brava.
+static func _big_slug(ci: CanvasItem, c: Vector2, r: float, t: float, hit: float) -> void:
+	var body := Color(0.55, 0.42, 0.28).lerp(Color.WHITE, hit)
+	var belly := Color(0.72, 0.6, 0.42).lerp(Color.WHITE, hit)
+	var dark := body.darkened(0.35)
+	var wave := sin(t * 4.0)
+	ci.draw_set_transform(c + Vector2(-r * 0.15, r * 0.25), 0.0, Vector2(1.0, 0.45))
+	ci.draw_circle(Vector2.ZERO, r * 1.05, dark)
+	ci.draw_set_transform(Vector2.ZERO)
+	for k in 6:   # corpo em ondas (ele anda contraindo)
+		var f := float(k) / 5.0
+		var x := lerpf(-r * 0.95, r * 0.55, f)
+		var y := -r * 0.05 - sin(f * PI) * r * 0.35 + sin(t * 4.0 - f * 3.0) * r * 0.05
+		_circle(ci, c + Vector2(x, y), r * (0.42 + 0.12 * sin(f * PI)), body)
+	ci.draw_set_transform(c + Vector2(-r * 0.15, r * 0.28), 0.0, Vector2(1.0, 0.28))
+	ci.draw_circle(Vector2.ZERO, r * 0.95, belly)
+	ci.draw_set_transform(Vector2.ZERO)
+	for p in [Vector2(-0.6, -0.25), Vector2(-0.2, -0.4), Vector2(0.15, -0.3), Vector2(-0.45, 0.0)]:   # manchas e brilho molhado
+		_circle(ci, c + p * r, r * 0.09, dark)
+	_circle(ci, c + Vector2(-r * 0.35, -r * 0.45), r * 0.12, Color(1, 1, 1, 0.35))
+	var hc := c + Vector2(r * 0.7, -r * 0.05)
+	_circle(ci, hc, r * 0.36, body)
+	for k in 2:   # chifrinhos com olhos
+		var base := hc + Vector2(r * (0.0 + k * 0.15), -r * 0.25)
+		var tip := base + Vector2(r * (0.15 + k * 0.1) + wave * r * 0.06, -r * (0.6 - k * 0.08))
+		ci.draw_line(base, tip, body, r * 0.12)
+		_circle(ci, tip, r * 0.13, belly)
+		_eye(ci, tip + Vector2(r * 0.03, 0), r * 0.08, Vector2.RIGHT)
+	ci.draw_arc(hc + Vector2(r * 0.18, r * 0.12), r * 0.14, 0.2, PI - 0.2, 8, dark.darkened(0.3), 2.5)   # boca

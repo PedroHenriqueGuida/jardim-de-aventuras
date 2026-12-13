@@ -1890,7 +1890,8 @@ static func _dark_shader() -> Shader:
 	sh.code = """shader_type canvas_item;
 uniform vec2 rsize = vec2(1280.0, 720.0);
 uniform float dark = 0.6;
-uniform vec4 lamps[6];
+uniform vec4 lamps[8];      // x, y, raio de lado, raio de cima a baixo (elipse)
+uniform float lampw[8];     // força de cada luz
 uniform int nlights = 0;
 varying vec2 lp;
 void vertex() {
@@ -1899,11 +1900,11 @@ void vertex() {
 void fragment() {
 	vec2 p = lp;
 	float a = dark;
-	for (int i = 0; i < 6; i++) {
+	for (int i = 0; i < 8; i++) {
 		if (i >= nlights) { break; }
 		vec4 L = lamps[i];
-		float d = length(p - L.xy) / L.z;
-		a *= 1.0 - L.w * (1.0 - smoothstep(0.3, 1.0, d));
+		float d = length((p - L.xy) / L.zw);
+		a *= 1.0 - lampw[i] * (1.0 - smoothstep(0.3, 1.0, d));
 	}
 	COLOR = vec4(0.01, 0.02, 0.07, a);
 }
@@ -1922,11 +1923,17 @@ func _update_dark(delta: float) -> void:
 		return
 	var origin := fx_layer.get_global_rect().position
 	var area := play_area()
+	# cada luz: [x, y, raio de lado, raio vertical, força]. A luz do inseto é
+	# mais larga que alta (pega mais o que está na mesma altura/profundidade
+	# que ele) e ainda faz uma poça de luz no chão logo abaixo.
 	var lights: Array = []
 	var base_r := area.size.y * 0.36
+	var add_insect := func(pos: Vector2, k: float, w: float) -> void:
+		var r := base_r * k
+		lights.append([pos.x - origin.x, pos.y - origin.y, r * 1.3, r * 0.78, w])
+		lights.append([pos.x - origin.x, pos.y - origin.y + r * 0.42, r * 0.95, r * 0.3, w * 0.55])   # poça no chão
 	if mission.ship_alive():   # o meu inseto (o vaga-lume ilumina mais)
-		var k := 1.45 if InsectArt.current() == "vagalume" else 1.0
-		lights.append(Vector4(ship_state.pos.x - origin.x, ship_state.pos.y - origin.y, base_r * k, 1.0))
+		add_insect.call(ship_state.pos, 1.45 if InsectArt.current() == "vagalume" else 1.0, 1.0)
 	if coop and coop.active():   # os colegas também têm a sua luzinha
 		var others: Array = []
 		if coop.is_host():
@@ -1940,19 +1947,28 @@ func _update_dark(delta: float) -> void:
 		for o in others:
 			if lights.size() >= 6:
 				break
-			var ok := 1.45 if o[1] == "vagalume" else 1.0
-			lights.append(Vector4(o[0].x - origin.x, o[0].y - origin.y, base_r * 0.8 * ok, 0.9))
+			add_insect.call(o[0], (1.45 if o[1] == "vagalume" else 1.0) * 0.8, 0.9)
 	# o chefão aparece no escuro (olhos acesos): uma luz fraquinha nele
-	if not mission.boss.is_empty() and mission.enemies.has(mission.boss) and lights.size() < 6:
+	if not mission.boss.is_empty() and mission.enemies.has(mission.boss) and lights.size() < 8:
 		var bp: Vector2 = mission.boss.pos
-		lights.append(Vector4(bp.x - origin.x, bp.y - origin.y, float(mission.boss.r) * 2.6, 0.75))
+		var br := float(mission.boss.r) * 2.6
+		lights.append([bp.x - origin.x, bp.y - origin.y, br, br, 0.75])
 	var m: ShaderMaterial = _dark.material
 	m.set_shader_parameter("rsize", _dark.size)
 	m.set_shader_parameter("dark", _dark_now)
-	while lights.size() < 6:
-		lights.append(Vector4(-9999, -9999, 1, 0))
-	m.set_shader_parameter("lamps", PackedVector4Array(lights))
-	m.set_shader_parameter("nlights", 6)
+	var lp := PackedVector4Array()
+	var lw := PackedFloat32Array()
+	for i in 8:
+		if i < lights.size():
+			var l: Array = lights[i]
+			lp.append(Vector4(l[0], l[1], maxf(1.0, l[2]), maxf(1.0, l[3])))
+			lw.append(l[4])
+		else:
+			lp.append(Vector4(-9999, -9999, 1, 1))
+			lw.append(0.0)
+	m.set_shader_parameter("lamps", lp)
+	m.set_shader_parameter("lampw", lw)
+	m.set_shader_parameter("nlights", lights.size())
 var _hud_bombs: Node2D
 var _shot_batch: MultiMeshInstance2D
 var _part_batch: MultiMeshInstance2D

@@ -49,6 +49,7 @@ const ROTATE := {
 	"mosquito": "side_ship", "caramujo": "side", "sapo": "side", "sapo_guloso": "face",
 	"centopeia": "side", "passarinho": "side", "gaviao": "side", "tatuzinho": "side", "tatuzinho_bola": "spin",
 	"grilo": "side", "morcego": "face_r",
+	"mede_palmo": "side", "lesmao": "face_r",
 }
 ## Tipos cujo olhar acompanha a nave (folha com 8 direções).
 const LOOKS := ["olho", "verme", "verme_colossal"]

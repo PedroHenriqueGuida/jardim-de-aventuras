@@ -34,6 +34,10 @@ const LEVELS := [
 		"hazard": "escuro",
 		"waves": [["mariposa", 3, "grilo", 3, "gosma", 2, "minhoca", 2], ["mariposa", 4, "grilo", 3, "olhudo", 2, "mosquito", 2, "minhoca", 2],
 			["mariposa", 5, "grilo", 4, "mastigador", 2, "olhudo", 2, "minhoca", 3]]},
+	{"id": "6", "theme": "chuva", "group": "Grupo 2", "name": "Dia de Chuva", "color": Color(0.6, 0.8, 0.95), "boss": "lesmao",
+		"hazard": "raio",
+		"waves": [["mede_palmo", 3, "caramujo", 2, "mosquito", 3, "minhoca", 2], ["mede_palmo", 3, "lesminha", 2, "olhudo", 2, "mosquito", 3, "minhoca", 2],
+			["mede_palmo", 4, "caramujo", 2, "lesminha", 2, "mastigador", 2, "olhudo", 2, "minhoca", 3]]},
 ]
 
 const TYPES := {
@@ -59,7 +63,7 @@ const MAX_ENEMIES := 14
 ## Jardim de Aventuras: bichos que não voam (formiga, besouro) andam só no chão,
 ## a parte de baixo da tela. Lá em cima do chão é "longe": ficam menores; lá
 ## embaixo é "perto": ficam maiores (um pouco de perspectiva).
-const GROUND := ["gosma", "mastigador", "lagarta", "lesminha", "minhoca", "minhoca_terra", "caramujo", "sapo", "centopeia", "tatuzinho", "grilo"]
+const GROUND := ["gosma", "mastigador", "lagarta", "lesminha", "minhoca", "minhoca_terra", "caramujo", "sapo", "centopeia", "tatuzinho", "grilo", "mede_palmo"]
 
 ## PROFUNDIDADE (eixo Z) dos bichos que voam: e.z de -1 (longe, atrás do plano
 ## do jogador) a +1 (perto, na frente da tela). Só no plano (|z| < Z_HIT) eles
@@ -2508,7 +2512,7 @@ func _update_enemy(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> v
 				e.vel = e.vel.normalized() * sp
 			"mastigador":
 				_update_biter(e, delta, ship)
-			"lagarta", "lesminha", "minhoca", "minhoca_terra", "mosquito", "caramujo", "sapo", "aranha", "centopeia", "passarinho", "tatuzinho", "grilo", "mariposa":
+			"lagarta", "lesminha", "minhoca", "minhoca_terra", "mosquito", "caramujo", "sapo", "aranha", "centopeia", "passarinho", "tatuzinho", "grilo", "mariposa", "mede_palmo":
 				GardenBugs.update(self, e, delta, area, ship)
 			_:
 				if type_pack.has(e.type):
@@ -2693,7 +2697,7 @@ func _update_boss(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> vo
 					_shoot(e.pos, to_ship.rotated(a) * 220.0, Color(0.75, 0.6, 1.0))
 				if e.phase == 2 and enemies.size() < MAX_ENEMIES:
 					spawn_enemy("cristal", e.pos, 0.0).t = 0.2
-		"lagarta_gigante", "sapo_guloso", "aranha_tecela", "gaviao", "morcego":
+		"lagarta_gigante", "sapo_guloso", "aranha_tecela", "gaviao", "morcego", "lesmao":
 			GardenBugs.update_boss(self, e, delta, area, ship, rate, to_ship)
 		_:
 			if type_pack.has(e.type):
@@ -2773,7 +2777,7 @@ func wind_push() -> Vector2:
 
 ## Teia (Árvore Velha): dentro dela o inseto anda devagar.
 func move_factor(pos: Vector2) -> float:
-	return GardenBugs.move_factor(self, pos) if hazard.has("webs") else 1.0
+	return GardenBugs.move_factor(self, pos) if hazard.has("webs") or hazard.has("slime") else 1.0
 
 
 ## Rodapé: a faixa lá embaixo, atrás da grama da frente (na Horta, a terra das
@@ -2997,6 +3001,9 @@ func draw(ci: CanvasItem, origin: Vector2, ship: Vector2) -> void:
 	for l in lasers:
 		var a: Vector2 = l.from - origin
 		var b: Vector2 = a + l.dir * float(l.get("len", 2000.0))
+		if l.get("bolt", false):   # raio da chuva: risquinho piscando, depois o raio em zigue-zague
+			_draw_bolt(ci, l, a, b)
+			continue
 		if l.get("tongue", false):   # língua de sapo: aviso fininho, depois estica e volta
 			if l.t < l.warn:
 				var bl := 0.25 + 0.25 * sin(l.t * 30.0)
@@ -3029,6 +3036,29 @@ func draw(ci: CanvasItem, origin: Vector2, ship: Vector2) -> void:
 		var sc: Vector2 = ship - origin
 		ci.draw_arc(sc, 24.0 + sin(time * 6.0) * 1.5, 0.0, TAU, 32, Color(0.65, 0.8, 1.0, 0.75), 2.5)
 		ci.draw_arc(sc, 28.0, 0.0, TAU, 32, Color(0.65, 0.8, 1.0, 0.25), 4.0)
+	var fl := float(hazard.get("flash", 0.0))
+	if fl > 0.0:   # clarão do raio
+		var vr: Rect2 = ci.get_viewport_rect()
+		ci.draw_rect(Rect2(vr.position - world.fx_layer.get_global_rect().position, vr.size), Color(0.9, 0.95, 1.0, fl * 1.2))
+
+
+func _draw_bolt(ci: CanvasItem, l: Dictionary, a: Vector2, b: Vector2) -> void:
+	if l.t < l.warn:   # aviso: linha fininha piscando e um brilho onde vai cair
+		var bl := 0.2 + 0.3 * absf(sin(l.t * 18.0))
+		ci.draw_line(a, b, Color(1.0, 1.0, 0.7, bl * 0.6), 2.0)
+		PedroDraw.dot(ci, b - Vector2(0, 10), 18.0 + 10.0 * l.t, Color(1.0, 1.0, 0.7, bl * 0.4))
+		return
+	var k: float = 1.0 - (l.t - l.warn) / l.dur
+	var pts := PackedVector2Array()
+	var n := 12
+	var sd: float = float(l.get("seed", 0.0))
+	for i in n + 1:
+		var f := float(i) / n
+		var off := 0.0 if i == 0 or i == n else sin(sd + i * 2.7) * 22.0 + sin(sd * 1.3 + i * 5.1) * 10.0
+		pts.append(a.lerp(b, f) + Vector2(off, 0))
+	ci.draw_polyline(pts, Color(0.75, 0.85, 1.0, 0.45 * k), 16.0)
+	ci.draw_polyline(pts, Color(1.0, 1.0, 1.0, k), 5.0)
+	PedroDraw.dot(ci, b, 30.0 * k, Color(1.0, 1.0, 0.85, 0.6 * k))
 
 
 ## Raio de energia, relâmpagos, drones e ondas de bomba.
@@ -4196,23 +4226,33 @@ func apply_snapshot(sn: Dictionary, co) -> void:
 		var l := {"from": co.to_guest(Vector2(lz[i], lz[i + 1])), "dir": Vector2(lz[i + 2], lz[i + 3]),
 			"t": lz[i + 4], "warn": lz[i + 5], "dur": lz[i + 6], "hit_windows": false, "owner": null}
 		var j := i / 7 * 2
-		if j + 1 < lz2.size() and lz2[j] > 0.5:   # língua de sapo (estica e volta)
+		if j + 1 < lz2.size() and lz2[j] > 1.5:   # raio da chuva
+			l.bolt = true
+			l.len = lz2[j + 1] * k
+			l.seed = float(i)
+		elif j + 1 < lz2.size() and lz2[j] > 0.5:   # língua de sapo (estica e volta)
 			l.tongue = true
 			l.len = lz2[j + 1] * k
 		lasers.append(l)
 	# perigo da fase (regador, teias, vento): igual ao do anfitrião
 	var hza: Array = sn.get("hz", [])
-	if hza.size() == 5:
+	if hza.size() >= 5:
 		hazard.st = str(hza[0])
 		hazard.t = float(hza[1])
 		hazard.dir = float(hza[2])
 		hazard.x = co.to_guest(Vector2(float(hza[3]), 0.0)).x
 		hazard.time = float(hza[4])
+		hazard.flash = float(hza[5]) if hza.size() > 5 else 0.0
 		var webs: Array = []
 		var wb: PackedFloat32Array = sn.get("wb", PackedFloat32Array())
 		for i in range(0, wb.size() - 4, 5):
 			webs.append({"pos": co.to_guest(Vector2(wb[i], wb[i + 1])), "t": wb[i + 2], "life": wb[i + 3], "rot": wb[i + 4]})
 		hazard.webs = webs
+		var slime: Array = []
+		var slf: PackedFloat32Array = sn.get("sl", PackedFloat32Array())
+		for i in range(0, slf.size() - 3, 4):
+			slime.append({"pos": co.to_guest(Vector2(slf[i], slf[i + 1])), "t": slf[i + 2], "life": slf[i + 3]})
+		hazard.slime = slime
 	# raio de energia do anfitrião
 	var bm: Array = sn.get("bm", [])
 	if bm.size() == 5 and bm[0]:
@@ -4259,6 +4299,7 @@ func _update_replica(delta: float) -> void:
 	hazard.time = float(hazard.get("time", 0.0)) + delta
 	for w in hazard.get("webs", []):
 		w.t += delta
+	hazard.flash = maxf(0.0, float(hazard.get("flash", 0.0)) - delta)
 	for e in enemies:
 		if e.has("target"):
 			e.target += e.vel * delta   # segue andando até a próxima foto

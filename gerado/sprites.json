@@ -197,6 +197,15 @@
 		"res": 1.0,
 		"seg": 0
 	},
+	"lesmao@67": {
+		"cell": 232,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_lesmao_67.png",
+		"frames": 12,
+		"res": 0.8,
+		"seg": 0
+	},
 	"lesminha@23": {
 		"cell": 107,
 		"cols": 8,
@@ -256,6 +265,33 @@
 		"cols": 12,
 		"dirs": 1,
 		"file": "sprite_mastigador_frente_27.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
+	"mede_palmo@25": {
+		"cell": 112,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_mede_palmo_25.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
+	"mede_palmo_costas@25": {
+		"cell": 112,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_mede_palmo_costas_25.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
+	"mede_palmo_frente@25": {
+		"cell": 112,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_mede_palmo_frente_25.png",
 		"frames": 12,
 		"res": 1.0,
 		"seg": 0

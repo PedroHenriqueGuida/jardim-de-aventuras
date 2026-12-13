@@ -69,6 +69,13 @@ static func tex(kind: String) -> Texture2D:
 				for x in 16:
 					var d := absf((x + 0.5 - 8.0) / 8.0) + absf((y + 0.5 - 4.0) / 4.0)
 					img.set_pixel(x, y, Color(1, 1, 1, clampf((1.0 - d) * 3.0, 0.0, 1.0)))
+		"streak":   # risco de gota de chuva (fino e comprido, some nas pontas)
+			img = Image.create(4, 32, false, Image.FORMAT_RGBA8)
+			for y in 32:
+				for x in 4:
+					var ay := sin((y + 0.5) / 32.0 * PI)
+					var ax := 1.0 - absf((x + 0.5 - 2.0) / 2.0)
+					img.set_pixel(x, y, Color(1, 1, 1, clampf(ay * ax * 1.3, 0.0, 1.0)))
 		"shard":
 			img = Image.create(10, 10, false, Image.FORMAT_RGBA8)
 			for y in 10:
