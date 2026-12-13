@@ -34,6 +34,9 @@ const TYPES := {
 	"mariposa": {"hp": 2, "r": 20.0, "speed": 80.0, "score": 20, "shoot": 0.0},
 	# Dia de Chuva
 	"mede_palmo": {"hp": 3, "r": 19.0, "speed": 60.0, "score": 25, "shoot": 0.0},
+	# Colmeia e Vespeiro
+	"rola_mel": {"hp": 4, "r": 19.0, "speed": 55.0, "score": 30, "shoot": 0.0},
+	"vespinha": {"hp": 2, "r": 17.0, "speed": 210.0, "score": 20, "shoot": 3.4},
 }
 const BOSSES := {
 	"lagarta_gigante": {"name": "Lagarta Gigante", "hp": 60, "r": 40.0, "score": 700},
@@ -42,17 +45,18 @@ const BOSSES := {
 	"gaviao": {"name": "Gavião", "hp": 95, "r": 58.0, "score": 1000},
 	"morcego": {"name": "Morcegão", "hp": 105, "r": 56.0, "score": 1100},
 	"lesmao": {"name": "Lesmão de Lama", "hp": 115, "r": 58.0, "score": 1200},
+	"vespa_rainha": {"name": "Vespa-Rainha", "hp": 125, "r": 54.0, "score": 1300},
 }
 ## Imagens a mais de um tipo (além de perfil/costas/frente): tatuzinho enrolado.
 const EXTRA_VIEWS := {"tatuzinho": ["tatuzinho_bola"]}
 ## Bichos que cada chefão solta (as imagens deles já ficam prontas antes da luta).
 const BOSS_SPAWNS := {"rainha": ["gosma"], "lagarta_gigante": ["lagarta", "minhoca"],
-	"sapo_guloso": ["mosquito"], "aranha_tecela": ["aranha"], "gaviao": ["passarinho"], "morcego": ["mariposa"], "lesmao": ["lesminha"]}
+	"sapo_guloso": ["mosquito"], "aranha_tecela": ["aranha"], "gaviao": ["passarinho"], "morcego": ["mariposa"], "lesmao": ["lesminha"], "vespa_rainha": ["vespinha"]}
 ## Penduradas num fio que vem lá de cima (o fio é uma linha só por bicho).
 const THREAD := ["aranha", "aranha_tecela"]
-const GROUND := ["lagarta", "lesminha", "minhoca", "minhoca_terra", "caramujo", "sapo", "centopeia", "tatuzinho", "grilo", "mede_palmo"]
+const GROUND := ["lagarta", "lesminha", "minhoca", "minhoca_terra", "caramujo", "sapo", "centopeia", "tatuzinho", "grilo", "mede_palmo", "rola_mel"]
 ## Parte de cada tipo que é "rasteira" (sempre na base da tela).
-const LOW := {"lesminha": 1.0, "minhoca": 1.0, "minhoca_terra": 1.0, "caramujo": 1.0, "centopeia": 1.0, "tatuzinho": 1.0, "grilo": 1.0, "mede_palmo": 1.0}
+const LOW := {"lesminha": 1.0, "minhoca": 1.0, "minhoca_terra": 1.0, "caramujo": 1.0, "centopeia": 1.0, "tatuzinho": 1.0, "grilo": 1.0, "mede_palmo": 1.0, "rola_mel": 1.0}
 const COLORS := {
 	"lagarta": Color(0.5, 0.85, 0.3), "lesminha": Color(0.85, 0.6, 0.35), "minhoca": Color(1.0, 0.6, 0.65),
 	"lagarta_gigante": Color(0.45, 0.8, 0.28),
@@ -62,6 +66,7 @@ const COLORS := {
 	"passarinho": Color(0.45, 0.7, 1.0), "tatuzinho": Color(0.6, 0.62, 0.7), "gaviao": Color(0.75, 0.55, 0.35),
 	"grilo": Color(0.55, 0.62, 0.3), "mariposa": Color(0.85, 0.78, 0.6), "morcego": Color(0.55, 0.45, 0.7),
 	"mede_palmo": Color(0.6, 0.85, 0.3), "lesmao": Color(0.6, 0.48, 0.32),
+	"rola_mel": Color(0.3, 0.55, 0.65), "vespinha": Color(1.0, 0.8, 0.2), "vespa_rainha": Color(1.0, 0.7, 0.15),
 }
 ## Tipos desenhados de perfil que se viram para o jogador (e não para onde andam).
 const FACE_SHIP := ["mosquito", "sapo_guloso"]
@@ -155,6 +160,29 @@ static func update(m, e: Dictionary, delta: float, area: Rect2, ship: Vector2) -
 				dx = signf(e.vel.x)
 				e.dx = dx
 			e.vel = Vector2(dx * sp * 2.4 * go + 0.001 * dx, depth_wander(m, e, sp) * go)
+		"rola_mel":
+			# besourinho empurrando uma bola de mel: anda de lado, para, empurra de novo
+			if absf(e.vel.x) < 1.0 and float(e.get("dx", 0.0)) == 0.0:
+				e.dx = 1.0 if fmod(e.seed, 2.0) < 1.0 else -1.0
+			if absf(e.vel.x) > 1.0:
+				e.dx = signf(e.vel.x)
+			var push := 0.25 + 0.75 * maxf(0.0, sin(m.time * 1.3 + e.seed))
+			e.vel = Vector2(float(e.dx) * sp * push + 0.001 * float(e.dx), depth_wander(m, e, sp) * 0.5)
+		"vespinha":
+			# esquadrilha: voam em "V" de 3, atravessando a tela juntas em onda
+			# (a posição sai do relógio: todas da mesma esquadrilha andam juntas)
+			var g := int(float(e.seed) * 3.0) % 3          # qual esquadrilha
+			var slot := int(float(e.seed) * 7.0) % 3       # lugar no "V"
+			var dirx := 1.0 if g != 1 else -1.0
+			var span := area.size.x + 300.0
+			var x0 := fposmod(m.time * sp * dirx + g * 420.0 - slot * 55.0 * dirx, span) - 150.0
+			var y0 := area.position.y + area.size.y * (0.16 + 0.14 * g) + absf(slot - 1) * -28.0 + float(slot) * 0.0
+			y0 += sin(m.time * 1.6 + g) * area.size.y * 0.08
+			var target := Vector2(area.position.x + x0, y0 + (30.0 if slot != 1 else 0.0))
+			if target.distance_to(e.pos) > 260.0:   # deu a volta na tela: pula para o outro lado
+				e.pos = target
+			e.vel = (target - e.pos) / maxf(delta, 0.001)
+			e.vel = e.vel.limit_length(sp * 3.0)
 		"mariposa":
 			# atraída pela luz do inseto: chega perto e fica rodeando, tremendo
 			# as asas; de vez em quando dá uma volta maior
@@ -445,6 +473,46 @@ static func update_boss(m, e: Dictionary, delta: float, area: Rect2, ship: Vecto
 						m.spawn_enemy("passarinho", e.pos, 0.0).t = 0.2
 						if e.phase == 2 and m.enemies.size() < PedroMission.MAX_ENEMIES:
 							m.spawn_enemy("passarinho", e.pos + Vector2(40, 0), 0.0).t = 0.2
+		"vespa_rainha":
+			# Vespa-Rainha: paira lá em cima soltando ferrões em leque; de vez
+			# em quando avisa (fica tremendo) e dá uma investida reta no
+			# jogador; chama esquadrilhas de vespinhas
+			var st := str(e.get("vst", "alto"))
+			e.vt = float(e.get("vt", 3.5)) - delta
+			if absf(ship.x - e.pos.x) > e.r * 0.5 and st != "investida":
+				e.face = -1.0 if ship.x < e.pos.x else 1.0
+			match st:
+				"alto":
+					e.goal = Vector2(area.get_center().x + sin(m.time * 0.5) * area.size.x * 0.34, area.position.y + e.r + 50.0 + sin(m.time * 1.7) * 25.0)
+					e.max_speed = 240.0
+					e.accel = 2.0
+					if e.cool <= 0.0:
+						e.cool = 2.0 if e.phase == 1 else 1.5
+						for k in 5:
+							m._shoot(e.pos + Vector2(0, e.r * 0.5), to_ship.rotated((k - 2) * 0.16) * 230.0, Color(1.0, 0.85, 0.3), 5.0)
+					if e.vt <= 0.0:
+						e.vst = "mira"
+						e.vt = 0.8
+						e.vto = ship
+				"mira":   # treme no lugar: vai investir!
+					e.goal = e.pos + Vector2(sin(m.time * 60.0) * 6.0, 0)
+					e.max_speed = 80.0
+					if e.vt <= 0.0:
+						e.vst = "investida"
+						e.vt = 0.9
+						var vto: Vector2 = e.get("vto", ship)
+						e.vgo = e.pos + (vto - e.pos).normalized() * minf(900.0, e.pos.distance_to(vto) + 220.0)
+				"investida":
+					e.goal = e.get("vgo", e.pos)
+					e.max_speed = 760.0
+					e.accel = 7.0
+					if e.vt <= 0.0:
+						e.vst = "alto"
+						e.accel = 2.0
+						e.vt = m.rng.randf_range(4.0, 5.5) if e.phase == 1 else m.rng.randf_range(2.8, 3.8)
+						for q in (2 if e.phase == 1 else 3):
+							if m.enemies.size() < PedroMission.MAX_ENEMIES:
+								m.spawn_enemy("vespinha", e.pos + Vector2(-50 + 50 * q, -20), 0.0).t = 0.2
 		"lesmao":
 			# Lesmão de Lama: escorrega pela metade de baixo, deixa um rastro de
 			# baba (gruda: o inseto fica lento em cima dela) e cospe bolas de lama
@@ -545,6 +613,30 @@ static func update_level(m, delta: float, area: Rect2, _ship: Vector2) -> void:
 			_moon(m, delta)
 		"raio":
 			_storm(m, delta, area)
+		"mel":
+			_honey(m, delta, area)
+
+
+## Colmeia: gotas de mel pingam lá de cima (antes, um pinguinho aparece no
+## topo). A gota machuca; onde ela cai no chão fica uma poça que gruda.
+static func _honey(m, delta: float, area: Rect2) -> void:
+	var hz: Dictionary = m.hazard
+	hz.t = float(hz.get("t", 3.0)) - delta
+	var drips: Array = hz.get("drips", [])
+	for d in drips:
+		d.t += delta
+		if d.t >= 0.9 and not d.get("fell", false):   # cai
+			d.fell = true
+			m._shoot(Vector2(d.x, area.position.y + 10.0), Vector2(0, 260.0), Color(1.0, 0.72, 0.15), 9.0)
+		if d.get("fell", false) and d.t >= 0.9 + (float(d.y) - area.position.y) / 260.0:
+			add_slime(m, Vector2(d.x, d.y), "mel")
+			d.done = true
+	hz.drips = drips.filter(func(d): return not d.get("done", false))
+	if hz.t <= 0.0:
+		hz.t = m.rng.randf_range(1.6, 2.8) if m.state == "wave" else m.rng.randf_range(1.2, 2.0)
+		var x: float = m.rng.randf_range(area.position.x + 40.0, area.end.x - 40.0)
+		var y: float = m.rng.randf_range(area.position.y + area.size.y * 0.5, area.end.y - 40.0)
+		hz.drips = hz.get("drips", []) + [{"x": x, "y": y, "t": 0.0}]
 
 
 ## Dia de Chuva: de tempos em tempos cai um raio. Antes, um risquinho pisca
@@ -575,11 +667,11 @@ static func _storm(m, delta: float, area: Rect2) -> void:
 ## Baba do Lesmão no chão: gruda (fica lento em cima), some sozinha.
 const SLIME_R := 56.0
 
-static func add_slime(m, pos: Vector2) -> void:
+static func add_slime(m, pos: Vector2, kind := "") -> void:
 	var sl: Array = m.hazard.get("slime", [])
 	if sl.size() >= 10:
 		sl.pop_front()
-	sl.append({"pos": pos, "t": 0.0, "life": 7.0})
+	sl.append({"pos": pos, "t": 0.0, "life": 7.0, "k": kind})
 	m.hazard.slime = sl
 
 
@@ -745,7 +837,14 @@ static func draw_level(m, ci: CanvasItem, origin: Vector2) -> void:
 	for sl in hz.get("slime", []):   # baba do Lesmão: imagem pronta, achatada no chão
 		var a2: float = clampf(float(sl.t) / 0.3, 0.0, 1.0) * clampf((float(sl.life) - float(sl.t)) / 1.0, 0.0, 1.0)
 		var sz2 := Vector2(SLIME_R * 2.2, SLIME_R * 1.0)
-		ci.draw_texture_rect(slime_tex(), Rect2(Vector2(sl.pos) - origin - sz2 / 2.0, sz2), false, Color(1, 1, 1, 0.8 * a2))
+		ci.draw_texture_rect(slime_tex(), Rect2(Vector2(sl.pos) - origin - sz2 / 2.0, sz2), false,
+			Color(1.6, 1.15, 0.25, 0.85 * a2) if str(sl.get("k", "")) == "mel" else Color(1, 1, 1, 0.8 * a2))
+	for dp in hz.get("drips", []):   # pinguinho de mel aparecendo lá em cima (aviso)
+		if not dp.get("fell", false):
+			var top := Vector2(float(dp.x), m.world.play_area().position.y + 6.0) - origin
+			var g2: float = clampf(float(dp.t) / 0.9, 0.0, 1.0)
+			ci.draw_rect(Rect2(top.x - 30.0, top.y - 6.0, 60.0, 8.0), Color(1.0, 0.72, 0.15, 0.85))
+			PedroDraw.dot(ci, top + Vector2(0, 4.0 + 14.0 * g2), 4.0 + 6.0 * g2, Color(1.0, 0.75, 0.2, 0.95))
 	for w in hz.get("webs", []):   # teias: uma imagem pronta cada (aparece e some devagar)
 		var a: float = clampf(float(w.t) / 0.6, 0.0, 1.0) * clampf((float(w.life) - float(w.t)) / 0.8, 0.0, 1.0)
 		var tex := web_tex()
@@ -831,6 +930,12 @@ static func draw(m, ci: CanvasItem, e: Dictionary, c: Vector2, hit: float) -> bo
 			_inchworm(ci, c, r, t, hit)
 		"lesmao":
 			_big_slug(ci, c, r, t, hit)
+		"rola_mel", "rola_mel_frente", "rola_mel_costas":
+			_dung_beetle(ci, c, r, t, hit)
+		"vespinha":
+			_small_wasp(ci, c, r, t, hit)
+		"vespa_rainha":
+			_queen_wasp(ci, c, r, t, hit)
 		"tatuzinho_bola":
 			_pillbug(ci, c, r, t, hit, true)
 		_:
@@ -1552,3 +1657,80 @@ static func _big_slug(ci: CanvasItem, c: Vector2, r: float, t: float, hit: float
 		_circle(ci, tip, r * 0.13, belly)
 		_eye(ci, tip + Vector2(r * 0.03, 0), r * 0.08, Vector2.RIGHT)
 	ci.draw_arc(hc + Vector2(r * 0.18, r * 0.12), r * 0.14, 0.2, PI - 0.2, 8, dark.darkened(0.3), 2.5)   # boca
+
+
+# ================================================================ Grupo 2: Colmeia e Vespeiro
+
+## Besourinho azul-esverdeado empurrando uma bola de mel (perfil, para a direita).
+static func _dung_beetle(ci: CanvasItem, c: Vector2, r: float, t: float, hit: float) -> void:
+	var shell := Color(0.2, 0.45, 0.55).lerp(Color.WHITE, hit)
+	var dark := shell.darkened(0.5)
+	var ball := c + Vector2(r * 0.75, r * 0.05)
+	var roll := t * 4.0
+	_circle(ci, ball, r * 0.62, Color(0.95, 0.65, 0.12).lerp(Color.WHITE, hit))   # bola de mel
+	_circle(ci, ball + Vector2.from_angle(roll) * r * 0.3, r * 0.14, Color(1.0, 0.85, 0.35))
+	_circle(ci, ball + Vector2(-r * 0.2, -r * 0.25), r * 0.13, Color(1, 1, 1, 0.5))
+	for k in 3:   # perninhas
+		var x := c.x - r * 0.5 + k * r * 0.35
+		ci.draw_line(Vector2(x, c.y + r * 0.2), Vector2(x + sin(t * 8.0 + k) * r * 0.12, c.y + r * 0.55), dark, 2.0)
+	ci.draw_set_transform(c + Vector2(-r * 0.25, 0), -0.15, Vector2(1.0, 0.75))
+	ci.draw_circle(Vector2.ZERO, r * 0.55, shell)
+	ci.draw_set_transform(Vector2.ZERO)
+	ci.draw_line(c + Vector2(-r * 0.6, -r * 0.05), c + Vector2(r * 0.15, -r * 0.3), dark, 1.5)
+	_circle(ci, c + Vector2(-r * 0.4, -r * 0.25), r * 0.12, Color(1, 1, 1, 0.35))
+	var hc := c + Vector2(r * 0.25, r * 0.0)
+	_circle(ci, hc, r * 0.22, dark)
+	_eye(ci, hc + Vector2(r * 0.05, -r * 0.05), r * 0.07, Vector2.RIGHT)
+
+
+## Vespinha (das esquadrilhas), de perfil para a direita: amarela e preta,
+## asas batendo rápido (24 quadros na folha), ferrãozinho.
+static func _small_wasp(ci: CanvasItem, c: Vector2, r: float, t: float, hit: float) -> void:
+	var yel := Color(1.0, 0.78, 0.1).lerp(Color.WHITE, hit)
+	var blk := Color(0.12, 0.1, 0.08)
+	var flap := sin(t * 48.0 + 0.7)
+	for k in 3:   # abdômen listrado
+		_circle(ci, c + Vector2(-r * (0.35 + k * 0.22), r * 0.08 + k * r * 0.04), r * (0.38 - k * 0.07), yel if k % 2 == 0 else blk)
+	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.95, r * 0.12), c + Vector2(-r * 1.25, r * 0.3), c + Vector2(-r * 0.9, r * 0.28)]), blk)
+	_circle(ci, c + Vector2(r * 0.1, 0), r * 0.3, blk)
+	_circle(ci, c + Vector2(r * 0.48, -r * 0.05), r * 0.28, yel)
+	_eye(ci, c + Vector2(r * 0.58, -r * 0.1), r * 0.1, Vector2.RIGHT)
+	ci.draw_line(c + Vector2(r * 0.6, -r * 0.3), c + Vector2(r * 0.85, -r * 0.6), blk, 1.5)
+	for far in [true, false]:
+		var a := -1.9 + flap * 0.55 + (0.15 if far else 0.0)
+		var base := c + Vector2(r * 0.05, -r * 0.2)
+		ci.draw_set_transform(base + Vector2.from_angle(a) * r * 0.42, a, Vector2(1.0, 0.38))
+		ci.draw_circle(Vector2.ZERO, r * 0.42, Color(0.85, 0.92, 1.0, 0.35 if far else 0.55))
+		ci.draw_set_transform(Vector2.ZERO)
+
+
+## Vespa-Rainha de perfil (para a direita): grandona, coroa, abdômen listrado
+## comprido e ferrão grande; asas batendo.
+static func _queen_wasp(ci: CanvasItem, c: Vector2, r: float, t: float, hit: float) -> void:
+	var yel := Color(1.0, 0.72, 0.08).lerp(Color.WHITE, hit)
+	var blk := Color(0.14, 0.1, 0.08)
+	var flap := sin(t * 24.0)
+	for k in 5:   # abdômen grande listrado
+		var f := float(k) / 4.0
+		_circle(ci, c + Vector2(-r * (0.25 + f * 0.75), r * (0.15 + f * 0.18)), r * (0.48 - f * 0.18), yel if k % 2 == 0 else blk)
+	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 1.05, r * 0.3), c + Vector2(-r * 1.55, r * 0.6), c + Vector2(-r * 1.0, r * 0.48)]), blk)   # ferrão
+	for k in 3:   # pernas
+		var x := c.x + r * (0.0 + k * 0.18)
+		ci.draw_polyline(PackedVector2Array([Vector2(x, c.y + r * 0.2), Vector2(x - r * 0.1, c.y + r * 0.5), Vector2(x + r * 0.02, c.y + r * 0.72)]), blk, 2.5)
+	_circle(ci, c + Vector2(r * 0.15, 0), r * 0.36, blk)   # tórax
+	var hc := c + Vector2(r * 0.62, -r * 0.1)
+	_circle(ci, hc, r * 0.34, yel)
+	_circle(ci, hc + Vector2(r * 0.12, -r * 0.05), r * 0.16, blk)   # olhão composto
+	_circle(ci, hc + Vector2(r * 0.16, -r * 0.1), r * 0.05, Color(1, 1, 1, 0.8))
+	ci.draw_line(hc + Vector2(r * 0.25, r * 0.15), hc + Vector2(r * 0.38, r * 0.25), blk, 3.0)   # mandíbula
+	for k in 2:   # antenas
+		ci.draw_polyline(PackedVector2Array([hc + Vector2(r * 0.05, -r * 0.3), hc + Vector2(r * (0.15 + k * 0.15), -r * 0.65), hc + Vector2(r * (0.35 + k * 0.15), -r * 0.75)]), blk, 2.0)
+	var crown := hc + Vector2(-r * 0.12, -r * 0.38)   # coroa
+	ci.draw_colored_polygon(PackedVector2Array([crown + Vector2(-r * 0.2, 0), crown + Vector2(-r * 0.22, -r * 0.2), crown + Vector2(-r * 0.1, -r * 0.08),
+		crown + Vector2(0, -r * 0.25), crown + Vector2(r * 0.1, -r * 0.08), crown + Vector2(r * 0.22, -r * 0.2), crown + Vector2(r * 0.2, 0)]), Color(1.0, 0.85, 0.2))
+	for far in [true, false]:   # asas
+		var a := -1.85 + flap * 0.5 + (0.2 if far else 0.0)
+		var base := c + Vector2(r * 0.1, -r * 0.3)
+		ci.draw_set_transform(base + Vector2.from_angle(a) * r * 0.6, a, Vector2(1.0, 0.36))
+		ci.draw_circle(Vector2.ZERO, r * 0.62, Color(0.85, 0.92, 1.0, 0.3 if far else 0.5))
+		ci.draw_set_transform(Vector2.ZERO)

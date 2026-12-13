@@ -440,6 +440,33 @@
 		"res": 0.8,
 		"seg": 0
 	},
+	"rola_mel@25": {
+		"cell": 112,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_rola_mel_25.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
+	"rola_mel_costas@25": {
+		"cell": 112,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_rola_mel_costas_25.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
+	"rola_mel_frente@25": {
+		"cell": 112,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_rola_mel_frente_25.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
 	"sapo@34": {
 		"cell": 153,
 		"cols": 12,
@@ -509,6 +536,24 @@
 		"dirs": 1,
 		"file": "sprite_tatuzinho_frente_22.png",
 		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
+	"vespa_rainha@62": {
+		"cell": 216,
+		"cols": 18,
+		"dirs": 1,
+		"file": "sprite_vespa_rainha_62.png",
+		"frames": 24,
+		"res": 0.8,
+		"seg": 0
+	},
+	"vespinha@22": {
+		"cell": 101,
+		"cols": 24,
+		"dirs": 1,
+		"file": "sprite_vespinha_22.png",
+		"frames": 24,
 		"res": 1.0,
 		"seg": 0
 	}

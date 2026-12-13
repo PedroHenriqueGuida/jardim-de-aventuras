@@ -70,7 +70,7 @@ func current_theme() -> String:
 ## Jardim de Aventuras: todos os cenários do jardim usam o mesmo chão (bichos de
 ## chão presos nele, flores/verduras que levam tiro, grama da frente). Muda o
 ## "estilo": cores do céu, dos morros e do chão, o que nasce no chão, enfeites.
-const GARDEN_THEMES := ["pantano", "horta", "lago", "arvore", "ninho", "noite", "chuva"]
+const GARDEN_THEMES := ["pantano", "horta", "lago", "arvore", "ninho", "noite", "chuva", "colmeia"]
 const GSTYLE := {
 	"pantano": {"sky": [Color(0.14, 0.3, 0.5), Color(0.55, 0.62, 0.45)], "sun": [Vector2(0.78, 0.2), Color(1.0, 0.88, 0.5)],
 		"ridges": [Color(0.3, 0.55, 0.32), Color(0.22, 0.45, 0.22), Color(0.15, 0.34, 0.15)],
@@ -118,6 +118,13 @@ const GSTYLE := {
 		"grass": [[Color(0.3, 0.56, 0.3), Color(0.42, 0.68, 0.38)], [Color(0.22, 0.5, 0.24), Color(0.34, 0.62, 0.32)], [Color(0.15, 0.42, 0.18), Color(0.26, 0.56, 0.26)]],
 		"heads": "chuva", "stem": 2.3, "stem_line": false, "vines": false, "pond": true, "rain": true, "cloud": Color(0.5, 0.54, 0.62), "cloud_a": [0.55, 0.7],
 		"front": Color(0.85, 0.95, 0.95), "edge": Color(0.1, 0.22, 0.12)},
+	# Colmeia e Vespeiro: tarde dourada, colmeia enorme pendurada lá atrás e
+	# favos de mel; flores de mel no chão
+	"colmeia": {"sky": [Color(0.55, 0.62, 0.85), Color(1.0, 0.85, 0.55)], "sun": [Vector2(0.18, 0.22), Color(1.0, 0.88, 0.45)],
+		"ridges": [Color(0.55, 0.62, 0.4), Color(0.45, 0.55, 0.3), Color(0.38, 0.45, 0.22)],
+		"field": [Color(0.55, 0.58, 0.28), Color(0.45, 0.5, 0.2), Color(0.36, 0.4, 0.14), Color(1.0, 0.75, 0.2, 0.25)],
+		"grass": [[Color(0.5, 0.62, 0.28), Color(0.62, 0.72, 0.32)], [Color(0.4, 0.56, 0.22), Color(0.55, 0.68, 0.28)], [Color(0.3, 0.48, 0.16), Color(0.45, 0.6, 0.2)]],
+		"heads": "colmeia", "stem": 2.6, "vines": false, "hive": true, "front": Color(1.0, 0.95, 0.8), "edge": Color(0.25, 0.2, 0.08)},
 }
 
 
@@ -342,7 +349,7 @@ func _build_layers() -> void:
 	_clear_layers()
 	_built_size = size
 	match current_theme():
-		"pantano", "horta", "lago", "arvore", "ninho", "noite", "chuva":
+		"pantano", "horta", "lago", "arvore", "ninho", "noite", "chuva", "colmeia":
 			# Jardim de Aventuras: o tema "pantano" virou o Canteiro de Flores; os
 			# outros cenários do jardim usam a mesma montagem com outro estilo
 			var gs := gstyle()
@@ -357,11 +364,13 @@ func _build_layers() -> void:
 				_layer(func(ci, w, h): _ridge(ci, w, h, 2, gs.ridges[2]); _branch(ci, w, h), 0.85, 14.0, 0, true)
 			elif gs.get("trunks", false):   # árvore velha: troncos enormes lá atrás
 				_layer(func(ci, w, h): _trunks(ci, w, h); _ridge(ci, w, h, 2, gs.ridges[2]), 0.85, 14.0, 0, true)
+			elif gs.get("hive", false):   # colmeia: a colmeia pendurada e favos lá atrás
+				_layer(func(ci, w, h): _ridge(ci, w, h, 2, gs.ridges[2]); _hive(ci, w, h), 0.85, 14.0, 0, true)
 			elif gs.get("fence", false):   # horta: cerca de madeira atrás dos canteiros
 				_layer(func(ci, w, h): _ridge(ci, w, h, 2, gs.ridges[2]); _fence(ci, w, h), 0.85, 14.0, 0, true)
 			else:
 				_layer(_ridge.bind(2, gs.ridges[2]), 0.85, 14.0, 0, true)
-			_layers[-1].top_hint = 0.0 if gs.get("trunks", false) else 0.22   # troncos vão até lá em cima
+			_layers[-1].top_hint = 0.0 if gs.get("trunks", false) or gs.get("hive", false) else 0.22   # troncos vão até lá em cima
 			# o chão onde andam formigas e besouros: terra + graminhas em 3 faixas,
 			# as de longe pequenas e lentas, as de perto grandes e rápidas
 			# o chão NÃO anda sozinho (velocidade 0): só a câmera mexe nele, com a
@@ -619,7 +628,7 @@ func _gen(th: String) -> Dictionary:
 	for i in 130:   # vai além da tela em cima e embaixo: a câmera sobe e desce bastante
 		it.stars.append([Vector2(_rng.randf(), _rng.randf_range(-0.4, 1.4)), _rng.randf_range(0.6, 2.0)])
 	match th:
-		"pantano", "horta", "lago", "arvore", "ninho", "noite", "chuva":
+		"pantano", "horta", "lago", "arvore", "ninho", "noite", "chuva", "colmeia":
 			it.hills = [_ridge_pts(14, 0.55 - (OLD_H - GROUND_H), 0.12), _ridge_pts(18, 0.68 - (OLD_H - GROUND_H), 0.1), _ridge_pts(24, 0.8 - (OLD_H - GROUND_H), 0.08)]
 			it.shrooms = []
 			# flores/verduras: espalhadas pelo chão todo, de lá do fundo (pequenas) até a frente
@@ -801,6 +810,38 @@ func _trunks(ci: CanvasItem, w: float, h: float) -> void:
 			var lp := Vector2(x + (k - 4) * tw * 0.45, tw * 1.05 + h * 0.03 + sin(k * 2.3) * h * 0.03)   # inteira dentro da imagem (sem corte reto)
 			PedroDraw.dot(ci, lp, tw * (0.75 + 0.25 * sin(k * 1.7)), Color(0.24, 0.38, 0.18))
 			PedroDraw.dot(ci, lp + Vector2(-tw * 0.15, -tw * 0.2), tw * 0.45, Color(0.32, 0.48, 0.22))
+
+
+# --- Colmeia: um galho lá em cima com a colmeia pendurada (camadas de papel
+# ondulado) e placas de favo de mel encostadas nos morros. Camada parada.
+func _hive(ci: CanvasItem, w: float, h: float) -> void:
+	var gy0 := h * (0.6 - (OLD_H - GROUND_H))
+	# placas de favo (hexágonos) em dois lugares
+	for pc in [[0.12, 0.9], [0.62, 1.1]]:
+		var ox: float = w * pc[0]
+		var sz: float = 13.0 * pc[1]
+		for row in 6:
+			for col in 9:
+				var hc := Vector2(ox + col * sz * 1.75 + (row % 2) * sz * 0.87, gy0 - 20.0 - row * sz * 1.5)
+				if absf(col - 4) + absf(row - 2.5) > 6.0:
+					continue
+				var pts := PackedVector2Array()
+				for k in 6:
+					pts.append(hc + Vector2.from_angle(TAU * k / 6.0 + PI / 6.0) * sz)
+				ci.draw_colored_polygon(pts, Color(0.85, 0.6, 0.15))
+				var inner := PackedVector2Array()
+				for k in 6:
+					inner.append(hc + Vector2.from_angle(TAU * k / 6.0 + PI / 6.0) * sz * 0.72)
+				ci.draw_colored_polygon(inner, Color(1.0, 0.75, 0.2) if (row + col) % 3 else Color(0.95, 0.85, 0.55))
+	# a colmeia pendurada num galho que atravessa lá em cima
+	var hx := w * 0.42
+	ci.draw_line(Vector2(w * 0.2, h * 0.05), Vector2(w * 0.7, h * 0.09), Color(0.38, 0.26, 0.15), 14.0)
+	for k in 8:
+		var f := float(k) / 7.0
+		var y := h * 0.08 + f * h * 0.26
+		var rw := w * 0.05 * (0.55 + sin(f * PI) * 0.75)
+		PedroDraw.dot(ci, Vector2(hx, y), rw, Color(0.72, 0.58, 0.38).lerp(Color(0.6, 0.46, 0.28), k % 2))
+	PedroDraw.dot(ci, Vector2(hx, h * 0.3), w * 0.012, Color(0.15, 0.1, 0.05))   # entrada
 
 
 # --- Horta: cerca de madeira na beira do campo (fica numa camada parada: imagem pronta)
@@ -1016,6 +1057,7 @@ const HEAD_COLORS := {
 	"ninho": [Color(0.75, 0.88, 1.0), Color(0.9, 0.15, 0.3), Color(1.0, 1.0, 1.0), Color(0.55, 0.38, 0.2)],
 	"noite": [Color(0.45, 0.75, 1.0), Color(0.4, 1.0, 0.85), Color(0.95, 0.95, 1.0), Color(1.0, 0.75, 0.35)],
 	"chuva": [Color(0.75, 0.55, 0.35), Color(0.55, 0.6, 1.0), Color(0.35, 0.65, 0.3), Color(1.0, 0.85, 0.2)],
+	"colmeia": [Color(1.0, 0.82, 0.15), Color(0.7, 0.55, 0.95), Color(1.0, 0.55, 0.2), Color(1.0, 0.75, 0.2)],
 }
 
 
@@ -1026,6 +1068,28 @@ static func _make_head_tex(kind: String, i: int) -> ImageTexture:
 	var r := FLOWER_TEX_R
 	var c := Vector2(S, S) / 2.0
 	var cs: Array = []
+	if kind == "colmeia":
+		var gc3: Color = HEAD_COLORS.colmeia[i]
+		match i:
+			0:   # girassol
+				for k in 12:
+					cs.append([c + Vector2.from_angle(TAU * k / 12.0) * r * 0.62, r * 0.28, gc3])
+				cs.append([c, r * 0.45, Color(0.45, 0.28, 0.1)])
+				cs.append([c + Vector2(-r * 0.12, -r * 0.12), r * 0.15, Color(0.6, 0.4, 0.15)])
+			1:   # lavanda (espiga de bolinhas roxas)
+				for k in 7:
+					cs.append([c + Vector2(sin(k * 1.7) * r * 0.12, r * 0.6 - k * r * 0.2), r * (0.24 - k * 0.015), gc3.lerp(gc3.lightened(0.2), k % 2)])
+			2:   # flor laranja aberta
+				for k in 5:
+					cs.append([c + Vector2.from_angle(TAU * k / 5.0 - PI / 2.0) * r * 0.48, r * 0.38, gc3])
+				cs.append([c, r * 0.25, Color(1.0, 0.95, 0.5)])
+			_:   # pedacinho de favo pingando mel
+				for k in 7:
+					var hp := c + (Vector2.ZERO if k == 0 else Vector2.from_angle(TAU * (k - 1) / 6.0) * r * 0.55)
+					cs.append([hp, r * 0.3, Color(0.85, 0.6, 0.15)])
+					cs.append([hp, r * 0.2, gc3])
+				cs.append([c + Vector2(r * 0.2, r * 0.85), r * 0.12, Color(1.0, 0.75, 0.2)])
+		return _paint_circles(cs)
 	if kind == "chuva":
 		var gc2: Color = HEAD_COLORS.chuva[i]
 		match i:

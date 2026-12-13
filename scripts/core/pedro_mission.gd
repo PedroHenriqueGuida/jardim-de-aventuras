@@ -38,6 +38,10 @@ const LEVELS := [
 		"hazard": "raio",
 		"waves": [["mede_palmo", 3, "caramujo", 2, "mosquito", 3, "minhoca", 2], ["mede_palmo", 3, "lesminha", 2, "olhudo", 2, "mosquito", 3, "minhoca", 2],
 			["mede_palmo", 4, "caramujo", 2, "lesminha", 2, "mastigador", 2, "olhudo", 2, "minhoca", 3]]},
+	{"id": "7", "theme": "colmeia", "group": "Grupo 2", "name": "Colmeia e Vespeiro", "color": Color(1.0, 0.8, 0.25), "boss": "vespa_rainha",
+		"hazard": "mel",
+		"waves": [["vespinha", 3, "rola_mel", 3, "gosma", 2, "minhoca", 2], ["vespinha", 6, "rola_mel", 3, "olhudo", 2, "minhoca", 2],
+			["vespinha", 6, "rola_mel", 4, "olhudo", 3, "mastigador", 2, "minhoca", 3]]},
 ]
 
 const TYPES := {
@@ -63,7 +67,7 @@ const MAX_ENEMIES := 14
 ## Jardim de Aventuras: bichos que não voam (formiga, besouro) andam só no chão,
 ## a parte de baixo da tela. Lá em cima do chão é "longe": ficam menores; lá
 ## embaixo é "perto": ficam maiores (um pouco de perspectiva).
-const GROUND := ["gosma", "mastigador", "lagarta", "lesminha", "minhoca", "minhoca_terra", "caramujo", "sapo", "centopeia", "tatuzinho", "grilo", "mede_palmo"]
+const GROUND := ["gosma", "mastigador", "lagarta", "lesminha", "minhoca", "minhoca_terra", "caramujo", "sapo", "centopeia", "tatuzinho", "grilo", "mede_palmo", "rola_mel"]
 
 ## PROFUNDIDADE (eixo Z) dos bichos que voam: e.z de -1 (longe, atrás do plano
 ## do jogador) a +1 (perto, na frente da tela). Só no plano (|z| < Z_HIT) eles
@@ -2512,7 +2516,7 @@ func _update_enemy(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> v
 				e.vel = e.vel.normalized() * sp
 			"mastigador":
 				_update_biter(e, delta, ship)
-			"lagarta", "lesminha", "minhoca", "minhoca_terra", "mosquito", "caramujo", "sapo", "aranha", "centopeia", "passarinho", "tatuzinho", "grilo", "mariposa", "mede_palmo":
+			"lagarta", "lesminha", "minhoca", "minhoca_terra", "mosquito", "caramujo", "sapo", "aranha", "centopeia", "passarinho", "tatuzinho", "grilo", "mariposa", "mede_palmo", "rola_mel", "vespinha":
 				GardenBugs.update(self, e, delta, area, ship)
 			_:
 				if type_pack.has(e.type):
@@ -2697,7 +2701,7 @@ func _update_boss(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> vo
 					_shoot(e.pos, to_ship.rotated(a) * 220.0, Color(0.75, 0.6, 1.0))
 				if e.phase == 2 and enemies.size() < MAX_ENEMIES:
 					spawn_enemy("cristal", e.pos, 0.0).t = 0.2
-		"lagarta_gigante", "sapo_guloso", "aranha_tecela", "gaviao", "morcego", "lesmao":
+		"lagarta_gigante", "sapo_guloso", "aranha_tecela", "gaviao", "morcego", "lesmao", "vespa_rainha":
 			GardenBugs.update_boss(self, e, delta, area, ship, rate, to_ship)
 		_:
 			if type_pack.has(e.type):
@@ -4250,9 +4254,15 @@ func apply_snapshot(sn: Dictionary, co) -> void:
 		hazard.webs = webs
 		var slime: Array = []
 		var slf: PackedFloat32Array = sn.get("sl", PackedFloat32Array())
-		for i in range(0, slf.size() - 3, 4):
-			slime.append({"pos": co.to_guest(Vector2(slf[i], slf[i + 1])), "t": slf[i + 2], "life": slf[i + 3]})
+		for i in range(0, slf.size() - 4, 5):
+			slime.append({"pos": co.to_guest(Vector2(slf[i], slf[i + 1])), "t": slf[i + 2], "life": slf[i + 3], "k": "mel" if slf[i + 4] > 0.5 else ""})
 		hazard.slime = slime
+		var drips: Array = []
+		var dpf: PackedFloat32Array = sn.get("dp", PackedFloat32Array())
+		for i in range(0, dpf.size() - 3, 4):
+			var gp: Vector2 = co.to_guest(Vector2(dpf[i], dpf[i + 1]))
+			drips.append({"x": gp.x, "y": gp.y, "t": dpf[i + 2], "fell": dpf[i + 3] > 0.5})
+		hazard.drips = drips
 	# raio de energia do anfitrião
 	var bm: Array = sn.get("bm", [])
 	if bm.size() == 5 and bm[0]:
