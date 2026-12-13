@@ -82,7 +82,7 @@ const GSTYLE := {
 		"ridges": [Color(0.45, 0.62, 0.38), Color(0.36, 0.52, 0.28), Color(0.5, 0.38, 0.24)],
 		"field": [Color(0.55, 0.45, 0.3), Color(0.44, 0.32, 0.2), Color(0.34, 0.24, 0.14), Color(0.25, 0.16, 0.08, 0.45)],
 		"grass": [[Color(0.42, 0.6, 0.28), Color(0.52, 0.68, 0.32)], [Color(0.3, 0.52, 0.2), Color(0.42, 0.62, 0.26)], [Color(0.22, 0.44, 0.15), Color(0.34, 0.56, 0.2)]],
-		"heads": "horta", "stem": 1.8, "stem_line": false, "vines": false, "fence": true, "front": Color(0.95, 1.0, 0.85), "edge": Color(0.3, 0.2, 0.1)},
+		"heads": "horta", "stem": 1.8, "stem_line": false, "vines": false, "fence": true, "grounded": true, "front": Color(0.95, 1.0, 0.85), "edge": Color(0.3, 0.2, 0.1)},
 	# Laguinho: manhã fresca, água no meio do chão, taboas e nenúfares
 	"lago": {"sky": [Color(0.28, 0.55, 0.78), Color(0.78, 0.9, 0.88)], "sun": [Vector2(0.84, 0.14), Color(1.0, 0.96, 0.75)],
 		"ridges": [Color(0.38, 0.6, 0.45), Color(0.28, 0.5, 0.36), Color(0.2, 0.4, 0.28)],
@@ -1006,6 +1006,9 @@ func _flower_head(i: int, w: float, h: float) -> Array:
 	var base: float = h * yf
 	var rad: float = float(m[2]) * float(gstyle().get("head_k", 1.0)) * k
 	var y: float = base - m[1] * float(gstyle().stem) * k
+	if gstyle().get("grounded", false):   # verduras: assentadas no chão (a parte de baixo encosta nele)
+		var bf: Array = HEAD_BOTTOM.get(str(gstyle().heads), [0.7, 0.7, 0.7, 0.7])
+		y = base - float(bf[i % bf.size()]) * FLOWER_TEX / 2.0 * rad / FLOWER_TEX_R * 0.9
 	# a parte de cima não passa do horizonte do chão (senão parece que flutua no céu)
 	y = maxf(y, h * GROUND_H + rad * 0.35)
 	return [Vector2(m[0] * w, y), rad, base]
@@ -1374,6 +1377,10 @@ static func _paint_circles(circles: Array) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
+## Onde fica a parte de baixo do desenho de cada verdura (fração da metade da
+## imagem, a partir do meio): para assentar no chão sem flutuar.
+const HEAD_BOTTOM := {"horta": [0.86, 0.66, 0.51, 0.61]}
+
 static var _head_tex := {}   ## tipo ("flor", "horta") -> [imagens]
 static var _flower_kind := ""
 
@@ -1418,6 +1425,11 @@ func _flower_heads(ci: CanvasItem, w: float, h: float) -> void:
 			ci.draw_line(Vector2(c.x, base + 6.0), c, Color(0.2, 0.5, 0.18), maxf(2.0, 5.0 * pk))
 			var lf := Vector2(c.x, lerpf(base, c.y, 0.45))
 			ci.draw_colored_polygon(PackedVector2Array([lf, lf + Vector2(r * 0.9, -r * 0.5), lf + Vector2(r * 1.3, -r * 0.05), lf + Vector2(r * 0.5, r * 0.15)]), Color(0.28, 0.62, 0.22))
+		elif gstyle().get("grounded", false):   # verdura no chão: sombra achatada bem onde ela encosta + terrinha
+			ci.draw_set_transform(Vector2(c.x, base), 0.0, Vector2(1.0, 0.28))
+			ci.draw_circle(Vector2.ZERO, r * 1.0, Color(0.18, 0.1, 0.04, 0.35))
+			ci.draw_circle(Vector2.ZERO, r * 0.7, Color(0.3, 0.18, 0.08, 0.45))
+			ci.draw_set_transform(Vector2.ZERO)
 		else:   # verduras e cia: uma sombrinha no chão embaixo
 			PedroDraw.dot(ci, Vector2(c.x, c.y + r * 0.6), r * 0.75, Color(0.2, 0.12, 0.05, 0.25))
 		var spin := 0.0
