@@ -65,6 +65,17 @@ func setup(p_desktop, p_fx_layer: Control) -> void:
 	_shadow.show_behind_parent = true
 	_shadow.draw.connect(_on_shadow_draw)
 	fx_layer.add_child(_shadow)
+	# Noite no Jardim: escuro por cima dos bichos e do cenário, com um buraco de
+	# luz em volta de cada inseto (1 retângulo com shader; os tiros ficam por cima)
+	_dark = ColorRect.new()
+	_dark.name = "Escuro"
+	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var dm := ShaderMaterial.new()
+	dm.shader = _dark_shader()
+	_dark.material = dm
+	_dark.visible = false
+	fx_layer.add_child(_dark)
 	# lotes (MultiMesh): todos os tiros dos alienígenas num desenho só, idem as
 	# fagulhas das explosões; por cima deles, o placar da Missão
 	_glow_batch = _make_batch(_glow_tex())   # por baixo dos tiros
@@ -1205,6 +1216,7 @@ func _process(delta: float) -> void:
 		elif not menu_open:
 			open_pause()
 	_esc_key = esc
+	_update_dark(delta)
 	if menu_open:
 		return   # pausa ou menu "Ajustes" aberto: tudo parado esperando
 	var bounds: Rect2 = desktop.get_global_rect().grow(40.0)
@@ -1869,6 +1881,78 @@ func _draw_linked_edges(origin: Vector2) -> void:
 var _shadow: Node2D
 var _hud: Node2D
 var _hud_top: Node2D
+var _dark: ColorRect
+var _dark_now := 0.0
+
+
+static func _dark_shader() -> Shader:
+	var sh := Shader.new()
+	sh.code = """shader_type canvas_item;
+uniform vec2 rsize = vec2(1280.0, 720.0);
+uniform float dark = 0.6;
+uniform vec4 lamps[6];
+uniform int nlights = 0;
+varying vec2 lp;
+void vertex() {
+	lp = VERTEX;   // posição dentro do retângulo (em pixels do jogo)
+}
+void fragment() {
+	vec2 p = lp;
+	float a = dark;
+	for (int i = 0; i < 6; i++) {
+		if (i >= nlights) { break; }
+		vec4 L = lamps[i];
+		float d = length(p - L.xy) / L.z;
+		a *= 1.0 - L.w * (1.0 - smoothstep(0.3, 1.0, d));
+	}
+	COLOR = vec4(0.01, 0.02, 0.07, a);
+}
+"""
+	return sh
+
+
+## Atualiza o escuro da noite: quanto escuro e onde tem luz (insetos).
+func _update_dark(delta: float) -> void:
+	var want := 0.0
+	if mission != null and is_ship_flying():
+		want = GardenBugs.darkness(mission)
+	_dark_now = move_toward(_dark_now, want, delta * 0.8)
+	_dark.visible = _dark_now > 0.01
+	if not _dark.visible:
+		return
+	var origin := fx_layer.get_global_rect().position
+	var area := play_area()
+	var lights: Array = []
+	var base_r := area.size.y * 0.36
+	if mission.ship_alive():   # o meu inseto (o vaga-lume ilumina mais)
+		var k := 1.45 if InsectArt.current() == "vagalume" else 1.0
+		lights.append(Vector4(ship_state.pos.x - origin.x, ship_state.pos.y - origin.y, base_r * k, 1.0))
+	if coop and coop.active():   # os colegas também têm a sua luzinha
+		var others: Array = []
+		if coop.is_host():
+			for id in coop.players:
+				if coop.players[id].pos != Vector2.INF:
+					others.append([coop.players[id].pos, str(coop.players[id].get("ins", ""))])
+		else:
+			for e in coop.last_snap.get("pl", []):
+				if e is Array and e.size() >= 3 and str(e[0]) != "":
+					others.append([coop.to_guest(Vector2(e[1], e[2])), str(e[16]) if e.size() > 16 else ""])
+		for o in others:
+			if lights.size() >= 6:
+				break
+			var ok := 1.45 if o[1] == "vagalume" else 1.0
+			lights.append(Vector4(o[0].x - origin.x, o[0].y - origin.y, base_r * 0.8 * ok, 0.9))
+	# o chefão aparece no escuro (olhos acesos): uma luz fraquinha nele
+	if not mission.boss.is_empty() and mission.enemies.has(mission.boss) and lights.size() < 6:
+		var bp: Vector2 = mission.boss.pos
+		lights.append(Vector4(bp.x - origin.x, bp.y - origin.y, float(mission.boss.r) * 2.6, 0.75))
+	var m: ShaderMaterial = _dark.material
+	m.set_shader_parameter("rsize", _dark.size)
+	m.set_shader_parameter("dark", _dark_now)
+	while lights.size() < 6:
+		lights.append(Vector4(-9999, -9999, 1, 0))
+	m.set_shader_parameter("lamps", PackedVector4Array(lights))
+	m.set_shader_parameter("nlights", 6)
 var _hud_bombs: Node2D
 var _shot_batch: MultiMeshInstance2D
 var _part_batch: MultiMeshInstance2D

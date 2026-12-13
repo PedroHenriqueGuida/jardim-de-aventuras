@@ -29,6 +29,11 @@ const LEVELS := [
 		"hazard": "vento",
 		"waves": [["passarinho", 3, "tatuzinho", 2, "olhudo", 2, "minhoca", 2], ["passarinho", 3, "tatuzinho", 3, "mosquito", 3, "aranha", 2, "minhoca", 2],
 			["passarinho", 4, "tatuzinho", 3, "mastigador", 2, "olhudo", 3, "sapo", 1, "minhoca", 3]]},
+	# Grupo 2
+	{"id": "5", "theme": "noite", "group": "Grupo 2", "name": "Noite no Jardim", "color": Color(0.65, 0.72, 1.0), "boss": "morcego",
+		"hazard": "escuro",
+		"waves": [["mariposa", 3, "grilo", 3, "gosma", 2, "minhoca", 2], ["mariposa", 4, "grilo", 3, "olhudo", 2, "mosquito", 2, "minhoca", 2],
+			["mariposa", 5, "grilo", 4, "mastigador", 2, "olhudo", 2, "minhoca", 3]]},
 ]
 
 const TYPES := {
@@ -54,7 +59,7 @@ const MAX_ENEMIES := 14
 ## Jardim de Aventuras: bichos que não voam (formiga, besouro) andam só no chão,
 ## a parte de baixo da tela. Lá em cima do chão é "longe": ficam menores; lá
 ## embaixo é "perto": ficam maiores (um pouco de perspectiva).
-const GROUND := ["gosma", "mastigador", "lagarta", "lesminha", "minhoca", "minhoca_terra", "caramujo", "sapo", "centopeia", "tatuzinho"]
+const GROUND := ["gosma", "mastigador", "lagarta", "lesminha", "minhoca", "minhoca_terra", "caramujo", "sapo", "centopeia", "tatuzinho", "grilo"]
 
 ## PROFUNDIDADE (eixo Z) dos bichos que voam: e.z de -1 (longe, atrás do plano
 ## do jogador) a +1 (perto, na frente da tela). Só no plano (|z| < Z_HIT) eles
@@ -502,6 +507,7 @@ func sprite_hint(type: String) -> Dictionary:
 
 ## Pacotes de missões instalados (cada um uma vez), na ordem que pedem.
 static func packs() -> Array:
+	return []   # Jardim de Aventuras: os grupos de fases da Nave (espaço) não entram
 	var found := []
 	var key := ""
 	for app in AppRegistry.all():
@@ -521,6 +527,7 @@ static func packs() -> Array:
 ## PedroOS): [{id, nome, group, instalado}]. Serve para o menu mostrar também
 ## os grupos que ainda não foram instalados.
 static func known_packs() -> Array:
+	return []   # Jardim: sem os pacotes de missões da Nave
 	var out := []
 	var f := FileAccess.open("res://loja/index.json", FileAccess.READ)
 	var data = JSON.parse_string(f.get_as_text()) if f else null
@@ -2501,7 +2508,7 @@ func _update_enemy(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> v
 				e.vel = e.vel.normalized() * sp
 			"mastigador":
 				_update_biter(e, delta, ship)
-			"lagarta", "lesminha", "minhoca", "minhoca_terra", "mosquito", "caramujo", "sapo", "aranha", "centopeia", "passarinho", "tatuzinho":
+			"lagarta", "lesminha", "minhoca", "minhoca_terra", "mosquito", "caramujo", "sapo", "aranha", "centopeia", "passarinho", "tatuzinho", "grilo", "mariposa":
 				GardenBugs.update(self, e, delta, area, ship)
 			_:
 				if type_pack.has(e.type):
@@ -2686,7 +2693,7 @@ func _update_boss(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> vo
 					_shoot(e.pos, to_ship.rotated(a) * 220.0, Color(0.75, 0.6, 1.0))
 				if e.phase == 2 and enemies.size() < MAX_ENEMIES:
 					spawn_enemy("cristal", e.pos, 0.0).t = 0.2
-		"lagarta_gigante", "sapo_guloso", "aranha_tecela", "gaviao":
+		"lagarta_gigante", "sapo_guloso", "aranha_tecela", "gaviao", "morcego":
 			GardenBugs.update_boss(self, e, delta, area, ship, rate, to_ship)
 		_:
 			if type_pack.has(e.type):
@@ -3269,6 +3276,8 @@ func _draw_enemy(ci: CanvasItem, e: Dictionary, c: Vector2, ship: Vector2, volum
 		ci.draw_arc(c, e.r * (1.6 - k), time * 4.0, time * 4.0 + PI * 1.3, 18, Color(1, 1, 1, 1.0 - k), 2.0)
 		if t < 0.3:
 			return
+	if float(e.get("hop", 0.0)) > 0.0:   # grilo no meio do pulo
+		c.y -= float(e.hop)
 	# imagem pronta (EnemySprites); sem ela, desenha do jeito antigo
 	var hit: float = clampf(e.flash / 0.12, 0.0, 1.0)
 	var sp = world.sprites if world and world.get("sprites") else null

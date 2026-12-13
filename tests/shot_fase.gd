@@ -11,6 +11,7 @@ func _run() -> void:
 		if a == "baixo":
 			low = true
 	root.size = Vector2i(1280, 720)
+	PedroSettings.set_value("nave", "modo_teste", true)   # todas as fases abertas
 	var d = load("res://main.tscn").instantiate()
 	d.restore_session = false
 	d.show_boot = false

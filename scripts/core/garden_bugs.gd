@@ -29,23 +29,27 @@ const TYPES := {
 	# Ninho no Alto
 	"passarinho": {"hp": 3, "r": 22.0, "speed": 130.0, "score": 30, "shoot": 0.0, "big": true},
 	"tatuzinho": {"hp": 3, "r": 17.0, "speed": 60.0, "score": 25, "shoot": 0.0},
+	# Grupo 2 — Noite no Jardim
+	"grilo": {"hp": 3, "r": 17.0, "speed": 150.0, "score": 25, "shoot": 0.0},
+	"mariposa": {"hp": 2, "r": 20.0, "speed": 80.0, "score": 20, "shoot": 0.0},
 }
 const BOSSES := {
 	"lagarta_gigante": {"name": "Lagarta Gigante", "hp": 60, "r": 40.0, "score": 700},
 	"sapo_guloso": {"name": "Sapo Guloso", "hp": 70, "r": 52.0, "score": 800},
 	"aranha_tecela": {"name": "Aranha Tecelã", "hp": 80, "r": 50.0, "score": 900},
 	"gaviao": {"name": "Gavião", "hp": 95, "r": 58.0, "score": 1000},
+	"morcego": {"name": "Morcegão", "hp": 105, "r": 56.0, "score": 1100},
 }
 ## Imagens a mais de um tipo (além de perfil/costas/frente): tatuzinho enrolado.
 const EXTRA_VIEWS := {"tatuzinho": ["tatuzinho_bola"]}
 ## Bichos que cada chefão solta (as imagens deles já ficam prontas antes da luta).
 const BOSS_SPAWNS := {"rainha": ["gosma"], "lagarta_gigante": ["lagarta", "minhoca"],
-	"sapo_guloso": ["mosquito"], "aranha_tecela": ["aranha"], "gaviao": ["passarinho"]}
+	"sapo_guloso": ["mosquito"], "aranha_tecela": ["aranha"], "gaviao": ["passarinho"], "morcego": ["mariposa"]}
 ## Penduradas num fio que vem lá de cima (o fio é uma linha só por bicho).
 const THREAD := ["aranha", "aranha_tecela"]
-const GROUND := ["lagarta", "lesminha", "minhoca", "minhoca_terra", "caramujo", "sapo", "centopeia", "tatuzinho"]
+const GROUND := ["lagarta", "lesminha", "minhoca", "minhoca_terra", "caramujo", "sapo", "centopeia", "tatuzinho", "grilo"]
 ## Parte de cada tipo que é "rasteira" (sempre na base da tela).
-const LOW := {"lesminha": 1.0, "minhoca": 1.0, "minhoca_terra": 1.0, "caramujo": 1.0, "centopeia": 1.0, "tatuzinho": 1.0}
+const LOW := {"lesminha": 1.0, "minhoca": 1.0, "minhoca_terra": 1.0, "caramujo": 1.0, "centopeia": 1.0, "tatuzinho": 1.0, "grilo": 1.0}
 const COLORS := {
 	"lagarta": Color(0.5, 0.85, 0.3), "lesminha": Color(0.85, 0.6, 0.35), "minhoca": Color(1.0, 0.6, 0.65),
 	"lagarta_gigante": Color(0.45, 0.8, 0.28),
@@ -53,6 +57,7 @@ const COLORS := {
 	"sapo_guloso": Color(0.35, 0.75, 0.3),
 	"aranha": Color(0.55, 0.45, 0.6), "centopeia": Color(0.9, 0.45, 0.2), "aranha_tecela": Color(0.6, 0.4, 0.7),
 	"passarinho": Color(0.45, 0.7, 1.0), "tatuzinho": Color(0.6, 0.62, 0.7), "gaviao": Color(0.75, 0.55, 0.35),
+	"grilo": Color(0.55, 0.62, 0.3), "mariposa": Color(0.85, 0.78, 0.6), "morcego": Color(0.55, 0.45, 0.7),
 }
 ## Tipos desenhados de perfil que se viram para o jogador (e não para onde andam).
 const FACE_SHIP := ["mosquito", "sapo_guloso"]
@@ -114,6 +119,35 @@ static func update(m, e: Dictionary, delta: float, area: Rect2, ship: Vector2) -
 					if m.rng.randf() < 0.35 and e.t > 2.0:
 						e.dive = 1.1
 				e.vel = e.vel.lerp((e.goal - e.pos).limit_length(sp) + Vector2(0, sin(m.time * 3.0 + e.seed) * 40.0), delta * 2.0)
+		"grilo":
+			# fica paradinho e de repente dá um pulo comprido (para a frente ou
+			# para o fundo do chão); no ar sobe e desce (e.hop: altura do pulo)
+			e.ht = float(e.get("ht", m.rng.randf_range(0.4, 1.4))) - delta
+			if float(e.get("hj", 0.0)) > 0.0:   # pulando
+				e.hj = float(e.hj) - delta
+				var k: float = 1.0 - float(e.hj) / 0.45
+				e.hop = sin(clampf(k, 0.0, 1.0) * PI) * e.r * 2.2
+				if e.hj <= 0.0:
+					e.hop = 0.0
+					e.vel = Vector2.ZERO
+					e.ht = m.rng.randf_range(0.6, 1.6)
+			else:
+				e.vel = Vector2.ZERO
+				if e.ht <= 0.0:
+					e.hj = 0.45
+					var dir: Vector2 = Vector2(1.0 if m.rng.randf() < 0.5 else -1.0, m.rng.randf_range(-0.5, 0.5))
+					if ship.x != INF and m.rng.randf() < 0.4:   # às vezes pula na direção do jogador
+						dir.x = signf(ship.x - e.pos.x) if absf(ship.x - e.pos.x) > 10.0 else dir.x
+					e.vel = dir.normalized() * sp * 2.2
+		"mariposa":
+			# atraída pela luz do inseto: chega perto e fica rodeando, tremendo
+			# as asas; de vez em quando dá uma volta maior
+			var to: Vector2 = ship - e.pos
+			var orbit := 110.0 + 40.0 * sin(m.time * 0.7 + e.seed)
+			var tang := Vector2(-to.y, to.x).normalized() * (1.0 if fmod(e.seed, 2.0) < 1.0 else -1.0)
+			var want: Vector2 = to.normalized() * (to.length() - orbit) * 1.2 + tang * sp
+			want += Vector2(sin(m.time * 5.0 + e.seed) * 50.0, cos(m.time * 6.3 + e.seed) * 40.0)
+			e.vel = e.vel.lerp(want.limit_length(sp * 1.6), delta * 2.2)
 		"tatuzinho":
 			# anda na base e às vezes se enrola (bolinha: os tiros não entram)
 			e.rt = float(e.get("rt", m.rng.randf_range(2.0, 4.0))) - delta
@@ -395,6 +429,46 @@ static func update_boss(m, e: Dictionary, delta: float, area: Rect2, ship: Vecto
 						m.spawn_enemy("passarinho", e.pos, 0.0).t = 0.2
 						if e.phase == 2 and m.enemies.size() < PedroMission.MAX_ENEMIES:
 							m.spawn_enemy("passarinho", e.pos + Vector2(40, 0), 0.0).t = 0.2
+		"morcego":
+			# Morcegão: voa em oito lá em cima, solta ondas de som (anéis de
+			# tiros) e mergulha rasante no jogador; bravo, chama mariposas
+			var st := str(e.get("bst", "alto"))
+			e.bt = float(e.get("bt", 3.0)) - delta
+			if st == "alto":
+				var cx := area.get_center().x
+				e.goal = Vector2(cx + sin(m.time * 0.7) * area.size.x * 0.36, area.position.y + e.r + 40.0 + sin(m.time * 1.4) * 40.0)
+				e.max_speed = 280.0
+				e.accel = 2.0
+				if absf(ship.x - e.pos.x) > e.r * 0.5:
+					e.face = -1.0 if ship.x < e.pos.x else 1.0
+				if e.cool <= 0.0:   # onda de som: anel de tiros que se abre
+					e.cool = 2.6 if e.phase == 1 else 1.9
+					var n := 12 if e.phase == 1 else 16
+					var off: float = m.rng.randf() * TAU
+					for k in n:
+						m._shoot(e.pos, Vector2.from_angle(off + TAU * k / n) * 150.0, Color(0.75, 0.6, 1.0), 6.0)
+				if e.bt <= 0.0:
+					e.bst = "rasante"
+					e.bt = 1.6
+					e.bx = ship.x
+					e.by = clampf(ship.y, area.position.y + area.size.y * 0.35, area.end.y - 70.0)
+					e.face = -1.0 if ship.x < e.pos.x else 1.0
+			else:
+				# desce até a altura do jogador e passa reto, depois sobe de novo
+				var k := 1.0 - float(e.bt) / 1.6
+				if k < 0.5:
+					e.goal = Vector2(float(e.bx), float(e.by))
+				else:
+					e.goal = Vector2(float(e.bx) + float(e.face) * area.size.x * 0.5, area.position.y + e.r + 40.0)
+				e.max_speed = 560.0
+				e.accel = 5.0
+				if e.bt <= 0.0:
+					e.bst = "alto"
+					e.bt = m.rng.randf_range(4.0, 5.5) if e.phase == 1 else m.rng.randf_range(2.6, 3.6)
+					if e.phase == 2:
+						for q in 2:
+							if m.enemies.size() < PedroMission.MAX_ENEMIES:
+								m.spawn_enemy("mariposa", e.pos + Vector2(-40 + 80 * q, 20), 0.0).t = 0.2
 		_:
 			return false
 	return true
@@ -423,6 +497,46 @@ static func update_level(m, delta: float, area: Rect2, _ship: Vector2) -> void:
 			_webs(m, delta, area)
 		"vento":
 			_wind(m, delta, area)
+		"escuro":
+			_moon(m, delta)
+
+
+## Noite (Noite no Jardim): é escuro, só se enxerga perto de quem tem luz.
+## De tempos em tempos uma nuvem cobre a lua e fica mais escuro ainda.
+const DARK := 0.7          ## escuridão de sempre (0 = nada, 1 = preto)
+const DARK_CLOUD := 0.88    ## com a nuvem na frente da lua
+
+static func _moon(m, delta: float) -> void:
+	var hz: Dictionary = m.hazard
+	hz.t = float(hz.get("t", 8.0)) - delta
+	match str(hz.get("st", "")):
+		"":
+			if hz.t <= 0.0:
+				hz.st = "aviso"
+				hz.t = 1.5
+				m._banner("Uma nuvem vai cobrir a lua!", "", 1.4)
+		"aviso":
+			if hz.t <= 0.0:
+				hz.st = "nuvem"
+				hz.t = 5.0
+		"nuvem":
+			if hz.t <= 0.0:
+				hz.st = ""
+				hz.t = m.rng.randf_range(10.0, 14.0) if m.state == "wave" else m.rng.randf_range(8.0, 11.0)
+
+
+## Quanto está escuro agora (0 = dia). Só na fase da noite.
+static func darkness(m) -> float:
+	if str(m.cur.get("hazard", "")) != "escuro" or m.loading:
+		return 0.0
+	var hz: Dictionary = m.hazard
+	match str(hz.get("st", "")):
+		"aviso":
+			return lerpf(DARK, DARK_CLOUD, clampf(1.0 - float(hz.get("t", 0.0)) / 1.5, 0.0, 1.0))
+		"nuvem":
+			var t: float = float(hz.get("t", 0.0))
+			return lerpf(DARK, DARK_CLOUD, clampf(t / 0.8, 0.0, 1.0))   # clareia no fim
+	return DARK
 
 
 ## Vento (Ninho no Alto): de vez em quando vem uma rajada de lado; antes, umas
@@ -590,6 +704,14 @@ static func draw(m, ci: CanvasItem, e: Dictionary, c: Vector2, hit: float) -> bo
 			_hawk(ci, c, r, t, hit)
 		"tatuzinho", "tatuzinho_frente", "tatuzinho_costas":
 			_pillbug(ci, c, r, t, hit, false)
+		"grilo":
+			_cricket(ci, c, r, t, hit)
+		"grilo_frente", "grilo_costas":
+			_cricket_view(ci, c, r, t, hit, e.type == "grilo_frente")
+		"mariposa":
+			_moth(ci, c, r, t, hit)
+		"morcego":
+			_bat(ci, c, r, t, hit)
 		"tatuzinho_bola":
 			_pillbug(ci, c, r, t, hit, true)
 		_:
@@ -1141,3 +1263,120 @@ static func _carrier_fly(ci: CanvasItem, c: Vector2, r: float, t: float, ph: flo
 	_circle(ci, c + Vector2(r * 0.5, 0), r * 0.3, Color(0.75, 0.15, 0.12).lerp(Color.WHITE, hit))   # olhão vermelho
 	for k in 3:   # perninhas segurando
 		ci.draw_line(c + Vector2(-r * 0.2 + k * r * 0.2, -r * 0.3), c + Vector2(-r * 0.25 + k * r * 0.22, -r * 0.6), Color(0.1, 0.1, 0.1), 1.5)
+
+
+# ================================================================ Grupo 2: Noite no Jardim
+
+## Grilo de perfil (olhando para a direita): corpo verde-oliva, pernas de trás
+## enormes dobradas, antenas compridas.
+static func _cricket(ci: CanvasItem, c: Vector2, r: float, t: float, hit: float) -> void:
+	var body := Color(0.45, 0.52, 0.22).lerp(Color.WHITE, hit)
+	var dark := body.darkened(0.45)
+	var light := body.lightened(0.18)
+	# pernas da frente e do meio
+	for k in 2:
+		var x := c.x + r * (0.35 - k * 0.35)
+		ci.draw_polyline(PackedVector2Array([Vector2(x, c.y + r * 0.15), Vector2(x + r * 0.1, c.y + r * 0.45), Vector2(x + r * 0.22, c.y + r * 0.55)]), dark, 2.0)
+	# perna de trás: coxa grossa para cima e canela fina para baixo
+	var knee := c + Vector2(-r * 0.9, -r * 0.55)
+	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.2, -r * 0.05), knee + Vector2(0, -r * 0.08), knee + Vector2(r * 0.08, r * 0.1), c + Vector2(-r * 0.1, r * 0.2)]), dark)
+	ci.draw_line(knee, c + Vector2(-r * 1.05, r * 0.55), dark, 2.5)
+	ci.draw_line(c + Vector2(-r * 1.05, r * 0.55), c + Vector2(-r * 0.8, r * 0.58), dark, 2.0)
+	# corpo
+	ci.draw_set_transform(c + Vector2(-r * 0.1, 0), 0.0, Vector2(1.0, 0.55))
+	ci.draw_circle(Vector2.ZERO, r * 0.75, body)
+	ci.draw_set_transform(Vector2.ZERO)
+	# asas dobradas por cima (com listrinhas)
+	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.85, -r * 0.05), c + Vector2(r * 0.2, -r * 0.4), c + Vector2(r * 0.35, -r * 0.2), c + Vector2(-r * 0.7, r * 0.1)]), light)
+	for k in 3:
+		ci.draw_line(c + Vector2(-r * (0.6 - k * 0.25), -r * (0.08 + k * 0.09)), c + Vector2(-r * (0.45 - k * 0.25), r * 0.05), dark, 1.0)
+	# cabeça e olho
+	var hc := c + Vector2(r * 0.62, -r * 0.08)
+	_circle(ci, hc, r * 0.34, body)
+	_eye(ci, hc + Vector2(r * 0.08, -r * 0.08), r * 0.12, Vector2.RIGHT)
+	# antenas balançando
+	for k in 2:
+		var tip := hc + Vector2(r * (1.0 - k * 0.3), -r * (1.1 - k * 0.15)) + Vector2(sin(t * 4.0 + k) * r * 0.1, 0)
+		ci.draw_polyline(PackedVector2Array([hc + Vector2(r * 0.1, -r * 0.25), hc + Vector2(r * 0.5, -r * 0.8), tip]), dark, 1.5)
+
+
+## Grilo visto de frente / de costas (andando para o fundo do chão ou vindo).
+static func _cricket_view(ci: CanvasItem, c: Vector2, r: float, t: float, hit: float, front: bool) -> void:
+	var body := Color(0.45, 0.52, 0.22).lerp(Color.WHITE, hit)
+	var dark := body.darkened(0.45)
+	for sd in [-1.0, 1.0]:   # pernas de trás em "V"
+		ci.draw_polyline(PackedVector2Array([c + Vector2(sd * r * 0.25, r * 0.1), c + Vector2(sd * r * 0.8, -r * 0.45), c + Vector2(sd * r * 0.85, r * 0.55)]), dark, 2.5)
+	ci.draw_set_transform(c, 0.0, Vector2(0.65, 1.0))
+	ci.draw_circle(Vector2.ZERO, r * 0.6, body)
+	ci.draw_set_transform(Vector2.ZERO)
+	if front:
+		_circle(ci, c + Vector2(0, -r * 0.45), r * 0.32, body)
+		_eye(ci, c + Vector2(-r * 0.14, -r * 0.5), r * 0.1, Vector2.DOWN)
+		_eye(ci, c + Vector2(r * 0.14, -r * 0.5), r * 0.1, Vector2.DOWN)
+	for sd in [-1.0, 1.0]:
+		ci.draw_line(c + Vector2(sd * r * 0.1, -r * 0.7), c + Vector2(sd * r * 0.45 + sin(t * 4.0) * r * 0.08, -r * 1.3), dark, 1.5)
+
+
+## Mariposa vista de cima: asas grandes e peludinhas (cor de poeira), com
+## "olhos" desenhados nas asas, batendo rápido.
+static func _moth(ci: CanvasItem, c: Vector2, r: float, t: float, hit: float) -> void:
+	var wing := Color(0.82, 0.74, 0.55).lerp(Color.WHITE, hit)
+	var dark := wing.darkened(0.35)
+	var flap := 0.55 + 0.45 * sin(t * 20.0)   # 0,1..1 (fecha e abre)
+	for sd in [-1.0, 1.0]:
+		ci.draw_set_transform(c, 0.0, Vector2(sd * flap, 1.0))
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(r * 0.1, -r * 0.2), Vector2(r * 0.95, -r * 0.75), Vector2(r * 1.1, -r * 0.1), Vector2(r * 0.25, r * 0.1)]), wing)
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(r * 0.1, r * 0.05), Vector2(r * 0.8, r * 0.25), Vector2(r * 0.55, r * 0.75), Vector2(r * 0.12, r * 0.35)]), wing.darkened(0.1))
+		ci.draw_circle(Vector2(r * 0.65, -r * 0.35), r * 0.17, dark)
+		ci.draw_circle(Vector2(r * 0.65, -r * 0.35), r * 0.08, Color(0.95, 0.85, 0.5))
+		ci.draw_line(Vector2(r * 0.15, -r * 0.15), Vector2(r * 0.95, -r * 0.6), dark, 1.0)
+		ci.draw_set_transform(Vector2.ZERO)
+	ci.draw_set_transform(c, 0.0, Vector2(0.45, 1.0))
+	ci.draw_circle(Vector2(0, r * 0.1), r * 0.45, Color(0.6, 0.5, 0.36).lerp(Color.WHITE, hit))   # corpo peludo
+	ci.draw_set_transform(Vector2.ZERO)
+	_circle(ci, c + Vector2(0, -r * 0.32), r * 0.18, Color(0.55, 0.45, 0.32))
+	for sd in [-1.0, 1.0]:   # antenas em pena
+		ci.draw_line(c + Vector2(sd * r * 0.05, -r * 0.45), c + Vector2(sd * r * 0.35, -r * 0.8), dark, 1.5)
+
+
+## Morcegão de perfil (olhando para a direita): asas de couro com dedos,
+## orelhonas, olhinho vermelho e dentinhos.
+static func _bat(ci: CanvasItem, c: Vector2, r: float, t: float, hit: float) -> void:
+	var skin := Color(0.32, 0.26, 0.42).lerp(Color.WHITE, hit)
+	var dark := skin.darkened(0.45)
+	var memb := Color(0.42, 0.32, 0.5).lerp(Color.WHITE, hit)
+	var flap := sin(t * 8.0)
+	for far in [true, false]:   # asa de lá (escura, um pouco atrasada) e a de cá
+		var k := 0.5 - 0.5 * (sin(t * 8.0 - 0.5) if far else flap)   # 0 = lá em cima, 1 = lá embaixo
+		var a := -2.0 - 1.75 * k   # de cima para trás e para baixo
+		var sh := c + Vector2(r * 0.05, -r * (0.2 if far else 0.12))
+		var tip := sh + Vector2.from_angle(a) * r * 1.55
+		var wrist := sh + Vector2.from_angle(a + 0.55) * r * 0.85
+		var rear := c + Vector2(-r * 0.45, r * 0.15)
+		var pts := PackedVector2Array([sh, wrist, tip])
+		for q in 4:   # borda de trás em curvinhas (entre os dedos)
+			var f := float(q + 1) / 4.0
+			var p := tip.lerp(rear, f)
+			pts.append(p + (sh - p).normalized() * r * 0.12 * (1.0 if q % 2 == 0 else 0.0))
+		ci.draw_colored_polygon(pts, dark if far else memb)
+		for q in 3:   # dedos da asa
+			ci.draw_line(wrist, tip.lerp(rear, float(q) / 3.0), dark.darkened(0.25), 2.0)
+		ci.draw_line(sh, wrist, dark.darkened(0.25), 3.0)
+	# corpo peludo
+	ci.draw_set_transform(c + Vector2(-r * 0.05, r * 0.05), 0.0, Vector2(1.0, 0.75))
+	ci.draw_circle(Vector2.ZERO, r * 0.5, skin)
+	ci.draw_set_transform(Vector2.ZERO)
+	var hc := c + Vector2(r * 0.45, -r * 0.18)
+	for k in 2:   # orelhonas
+		var ex := hc + Vector2(-r * 0.12 + k * r * 0.2, -r * 0.2)
+		ci.draw_colored_polygon(PackedVector2Array([ex + Vector2(-r * 0.1, 0), ex + Vector2(-r * 0.02, -r * 0.42), ex + Vector2(r * 0.12, 0)]), skin)
+		ci.draw_colored_polygon(PackedVector2Array([ex + Vector2(-r * 0.05, -r * 0.02), ex + Vector2(-r * 0.01, -r * 0.3), ex + Vector2(r * 0.06, -r * 0.02)]), Color(0.75, 0.45, 0.55))
+	_circle(ci, hc, r * 0.3, skin)
+	_circle(ci, hc + Vector2(r * 0.25, r * 0.05), r * 0.14, skin.lightened(0.1))   # focinho
+	_circle(ci, hc + Vector2(r * 0.08, -r * 0.06), r * 0.08, Color(1.0, 0.25, 0.2))   # olho
+	_circle(ci, hc + Vector2(r * 0.1, -r * 0.08), r * 0.03, Color(1, 1, 1))
+	for k in 2:   # dentinhos
+		var tx := hc + Vector2(r * (0.22 + k * 0.08), r * 0.17)
+		ci.draw_colored_polygon(PackedVector2Array([tx, tx + Vector2(r * 0.05, 0), tx + Vector2(r * 0.025, r * 0.08)]), Color(1, 1, 1))
+	ci.draw_line(c + Vector2(-r * 0.1, r * 0.4), c + Vector2(-r * 0.15, r * 0.6), dark, 2.0)   # pezinhos
+	ci.draw_line(c + Vector2(r * 0.1, r * 0.4), c + Vector2(r * 0.12, r * 0.6), dark, 2.0)

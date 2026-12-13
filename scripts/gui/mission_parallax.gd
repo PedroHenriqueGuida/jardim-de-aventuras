@@ -70,7 +70,7 @@ func current_theme() -> String:
 ## Jardim de Aventuras: todos os cenários do jardim usam o mesmo chão (bichos de
 ## chão presos nele, flores/verduras que levam tiro, grama da frente). Muda o
 ## "estilo": cores do céu, dos morros e do chão, o que nasce no chão, enfeites.
-const GARDEN_THEMES := ["pantano", "horta", "lago", "arvore", "ninho"]
+const GARDEN_THEMES := ["pantano", "horta", "lago", "arvore", "ninho", "noite"]
 const GSTYLE := {
 	"pantano": {"sky": [Color(0.14, 0.3, 0.5), Color(0.55, 0.62, 0.45)], "sun": [Vector2(0.78, 0.2), Color(1.0, 0.88, 0.5)],
 		"ridges": [Color(0.3, 0.55, 0.32), Color(0.22, 0.45, 0.22), Color(0.15, 0.34, 0.15)],
@@ -102,6 +102,14 @@ const GSTYLE := {
 		"field": [Color(0.38, 0.6, 0.3), Color(0.28, 0.5, 0.22), Color(0.2, 0.38, 0.15), Color(0.15, 0.3, 0.1, 0.3)],
 		"grass": [[Color(0.4, 0.65, 0.3), Color(0.52, 0.75, 0.36)], [Color(0.3, 0.56, 0.22), Color(0.44, 0.68, 0.3)], [Color(0.22, 0.46, 0.16), Color(0.36, 0.6, 0.22)]],
 		"heads": "ninho", "head_k": 1.5, "stem": 2.8, "stem_line": false, "vines": false, "branch": true, "front": Color(0.9, 1.0, 0.85), "edge": Color(0.32, 0.22, 0.12)},
+	# Noite no Jardim: céu azul-escuro com estrelas e lua, tudo azulado; flores
+	# que brilham no escuro e vaga-lumes voando (o pólen vira vaga-lume)
+	"noite": {"sky": [Color(0.03, 0.05, 0.15), Color(0.13, 0.17, 0.32)], "sun": [Vector2(0.8, 0.15), Color(0.95, 0.95, 0.82)],
+		"ridges": [Color(0.17, 0.26, 0.38), Color(0.13, 0.23, 0.29), Color(0.1, 0.2, 0.22)],
+		"field": [Color(0.2, 0.32, 0.3), Color(0.16, 0.27, 0.23), Color(0.12, 0.2, 0.16), Color(0.3, 0.4, 0.8, 0.12)],
+		"grass": [[Color(0.2, 0.36, 0.33), Color(0.28, 0.44, 0.4)], [Color(0.15, 0.32, 0.26), Color(0.23, 0.42, 0.33)], [Color(0.11, 0.27, 0.19), Color(0.18, 0.37, 0.26)]],
+		"heads": "noite", "stem": 2.4, "stem_line": false, "vines": false, "night": true, "cloud": Color(0.55, 0.6, 0.8),
+		"front": Color(0.55, 0.62, 0.8), "edge": Color(0.04, 0.09, 0.08)},
 }
 
 
@@ -326,7 +334,7 @@ func _build_layers() -> void:
 	_clear_layers()
 	_built_size = size
 	match current_theme():
-		"pantano", "horta", "lago", "arvore", "ninho":
+		"pantano", "horta", "lago", "arvore", "ninho", "noite":
 			# Jardim de Aventuras: o tema "pantano" virou o Canteiro de Flores; os
 			# outros cenários do jardim usam a mesma montagem com outro estilo
 			var gs := gstyle()
@@ -600,7 +608,7 @@ func _gen(th: String) -> Dictionary:
 	for i in 130:   # vai além da tela em cima e embaixo: a câmera sobe e desce bastante
 		it.stars.append([Vector2(_rng.randf(), _rng.randf_range(-0.4, 1.4)), _rng.randf_range(0.6, 2.0)])
 	match th:
-		"pantano", "horta", "lago", "arvore", "ninho":
+		"pantano", "horta", "lago", "arvore", "ninho", "noite":
 			it.hills = [_ridge_pts(14, 0.55 - (OLD_H - GROUND_H), 0.12), _ridge_pts(18, 0.68 - (OLD_H - GROUND_H), 0.1), _ridge_pts(24, 0.8 - (OLD_H - GROUND_H), 0.08)]
 			it.shrooms = []
 			# flores/verduras: espalhadas pelo chão todo, de lá do fundo (pequenas) até a frente
@@ -808,6 +816,16 @@ func _pantano_sky(ci: CanvasItem, w: float, h: float) -> void:
 	_grad(ci, w, h, gs.sky[0], gs.sky[1])
 	var sun := Vector2(w, h) * Vector2(gs.sun[0])
 	var sc: Color = gs.sun[1]
+	if gs.get("night", false):   # estrelas e a lua (com as manchinhas)
+		for st in _items.stars:
+			if st[0].y < 0.6:
+				PedroDraw.dot(ci, Vector2(st[0].x * w, st[0].y * h), st[1] * 0.9, Color(1.0, 1.0, 0.92, 0.35 + st[1] * 0.25))
+		for k in 3:
+			PedroDraw.dot(ci, sun, 60.0 + k * 30.0, Color(0.75, 0.8, 1.0, 0.05))
+		PedroDraw.dot(ci, sun, 44.0, sc)
+		for p in [Vector2(-12, -8), Vector2(10, 6), Vector2(-4, 16), Vector2(16, -14)]:
+			PedroDraw.dot(ci, sun + p, 6.0 + absf(p.x) * 0.2, sc.darkened(0.12))
+		return
 	for k in 3:
 		PedroDraw.dot(ci, sun, 70.0 + k * 26.0, Color(sc.lightened(0.1), 0.07))
 	PedroDraw.dot(ci, sun, 52.0, sc)
@@ -919,6 +937,11 @@ func _add_pollen(l: Node2D) -> void:
 		"local_coords": true}, _fx_gpu())
 	p.position = size / 2.0
 	p.modulate = Color(1.0, 0.95, 0.7, 0.85)
+	if gstyle().get("night", false):   # à noite o pólen vira vaga-lume: verde-amarelo e brilhante
+		p.modulate = Color(1.3, 1.6, 0.45, 1.0)
+		var add := CanvasItemMaterial.new()
+		add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		p.material = add
 	l.add_child(p)
 
 
@@ -962,6 +985,7 @@ const HEAD_COLORS := {
 	"lago": [Color(1.0, 0.6, 0.75), Color(0.55, 0.38, 0.2), Color(1.0, 0.85, 0.25), Color(1.0, 1.0, 1.0)],
 	"arvore": [Color(0.95, 0.25, 0.2), Color(0.7, 0.5, 0.3), Color(0.6, 0.4, 0.2), Color(1.0, 0.55, 0.15)],
 	"ninho": [Color(0.75, 0.88, 1.0), Color(0.9, 0.15, 0.3), Color(1.0, 1.0, 1.0), Color(0.55, 0.38, 0.2)],
+	"noite": [Color(0.45, 0.75, 1.0), Color(0.4, 1.0, 0.85), Color(0.95, 0.95, 1.0), Color(1.0, 0.75, 0.35)],
 }
 
 
@@ -972,6 +996,33 @@ static func _make_head_tex(kind: String, i: int) -> ImageTexture:
 	var r := FLOWER_TEX_R
 	var c := Vector2(S, S) / 2.0
 	var cs: Array = []
+	if kind == "noite":
+		# coisas que brilham no escuro: um halo bem fraquinho em volta
+		var gc: Color = HEAD_COLORS.noite[i]
+		for k in 4:
+			cs.append([c, r * (1.25 - k * 0.12), Color(gc, 0.07)])
+		match i:
+			1:   # cogumelo que brilha
+				for k in 4:
+					cs.append([c + Vector2(0, r * 0.75 - k * r * 0.22), r * 0.24, Color(0.75, 0.9, 0.85)])
+				cs.append([c + Vector2(0, -r * 0.05), r * 0.72, gc.darkened(0.25)])
+				for x in [-0.42, 0.0, 0.42]:
+					cs.append([c + Vector2(r * x, -r * 0.2 + absf(x) * r * 0.3), r * 0.46, gc])
+				for p in [Vector2(-0.3, -0.35), Vector2(0.25, -0.45), Vector2(0.05, -0.1)]:
+					cs.append([c + p * r, r * 0.1, Color(1, 1, 1, 0.8)])
+			3:   # flor-lanterna (laranja, fechadinha)
+				for k in 3:
+					cs.append([c + Vector2((k - 1) * r * 0.3, r * 0.05), r * 0.45, gc.darkened(0.15)])
+				cs.append([c + Vector2(0, -r * 0.1), r * 0.42, gc])
+				cs.append([c + Vector2(0, -r * 0.1), r * 0.22, Color(1.0, 0.95, 0.6)])
+				cs.append([c + Vector2(0, -r * 0.6), r * 0.12, Color(0.3, 0.5, 0.3)])
+			_:   # flores abertas (azul, branca) com miolo aceso
+				for k in 6:
+					cs.append([c + Vector2.from_angle(TAU * k / 6.0) * r * 0.62, r * 0.4, gc.darkened(0.1)])
+				for k in 6:
+					cs.append([c + Vector2.from_angle(TAU * k / 6.0 + 0.5) * r * 0.45, r * 0.3, gc])
+				cs.append([c, r * 0.3, Color(1.0, 1.0, 0.75)])
+		return _paint_circles(cs)
 	if kind == "ninho":
 		match i:
 			0:   # ninho com ovinhos azuis
@@ -1640,6 +1691,8 @@ func _cristal_float(ci: CanvasItem, w: float, h: float) -> void:
 func _goo(ci: CanvasItem, w: float, h: float, layer: int) -> void:
 	# Jardim de Aventuras: nuvens fofas passando (as mais perto um pouco maiores e mais claras)
 	var base: Color = [Color(1.0, 0.97, 0.92, 0.35), Color(1.0, 0.98, 0.94, 0.5)][layer]
+	if gstyle().has("cloud"):   # à noite: nuvens azuladas e mais apagadas
+		base = Color(gstyle().cloud, [0.18, 0.28][layer])
 	for g in _items.goo[layer]:
 		var c := Vector2(g[0] * w, g[1] * h * 0.8)
 		var r: float = g[2]

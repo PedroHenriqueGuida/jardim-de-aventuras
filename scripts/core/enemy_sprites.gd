@@ -17,7 +17,7 @@ extends Node
 const FRAMES := 12
 ## Quem precisa de mais quadros (bate asa muito rápido): o dobro, no mesmo tempo.
 ## Mosquitos e vespas também: com 12 quadros a asa parecia bater devagar.
-const FRAMES_OF := {"sapo_guloso": 24, "mosquito": 24, "olhudo": 24, "caramujo": 8, "lesminha": 8}
+const FRAMES_OF := {"sapo_guloso": 24, "mosquito": 24, "olhudo": 24, "mariposa": 24, "caramujo": 8, "lesminha": 8}
 
 
 ## Quadros de um tipo (as vistas "_costas"/"_frente" seguem o bicho).
@@ -48,6 +48,7 @@ const ROTATE := {
 	"lagarta": "side", "lesminha": "side", "minhoca": "side", "minhoca_terra": "side", "lagarta_gigante": "dir",
 	"mosquito": "side_ship", "caramujo": "side", "sapo": "side", "sapo_guloso": "face",
 	"centopeia": "side", "passarinho": "side", "gaviao": "side", "tatuzinho": "side", "tatuzinho_bola": "spin",
+	"grilo": "side", "morcego": "face_r",
 }
 ## Tipos cujo olhar acompanha a nave (folha com 8 direções).
 const LOOKS := ["olho", "verme", "verme_colossal"]
@@ -102,6 +103,8 @@ func draw(ci: CanvasItem, mission, e: Dictionary, c: Vector2, ship: Vector2, mod
 			mirror = ship.x < c.x
 		"face":   # o próprio bicho decide para que lado olha (e.face: 1 = direita); a folha olha para a esquerda
 			mirror = float(e.get("face", 1.0)) > 0.0
+		"face_r":   # igual, mas a folha olha para a direita
+			mirror = float(e.get("face", 1.0)) < 0.0
 		"dir":
 			var v: Vector2 = e.vel
 			if v.length() > 5.0:
