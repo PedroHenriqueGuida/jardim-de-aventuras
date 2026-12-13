@@ -833,6 +833,12 @@ func snapshot() -> Dictionary:
 	var slf := PackedFloat32Array()   # baba do Lesmão
 	for q in hz.get("slime", []):
 		slf.append_array([q.pos.x, q.pos.y, q.t, q.life, 1.0 if str(q.get("k", "")) == "mel" else 0.0])
+	var wlf := PackedFloat32Array()   # paredes do labirinto
+	for q in hz.get("walls", []):
+		wlf.append_array([q.x, q.gy, q.t, q.life])
+	var crf := PackedFloat32Array()   # terra para cair do teto
+	for q in hz.get("cracks", []):
+		crf.append_array([q.x, q.t, 1.0 if q.get("fell", false) else 0.0])
 	var dpf := PackedFloat32Array()   # pingos de mel avisando lá em cima
 	for q in hz.get("drips", []):
 		dpf.append_array([q.x, q.y, q.t, 1.0 if q.get("fell", false) else 0.0])
@@ -862,7 +868,7 @@ func snapshot() -> Dictionary:
 		"lv": m.level, "lid": str(m.cur.get("id", str(m.level))), "gk": PedroGroups.of_level(m.cur), "st": m.state, "sc": m.score, "rt": m.run_total, "n": player_count(),
 		"bn": m.banner, "bs": m.banner_sub, "bt": m.banner_t, "wa": m.wave, "tm": m.timer,
 		"en": names, "e": ef, "tr": trails, "bi": boss_i, "s": sf, "sc2": sc, "p": pf,
-		"kn": kn, "k": kf, "lz": lz, "lz2": lz2, "hz": hza, "wb": wb, "sl": slf, "dp": dpf, "e2": e2, "ev": ev, "pl": pl,
+		"kn": kn, "k": kf, "lz": lz, "lz2": lz2, "hz": hza, "wb": wb, "sl": slf, "dp": dpf, "wl": wlf, "cr": crf, "e2": e2, "ev": ev, "pl": pl,
 		"bm": [m.beam_on(), m.beam_from.x, m.beam_from.y, m.beam_dir.x, m.beam_dir.y],
 	}
 

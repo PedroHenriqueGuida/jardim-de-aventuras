@@ -70,7 +70,7 @@ func current_theme() -> String:
 ## Jardim de Aventuras: todos os cenários do jardim usam o mesmo chão (bichos de
 ## chão presos nele, flores/verduras que levam tiro, grama da frente). Muda o
 ## "estilo": cores do céu, dos morros e do chão, o que nasce no chão, enfeites.
-const GARDEN_THEMES := ["pantano", "horta", "lago", "arvore", "ninho", "noite", "chuva", "colmeia"]
+const GARDEN_THEMES := ["pantano", "horta", "lago", "arvore", "ninho", "noite", "chuva", "colmeia", "formigueiro", "tunel"]
 const GSTYLE := {
 	"pantano": {"sky": [Color(0.14, 0.3, 0.5), Color(0.55, 0.62, 0.45)], "sun": [Vector2(0.78, 0.2), Color(1.0, 0.88, 0.5)],
 		"ridges": [Color(0.3, 0.55, 0.32), Color(0.22, 0.45, 0.22), Color(0.15, 0.34, 0.15)],
@@ -125,6 +125,22 @@ const GSTYLE := {
 		"field": [Color(0.55, 0.58, 0.28), Color(0.45, 0.5, 0.2), Color(0.36, 0.4, 0.14), Color(1.0, 0.75, 0.2, 0.25)],
 		"grass": [[Color(0.5, 0.62, 0.28), Color(0.62, 0.72, 0.32)], [Color(0.4, 0.56, 0.22), Color(0.55, 0.68, 0.28)], [Color(0.3, 0.48, 0.16), Color(0.45, 0.6, 0.2)]],
 		"heads": "colmeia", "stem": 2.6, "vines": false, "hive": true, "front": Color(1.0, 0.95, 0.8), "edge": Color(0.25, 0.2, 0.08)},
+	# Formigueiro por dentro: debaixo da terra; paredes de terra com câmaras
+	# (ovos, folhinhas guardadas), raízes penduradas, chão de terra batida
+	"formigueiro": {"under": true, "sky": [Color(0.3, 0.2, 0.12), Color(0.45, 0.32, 0.2)], "sun": [Vector2(0.5, 0.0), Color(0, 0, 0, 0)],
+		"ridges": [Color(0.5, 0.36, 0.22), Color(0.42, 0.29, 0.17), Color(0.36, 0.24, 0.14)],
+		"field": [Color(0.55, 0.4, 0.25), Color(0.47, 0.33, 0.2), Color(0.38, 0.26, 0.15), Color(0.2, 0.12, 0.05, 0.4)],
+		"grass": [[Color(0.5, 0.38, 0.24), Color(0.6, 0.46, 0.3)], [Color(0.44, 0.32, 0.2), Color(0.55, 0.42, 0.27)], [Color(0.38, 0.27, 0.16), Color(0.5, 0.38, 0.24)]],
+		"heads": "formigueiro", "stem": 0.0, "stem_line": false, "vines": false, "chambers": true, "dust": true,
+		"front": Color(0.8, 0.58, 0.4), "edge": Color(0.22, 0.14, 0.07)},
+	# Labirinto subterrâneo: mais fundo e escuro; túneis, raízes e pedras,
+	# cogumelos que brilham (só se vê com a luz do inseto)
+	"tunel": {"under": true, "sky": [Color(0.16, 0.12, 0.1), Color(0.26, 0.2, 0.15)], "sun": [Vector2(0.5, 0.0), Color(0, 0, 0, 0)],
+		"ridges": [Color(0.34, 0.26, 0.2), Color(0.28, 0.21, 0.16), Color(0.23, 0.17, 0.12)],
+		"field": [Color(0.38, 0.3, 0.22), Color(0.32, 0.25, 0.18), Color(0.26, 0.2, 0.14), Color(0.1, 0.08, 0.05, 0.4)],
+		"grass": [[Color(0.36, 0.3, 0.22), Color(0.45, 0.38, 0.28)], [Color(0.3, 0.25, 0.18), Color(0.4, 0.33, 0.24)], [Color(0.25, 0.2, 0.14), Color(0.35, 0.28, 0.2)]],
+		"heads": "tunel", "stem": 0.0, "stem_line": false, "vines": false, "roots": true, "dust": true,
+		"front": Color(0.6, 0.48, 0.38), "edge": Color(0.12, 0.08, 0.05)},
 }
 
 
@@ -349,7 +365,7 @@ func _build_layers() -> void:
 	_clear_layers()
 	_built_size = size
 	match current_theme():
-		"pantano", "horta", "lago", "arvore", "ninho", "noite", "chuva", "colmeia":
+		"pantano", "horta", "lago", "arvore", "ninho", "noite", "chuva", "colmeia", "formigueiro", "tunel":
 			# Jardim de Aventuras: o tema "pantano" virou o Canteiro de Flores; os
 			# outros cenários do jardim usam a mesma montagem com outro estilo
 			var gs := gstyle()
@@ -364,13 +380,15 @@ func _build_layers() -> void:
 				_layer(func(ci, w, h): _ridge(ci, w, h, 2, gs.ridges[2]); _branch(ci, w, h), 0.85, 14.0, 0, true)
 			elif gs.get("trunks", false):   # árvore velha: troncos enormes lá atrás
 				_layer(func(ci, w, h): _trunks(ci, w, h); _ridge(ci, w, h, 2, gs.ridges[2]), 0.85, 14.0, 0, true)
+			elif gs.get("under", false):   # debaixo da terra: câmaras / túneis na parede de trás
+				_layer(func(ci, w, h): _ridge(ci, w, h, 2, gs.ridges[2]); _burrows(ci, w, h), 0.85, 14.0, 0, true)
 			elif gs.get("hive", false):   # colmeia: a colmeia pendurada e favos lá atrás
 				_layer(func(ci, w, h): _ridge(ci, w, h, 2, gs.ridges[2]); _hive(ci, w, h), 0.85, 14.0, 0, true)
 			elif gs.get("fence", false):   # horta: cerca de madeira atrás dos canteiros
 				_layer(func(ci, w, h): _ridge(ci, w, h, 2, gs.ridges[2]); _fence(ci, w, h), 0.85, 14.0, 0, true)
 			else:
 				_layer(_ridge.bind(2, gs.ridges[2]), 0.85, 14.0, 0, true)
-			_layers[-1].top_hint = 0.0 if gs.get("trunks", false) or gs.get("hive", false) else 0.22   # troncos vão até lá em cima
+			_layers[-1].top_hint = 0.0 if gs.get("trunks", false) or gs.get("hive", false) or gs.get("under", false) else 0.22   # troncos vão até lá em cima
 			# o chão onde andam formigas e besouros: terra + graminhas em 3 faixas,
 			# as de longe pequenas e lentas, as de perto grandes e rápidas
 			# o chão NÃO anda sozinho (velocidade 0): só a câmera mexe nele, com a
@@ -628,7 +646,7 @@ func _gen(th: String) -> Dictionary:
 	for i in 130:   # vai além da tela em cima e embaixo: a câmera sobe e desce bastante
 		it.stars.append([Vector2(_rng.randf(), _rng.randf_range(-0.4, 1.4)), _rng.randf_range(0.6, 2.0)])
 	match th:
-		"pantano", "horta", "lago", "arvore", "ninho", "noite", "chuva", "colmeia":
+		"pantano", "horta", "lago", "arvore", "ninho", "noite", "chuva", "colmeia", "formigueiro", "tunel":
 			it.hills = [_ridge_pts(14, 0.55 - (OLD_H - GROUND_H), 0.12), _ridge_pts(18, 0.68 - (OLD_H - GROUND_H), 0.1), _ridge_pts(24, 0.8 - (OLD_H - GROUND_H), 0.08)]
 			it.shrooms = []
 			# flores/verduras: espalhadas pelo chão todo, de lá do fundo (pequenas) até a frente
@@ -812,6 +830,39 @@ func _trunks(ci: CanvasItem, w: float, h: float) -> void:
 			PedroDraw.dot(ci, lp + Vector2(-tw * 0.15, -tw * 0.2), tw * 0.45, Color(0.32, 0.48, 0.22))
 
 
+# --- Debaixo da terra: buracos de câmaras na parede de trás (formigueiro: com
+# ovinhos e folhinhas guardadas; labirinto: túneis escuros e pedras). Parado.
+func _burrows(ci: CanvasItem, w: float, h: float) -> void:
+	var gs := gstyle()
+	var gy0 := h * (0.6 - (OLD_H - GROUND_H))
+	for k in 5:
+		var cx := w * (0.1 + k * 0.2) + sin(k * 2.3) * w * 0.03
+		var cy := gy0 - h * (0.08 + 0.12 * absf(sin(k * 1.9)))
+		var rw := w * (0.05 + 0.02 * absf(sin(k * 3.7)))
+		ci.draw_set_transform(Vector2(cx, cy), 0.0, Vector2(1.0, 0.6))
+		ci.draw_circle(Vector2.ZERO, rw * 1.08, Color(0.2, 0.13, 0.07))
+		ci.draw_circle(Vector2.ZERO, rw, Color(0.12, 0.08, 0.04))
+		ci.draw_set_transform(Vector2.ZERO)
+		if gs.get("chambers", false):
+			for q in 6:   # ovinhos brancos e folhas guardadas no fundo da câmara
+				var ep := Vector2(cx + (q - 2.5) * rw * 0.28, cy + rw * 0.32 - absf(q - 2.5) * 2.0)
+				if q % 3 == 2:
+					PedroDraw.dot(ci, ep, rw * 0.14, Color(0.4, 0.6, 0.25))
+				else:
+					ci.draw_set_transform(ep, 0.3, Vector2(0.7, 1.0))
+					ci.draw_circle(Vector2.ZERO, rw * 0.13, Color(0.95, 0.92, 0.82))
+					ci.draw_set_transform(Vector2.ZERO)
+		else:
+			ci.draw_line(Vector2(cx - rw * 1.5, cy + rw * 0.2), Vector2(cx - rw * 0.9, cy), Color(0.12, 0.08, 0.04), rw * 0.5)   # túnel saindo
+	if gs.get("roots", false):   # raízes grossas atravessando
+		for k in 3:
+			var y := gy0 - h * (0.04 + k * 0.11)
+			var pts := PackedVector2Array()
+			for q in 9:
+				pts.append(Vector2(w * q / 8.0, y + sin(q * 1.4 + k * 2.0) * h * 0.02))
+			ci.draw_polyline(pts, Color(0.45, 0.32, 0.2), 7.0 - k * 1.5)
+
+
 # --- Colmeia: um galho lá em cima com a colmeia pendurada (camadas de papel
 # ondulado) e placas de favo de mel encostadas nos morros. Camada parada.
 func _hive(ci: CanvasItem, w: float, h: float) -> void:
@@ -868,6 +919,18 @@ func _pantano_sky(ci: CanvasItem, w: float, h: float) -> void:
 	_grad(ci, w, h, gs.sky[0], gs.sky[1])
 	var sun := Vector2(w, h) * Vector2(gs.sun[0])
 	var sc: Color = gs.sun[1]
+	if gs.get("under", false):   # teto de terra: pedrinhas e raízes penduradas
+		for st in _items.stars:
+			if st[0].y < 0.7:
+				PedroDraw.dot(ci, Vector2(st[0].x * w, st[0].y * h), st[1] * 2.2, Color(gs.sky[1].lightened(0.12), 0.5))
+		for k in 14:
+			var x := w * (k + 0.5) / 14.0 + sin(k * 3.1) * 20.0
+			var ln := h * (0.06 + 0.1 * absf(sin(k * 1.7)))
+			var pts := PackedVector2Array()
+			for q in 6:
+				pts.append(Vector2(x + sin(q * 1.3 + k) * 6.0, ln * q / 5.0))
+			ci.draw_polyline(pts, Color(0.55, 0.42, 0.28, 0.8), 3.0)
+		return
 	if gs.get("night", false):   # estrelas e a lua (com as manchinhas)
 		for st in _items.stars:
 			if st[0].y < 0.6:
@@ -989,7 +1052,9 @@ func _add_pollen(l: Node2D) -> void:
 		"local_coords": true}, _fx_gpu())
 	p.position = size / 2.0
 	p.modulate = Color(1.0, 0.95, 0.7, 0.85)
-	if gstyle().get("night", false):   # à noite o pólen vira vaga-lume: verde-amarelo e brilhante
+	if gstyle().get("dust", false):   # debaixo da terra: poeirinha marrom caindo devagar
+		p.modulate = Color(0.75, 0.6, 0.45, 0.6)
+	elif gstyle().get("night", false):   # à noite o pólen vira vaga-lume: verde-amarelo e brilhante
 		p.modulate = Color(1.3, 1.6, 0.45, 1.0)
 		var add := CanvasItemMaterial.new()
 		add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -1058,6 +1123,8 @@ const HEAD_COLORS := {
 	"noite": [Color(0.45, 0.75, 1.0), Color(0.4, 1.0, 0.85), Color(0.95, 0.95, 1.0), Color(1.0, 0.75, 0.35)],
 	"chuva": [Color(0.75, 0.55, 0.35), Color(0.55, 0.6, 1.0), Color(0.35, 0.65, 0.3), Color(1.0, 0.85, 0.2)],
 	"colmeia": [Color(1.0, 0.82, 0.15), Color(0.7, 0.55, 0.95), Color(1.0, 0.55, 0.2), Color(1.0, 0.75, 0.2)],
+	"formigueiro": [Color(0.97, 0.94, 0.85), Color(0.4, 0.62, 0.25), Color(0.75, 0.55, 0.3), Color(0.95, 0.9, 0.75)],
+	"tunel": [Color(0.5, 1.0, 0.85), Color(0.55, 0.5, 0.45), Color(0.6, 0.45, 0.3), Color(0.7, 0.85, 1.0)],
 }
 
 
@@ -1068,6 +1135,44 @@ static func _make_head_tex(kind: String, i: int) -> ImageTexture:
 	var r := FLOWER_TEX_R
 	var c := Vector2(S, S) / 2.0
 	var cs: Array = []
+	if kind == "formigueiro":
+		var gc4: Color = HEAD_COLORS.formigueiro[i]
+		match i:
+			0:   # montinho de ovos
+				for p in [Vector2(-0.4, 0.2), Vector2(0.0, 0.25), Vector2(0.4, 0.2), Vector2(-0.2, -0.15), Vector2(0.2, -0.15), Vector2(0, -0.5)]:
+					cs.append([c + p * r, r * 0.3, gc4.darkened(0.08)])
+					cs.append([c + p * r + Vector2(-r * 0.08, -r * 0.08), r * 0.1, Color(1, 1, 1, 0.6)])
+			1:   # pedaço de folha cortada pelas formigas
+				for k in 6:
+					var f := float(k) / 5.0
+					cs.append([c + Vector2(lerpf(-r * 0.7, r * 0.7, f), sin(f * PI) * -r * 0.2), r * (0.2 + 0.3 * sin(f * PI)), gc4.lerp(gc4.darkened(0.2), f)])
+			2:   # sementes guardadas
+				for k in 5:
+					cs.append([c + Vector2((k - 2) * r * 0.32, r * 0.2 - absf(k - 2) * r * 0.1), r * 0.25, gc4.lerp(gc4.darkened(0.25), k % 2)])
+			_:   # jardim de fungo das formigas (bolinhas brancas)
+				for k in 9:
+					cs.append([c + Vector2(sin(k * 2.4) * r * 0.55, cos(k * 1.9) * r * 0.35), r * 0.24, gc4.lerp(Color(0.85, 0.82, 0.7), k % 2)])
+		return _paint_circles(cs)
+	if kind == "tunel":
+		var gc5: Color = HEAD_COLORS.tunel[i]
+		match i:
+			0, 3:   # cogumelinhos que brilham (verde-água / azul)
+				for k in 4:
+					cs.append([c, r * (1.2 - k * 0.12), Color(gc5, 0.07)])
+				for q in 3:
+					var mc := c + Vector2((q - 1) * r * 0.45, -absf(q - 1) * -r * 0.1)
+					for k in 3:
+						cs.append([mc + Vector2(0, r * 0.4 - k * r * 0.15), r * 0.1, Color(0.85, 0.9, 0.85)])
+					cs.append([mc + Vector2(0, -r * 0.05), r * 0.25, gc5])
+			1:   # pedras
+				cs.append([c + Vector2(-r * 0.25, r * 0.2), r * 0.45, gc5])
+				cs.append([c + Vector2(r * 0.3, r * 0.3), r * 0.35, gc5.darkened(0.15)])
+				cs.append([c + Vector2(-r * 0.35, 0), r * 0.12, Color(1, 1, 1, 0.25)])
+			_:   # raiz saindo do chão
+				for k in 7:
+					var f := float(k) / 6.0
+					cs.append([c + Vector2(sin(f * 4.0) * r * 0.3, r * 0.7 - f * r * 1.3), r * (0.22 - f * 0.1), gc5])
+		return _paint_circles(cs)
 	if kind == "colmeia":
 		var gc3: Color = HEAD_COLORS.colmeia[i]
 		match i:
@@ -1810,6 +1915,8 @@ func _cristal_float(ci: CanvasItem, w: float, h: float) -> void:
 
 # --- Canteiro de Flores: nuvens (tema "pantano")
 func _goo(ci: CanvasItem, w: float, h: float, layer: int) -> void:
+	if gstyle().get("under", false):
+		return   # debaixo da terra não tem nuvem
 	# Jardim de Aventuras: nuvens fofas passando (as mais perto um pouco maiores e mais claras)
 	var base: Color = [Color(1.0, 0.97, 0.92, 0.35), Color(1.0, 0.98, 0.94, 0.5)][layer]
 	if gstyle().has("cloud"):   # à noite / na chuva: nuvens de outra cor

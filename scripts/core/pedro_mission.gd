@@ -42,6 +42,14 @@ const LEVELS := [
 		"hazard": "mel",
 		"waves": [["vespinha", 3, "rola_mel", 3, "gosma", 2, "minhoca", 2], ["vespinha", 6, "rola_mel", 3, "olhudo", 2, "minhoca", 2],
 			["vespinha", 6, "rola_mel", 4, "olhudo", 3, "mastigador", 2, "minhoca", 3]]},
+	{"id": "8", "theme": "formigueiro", "group": "Grupo 2", "name": "Formigueiro por Dentro", "color": Color(0.95, 0.6, 0.35), "boss": "besouro_rino",
+		"hazard": "desmorona",
+		"waves": [["formiga_soldado", 2, "gosma", 4, "formiga_alada", 3, "larvinha", 2], ["formiga_soldado", 3, "gosma", 3, "formiga_alada", 4, "mastigador", 2, "larvinha", 2],
+			["formiga_soldado", 4, "gosma", 3, "formiga_alada", 5, "mastigador", 2, "larvinha", 3]]},
+	{"id": "9", "theme": "tunel", "group": "Grupo 2", "name": "Labirinto Subterrâneo", "color": Color(0.8, 0.65, 0.5), "boss": "toupeira",
+		"hazard": "paredes",
+		"waves": [["larvinha", 3, "morceguinho", 3, "minhoca_terra", 2, "gosma", 2], ["larvinha", 3, "morceguinho", 4, "mariposa", 2, "minhoca_terra", 2, "formiga_soldado", 2],
+			["larvinha", 4, "morceguinho", 4, "mariposa", 3, "minhoca_terra", 3, "formiga_soldado", 2, "mastigador", 2]]},
 ]
 
 const TYPES := {
@@ -67,7 +75,7 @@ const MAX_ENEMIES := 14
 ## Jardim de Aventuras: bichos que não voam (formiga, besouro) andam só no chão,
 ## a parte de baixo da tela. Lá em cima do chão é "longe": ficam menores; lá
 ## embaixo é "perto": ficam maiores (um pouco de perspectiva).
-const GROUND := ["gosma", "mastigador", "lagarta", "lesminha", "minhoca", "minhoca_terra", "caramujo", "sapo", "centopeia", "tatuzinho", "grilo", "mede_palmo", "rola_mel"]
+const GROUND := ["gosma", "mastigador", "lagarta", "lesminha", "minhoca", "minhoca_terra", "caramujo", "sapo", "centopeia", "tatuzinho", "grilo", "mede_palmo", "rola_mel", "formiga_soldado", "larvinha"]
 
 ## PROFUNDIDADE (eixo Z) dos bichos que voam: e.z de -1 (longe, atrás do plano
 ## do jogador) a +1 (perto, na frente da tela). Só no plano (|z| < Z_HIT) eles
@@ -2516,7 +2524,7 @@ func _update_enemy(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> v
 				e.vel = e.vel.normalized() * sp
 			"mastigador":
 				_update_biter(e, delta, ship)
-			"lagarta", "lesminha", "minhoca", "minhoca_terra", "mosquito", "caramujo", "sapo", "aranha", "centopeia", "passarinho", "tatuzinho", "grilo", "mariposa", "mede_palmo", "rola_mel", "vespinha":
+			"lagarta", "lesminha", "minhoca", "minhoca_terra", "mosquito", "caramujo", "sapo", "aranha", "centopeia", "passarinho", "tatuzinho", "grilo", "mariposa", "mede_palmo", "rola_mel", "vespinha", "formiga_soldado", "formiga_alada", "larvinha", "morceguinho":
 				GardenBugs.update(self, e, delta, area, ship)
 			_:
 				if type_pack.has(e.type):
@@ -2701,7 +2709,7 @@ func _update_boss(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> vo
 					_shoot(e.pos, to_ship.rotated(a) * 220.0, Color(0.75, 0.6, 1.0))
 				if e.phase == 2 and enemies.size() < MAX_ENEMIES:
 					spawn_enemy("cristal", e.pos, 0.0).t = 0.2
-		"lagarta_gigante", "sapo_guloso", "aranha_tecela", "gaviao", "morcego", "lesmao", "vespa_rainha":
+		"lagarta_gigante", "sapo_guloso", "aranha_tecela", "gaviao", "morcego", "lesmao", "vespa_rainha", "besouro_rino", "toupeira":
 			GardenBugs.update_boss(self, e, delta, area, ship, rate, to_ship)
 		_:
 			if type_pack.has(e.type):
@@ -2777,6 +2785,13 @@ const HIGH_REACH := 0.58   ## quem atira tem que estar acima disto para alcança
 ## Vento (Ninho no Alto): empurrão de lado durante a rajada (px/s).
 func wind_push() -> Vector2:
 	return GardenBugs.wind_push(self) if str(cur.get("hazard", "")) == "vento" else Vector2.ZERO
+
+
+## Labirinto: o inseto não atravessa as paredes de terra.
+func block_walls(prev: Vector2, now: Vector2) -> Vector2:
+	if not hazard.has("walls"):
+		return now
+	return GardenBugs.block_walls(self, prev, now)
 
 
 ## Teia (Árvore Velha): dentro dela o inseto anda devagar.
@@ -3316,6 +3331,14 @@ func _draw_enemy(ci: CanvasItem, e: Dictionary, c: Vector2, ship: Vector2, volum
 	var hit: float = clampf(e.flash / 0.12, 0.0, 1.0)
 	var sp = world.sprites if world and world.get("sprites") else null
 	var flash := Color(1.0 + 2.0 * hit, 1.0 + 2.0 * hit, 1.0 + 2.0 * hit, alpha)
+	if float(e.get("dig", 0.0)) > 0.0:   # toupeira cavando: some na terra; por baixo, só o montinho andando
+		var dg: float = e.dig
+		ci.draw_set_transform(c + Vector2(0, e.r * 0.7), 0.0, Vector2(1.0, 0.45))
+		ci.draw_circle(Vector2.ZERO, e.r * (0.5 + 0.4 * dg), Color(0.38, 0.26, 0.15, 0.9 * dg))
+		ci.draw_set_transform(Vector2.ZERO)
+		flash.a *= 1.0 - dg
+		if flash.a < 0.03:
+			return
 	if e.type in GardenBugs.THREAD:   # fio de teia até lá em cima
 		var top_y: float = c.y - (e.pos.y - world.play_area().position.y) - 10.0
 		ci.draw_line(Vector2(c.x, top_y), c + Vector2(0, -e.r * 0.3), Color(0.95, 0.95, 1.0, 0.55), 1.5)
@@ -4263,6 +4286,18 @@ func apply_snapshot(sn: Dictionary, co) -> void:
 			var gp: Vector2 = co.to_guest(Vector2(dpf[i], dpf[i + 1]))
 			drips.append({"x": gp.x, "y": gp.y, "t": dpf[i + 2], "fell": dpf[i + 3] > 0.5})
 		hazard.drips = drips
+		var walls: Array = []
+		var wlf: PackedFloat32Array = sn.get("wl", PackedFloat32Array())
+		for i in range(0, wlf.size() - 3, 4):
+			var wp: Vector2 = co.to_guest(Vector2(wlf[i], wlf[i + 1]))
+			walls.append({"x": wp.x, "gy": wp.y, "t": wlf[i + 2], "life": wlf[i + 3]})
+		if not walls.is_empty() or hazard.has("walls"):
+			hazard.walls = walls
+		var cracks: Array = []
+		var crf: PackedFloat32Array = sn.get("cr", PackedFloat32Array())
+		for i in range(0, crf.size() - 2, 3):
+			cracks.append({"x": co.to_guest(Vector2(crf[i], 0.0)).x, "t": crf[i + 1], "fell": crf[i + 2] > 0.5})
+		hazard.cracks = cracks
 	# raio de energia do anfitrião
 	var bm: Array = sn.get("bm", [])
 	if bm.size() == 5 and bm[0]:

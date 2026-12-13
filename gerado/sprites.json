@@ -17,6 +17,15 @@
 		"res": 0.8,
 		"seg": 0
 	},
+	"besouro_rino@64": {
+		"cell": 224,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_besouro_rino_64.png",
+		"frames": 12,
+		"res": 0.8,
+		"seg": 0
+	},
 	"caramujo@23": {
 		"cell": 107,
 		"cols": 8,
@@ -85,6 +94,42 @@
 		"cols": 12,
 		"dirs": 1,
 		"file": "sprite_disquinho_20.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
+	"formiga_alada@23": {
+		"cell": 107,
+		"cols": 24,
+		"dirs": 1,
+		"file": "sprite_formiga_alada_23.png",
+		"frames": 24,
+		"res": 1.0,
+		"seg": 0
+	},
+	"formiga_soldado@27": {
+		"cell": 123,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_formiga_soldado_27.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
+	"formiga_soldado_costas@27": {
+		"cell": 123,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_formiga_soldado_costas_27.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
+	"formiga_soldado_frente@27": {
+		"cell": 123,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_formiga_soldado_frente_27.png",
 		"frames": 12,
 		"res": 1.0,
 		"seg": 0
@@ -187,6 +232,33 @@
 		"frames": 12,
 		"res": 0.8,
 		"seg": 77
+	},
+	"larvinha@22": {
+		"cell": 101,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_larvinha_22.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
+	"larvinha_costas@22": {
+		"cell": 101,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_larvinha_costas_22.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
+	"larvinha_frente@22": {
+		"cell": 101,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_larvinha_frente_22.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
 	},
 	"lasca@12": {
 		"cell": 58,
@@ -357,6 +429,15 @@
 		"file": "sprite_morcego_64.png",
 		"frames": 12,
 		"res": 0.8,
+		"seg": 0
+	},
+	"morceguinho@25": {
+		"cell": 112,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_morceguinho_25.png",
+		"frames": 12,
+		"res": 1.0,
 		"seg": 0
 	},
 	"mosquito@18": {
@@ -537,6 +618,15 @@
 		"file": "sprite_tatuzinho_frente_22.png",
 		"frames": 12,
 		"res": 1.0,
+		"seg": 0
+	},
+	"toupeira@67": {
+		"cell": 232,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_toupeira_67.png",
+		"frames": 12,
+		"res": 0.8,
 		"seg": 0
 	},
 	"vespa_rainha@62": {

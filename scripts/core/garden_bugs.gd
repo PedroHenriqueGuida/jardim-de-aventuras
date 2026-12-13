@@ -37,6 +37,12 @@ const TYPES := {
 	# Colmeia e Vespeiro
 	"rola_mel": {"hp": 4, "r": 19.0, "speed": 55.0, "score": 30, "shoot": 0.0},
 	"vespinha": {"hp": 2, "r": 17.0, "speed": 210.0, "score": 20, "shoot": 3.4},
+	# Formigueiro por dentro
+	"formiga_soldado": {"hp": 5, "r": 21.0, "speed": 70.0, "score": 35, "shoot": 0.0},
+	"formiga_alada": {"hp": 2, "r": 18.0, "speed": 120.0, "score": 20, "shoot": 0.0},
+	# Labirinto subterrâneo
+	"larvinha": {"hp": 3, "r": 17.0, "speed": 0.0, "score": 25, "shoot": 0.0},
+	"morceguinho": {"hp": 2, "r": 19.0, "speed": 140.0, "score": 25, "shoot": 0.0},
 }
 const BOSSES := {
 	"lagarta_gigante": {"name": "Lagarta Gigante", "hp": 60, "r": 40.0, "score": 700},
@@ -46,17 +52,20 @@ const BOSSES := {
 	"morcego": {"name": "Morcegão", "hp": 105, "r": 56.0, "score": 1100},
 	"lesmao": {"name": "Lesmão de Lama", "hp": 115, "r": 58.0, "score": 1200},
 	"vespa_rainha": {"name": "Vespa-Rainha", "hp": 125, "r": 54.0, "score": 1300},
+	"besouro_rino": {"name": "Besouro-Rinoceronte", "hp": 135, "r": 56.0, "score": 1400},
+	"toupeira": {"name": "Toupeira", "hp": 150, "r": 58.0, "score": 1600},
 }
 ## Imagens a mais de um tipo (além de perfil/costas/frente): tatuzinho enrolado.
 const EXTRA_VIEWS := {"tatuzinho": ["tatuzinho_bola"]}
 ## Bichos que cada chefão solta (as imagens deles já ficam prontas antes da luta).
 const BOSS_SPAWNS := {"rainha": ["gosma"], "lagarta_gigante": ["lagarta", "minhoca"],
-	"sapo_guloso": ["mosquito"], "aranha_tecela": ["aranha"], "gaviao": ["passarinho"], "morcego": ["mariposa"], "lesmao": ["lesminha"], "vespa_rainha": ["vespinha"]}
+	"sapo_guloso": ["mosquito"], "aranha_tecela": ["aranha"], "gaviao": ["passarinho"], "morcego": ["mariposa"], "lesmao": ["lesminha"], "vespa_rainha": ["vespinha"],
+	"besouro_rino": ["formiga_soldado"], "toupeira": ["larvinha", "morceguinho"]}
 ## Penduradas num fio que vem lá de cima (o fio é uma linha só por bicho).
 const THREAD := ["aranha", "aranha_tecela"]
-const GROUND := ["lagarta", "lesminha", "minhoca", "minhoca_terra", "caramujo", "sapo", "centopeia", "tatuzinho", "grilo", "mede_palmo", "rola_mel"]
+const GROUND := ["lagarta", "lesminha", "minhoca", "minhoca_terra", "caramujo", "sapo", "centopeia", "tatuzinho", "grilo", "mede_palmo", "rola_mel", "formiga_soldado", "larvinha"]
 ## Parte de cada tipo que é "rasteira" (sempre na base da tela).
-const LOW := {"lesminha": 1.0, "minhoca": 1.0, "minhoca_terra": 1.0, "caramujo": 1.0, "centopeia": 1.0, "tatuzinho": 1.0, "grilo": 1.0, "mede_palmo": 1.0, "rola_mel": 1.0}
+const LOW := {"lesminha": 1.0, "minhoca": 1.0, "minhoca_terra": 1.0, "caramujo": 1.0, "centopeia": 1.0, "tatuzinho": 1.0, "grilo": 1.0, "mede_palmo": 1.0, "rola_mel": 1.0, "formiga_soldado": 1.0, "larvinha": 1.0}
 const COLORS := {
 	"lagarta": Color(0.5, 0.85, 0.3), "lesminha": Color(0.85, 0.6, 0.35), "minhoca": Color(1.0, 0.6, 0.65),
 	"lagarta_gigante": Color(0.45, 0.8, 0.28),
@@ -67,6 +76,8 @@ const COLORS := {
 	"grilo": Color(0.55, 0.62, 0.3), "mariposa": Color(0.85, 0.78, 0.6), "morcego": Color(0.55, 0.45, 0.7),
 	"mede_palmo": Color(0.6, 0.85, 0.3), "lesmao": Color(0.6, 0.48, 0.32),
 	"rola_mel": Color(0.3, 0.55, 0.65), "vespinha": Color(1.0, 0.8, 0.2), "vespa_rainha": Color(1.0, 0.7, 0.15),
+	"formiga_soldado": Color(0.75, 0.25, 0.15), "formiga_alada": Color(0.55, 0.3, 0.2), "besouro_rino": Color(0.45, 0.3, 0.2),
+	"larvinha": Color(0.95, 0.9, 0.78), "morceguinho": Color(0.5, 0.42, 0.62), "toupeira": Color(0.4, 0.38, 0.42),
 }
 ## Tipos desenhados de perfil que se viram para o jogador (e não para onde andam).
 const FACE_SHIP := ["mosquito", "sapo_guloso"]
@@ -91,7 +102,7 @@ static func update(m, e: Dictionary, delta: float, area: Rect2, ship: Vector2) -
 			if absf(e.vel.x) < 1.0:
 				e.vel.x = sp * (1.0 if fmod(e.seed, 2.0) < 1.0 else -1.0)
 			e.vel = Vector2(signf(e.vel.x) * sp * (0.7 + 0.3 * sin(m.time * 2.0 + e.seed)), depth_wander(m, e, sp))
-		"minhoca":
+		"minhoca", "larvinha":
 			_worm(m, e, delta, area)
 		"minhoca_terra":   # rasteja de lado lá embaixo da terra
 			if absf(e.vel.x) < 1.0:
@@ -183,6 +194,38 @@ static func update(m, e: Dictionary, delta: float, area: Rect2, ship: Vector2) -
 				e.pos = target
 			e.vel = (target - e.pos) / maxf(delta, 0.001)
 			e.vel = e.vel.limit_length(sp * 3.0)
+		"formiga_soldado":
+			# patrulha devagar; se o inseto passa baixinho perto, dispara de lado nele
+			e.fs = float(e.get("fs", 0.0)) - delta
+			if e.fs > 0.0:   # correndo
+				e.vel = Vector2(float(e.get("fdx", 1.0)) * sp * 3.4, 0.0)
+			else:
+				if absf(e.vel.x) < 1.0:
+					e.vel.x = sp * (1.0 if fmod(e.seed, 2.0) < 1.0 else -1.0)
+				e.vel = Vector2(signf(e.vel.x) * sp, depth_wander(m, e, sp))
+				if e.fs < -1.6 and absf(ship.x - e.pos.x) < 280.0 and ship.y > e.pos.y - 160.0:
+					e.fs = 0.8
+					e.fdx = signf(ship.x - e.pos.x)
+		"formiga_alada":
+			# voa em zigue-zague nervoso, em bando
+			e.goal_t -= delta
+			if e.goal_t <= 0.0:
+				e.goal_t = m.rng.randf_range(0.6, 1.3)
+				e.goal = ship.lerp(Vector2(m.rng.randf_range(area.position.x, area.end.x), m.rng.randf_range(area.position.y, area.position.y + area.size.y * 0.6)), 0.6)
+			e.vel = e.vel.lerp((e.goal - e.pos).limit_length(sp) + Vector2(sin(m.time * 9.0 + e.seed) * 60.0, 0), delta * 3.0)
+		"morceguinho":
+			# voa em ondas e de vez em quando dá um rasante no jogador
+			e.goal_t -= delta
+			if float(e.get("dive", 0.0)) > 0.0:
+				e.dive = float(e.dive) - delta
+				e.vel = e.vel.lerp((ship - e.pos).normalized() * sp * 2.3, delta * 2.5)
+			else:
+				if e.goal_t <= 0.0:
+					e.goal_t = m.rng.randf_range(1.2, 2.4)
+					e.goal = Vector2(m.rng.randf_range(area.position.x + 60, area.end.x - 60), m.rng.randf_range(area.position.y + 40, area.position.y + area.size.y * 0.5))
+					if m.rng.randf() < 0.4 and e.t > 2.0:
+						e.dive = 1.0
+				e.vel = e.vel.lerp((e.goal - e.pos).limit_length(sp) + Vector2(0, sin(m.time * 8.0 + e.seed) * 50.0), delta * 2.0)
 		"mariposa":
 			# atraída pela luz do inseto: chega perto e fica rodeando, tremendo
 			# as asas; de vez em quando dá uma volta maior
@@ -513,6 +556,91 @@ static func update_boss(m, e: Dictionary, delta: float, area: Rect2, ship: Vecto
 						for q in (2 if e.phase == 1 else 3):
 							if m.enemies.size() < PedroMission.MAX_ENEMIES:
 								m.spawn_enemy("vespinha", e.pos + Vector2(-50 + 50 * q, -20), 0.0).t = 0.2
+		"besouro_rino":
+			# Besouro-Rinoceronte: anda pesado pela metade de baixo; bate o pé
+			# (treme e a terra cai do teto) e dá uma chifrada correndo de lado
+			var st := str(e.get("rst", "anda"))
+			e.rt = float(e.get("rt", 3.0)) - delta
+			match st:
+				"anda":
+					e.goal = Vector2(area.get_center().x + sin(m.time * 0.45) * area.size.x * 0.34, area.position.y + area.size.y * 0.66)
+					e.max_speed = 140.0
+					e.accel = 2.0
+					if absf(e.vel.x) > 3.0:
+						e.face = signf(e.vel.x)
+					if e.cool <= 0.0:   # espinhos do chifre em leque
+						e.cool = 2.3 if e.phase == 1 else 1.7
+						var horn: Vector2 = e.pos + Vector2(float(e.get("face", 1.0)) * e.r * 0.9, -e.r * 0.5)
+						for k in 5:
+							m._shoot(horn, (ship - horn).normalized().rotated((k - 2) * 0.2) * 210.0, Color(0.85, 0.7, 0.45), 6.0)
+					if e.rt <= 0.0:
+						e.rst = "pisa"
+						e.rt = 0.9
+						e.face = -1.0 if ship.x < e.pos.x else 1.0
+				"pisa":   # treme no lugar e derruba terra do teto
+					e.goal = e.pos + Vector2(sin(m.time * 50.0) * 5.0, 0)
+					e.max_speed = 60.0
+					if e.rt <= 0.0:
+						e.rst = "chifrada"
+						e.rt = 1.3
+						_cave_in(m, area, 3 if e.phase == 1 else 5)
+				"chifrada":
+					e.goal = Vector2(area.position.x + 80.0 if float(e.face) < 0.0 else area.end.x - 80.0, e.pos.y)
+					e.max_speed = 640.0
+					e.accel = 6.0
+					if e.rt <= 0.0:
+						e.rst = "anda"
+						e.accel = 2.0
+						e.rt = m.rng.randf_range(4.0, 5.5) if e.phase == 1 else m.rng.randf_range(2.8, 3.8)
+						if e.phase == 2 and m.enemies.size() < PedroMission.MAX_ENEMIES:
+							m.spawn_enemy("formiga_soldado", e.pos + Vector2(-float(e.face) * 60.0, 20.0), 0.0).t = 0.2
+		"toupeira":
+			# Toupeira: cava por baixo (escondida: não leva tiro), aparece num
+			# montinho perto do jogador, joga terra para todo lado e cava de novo
+			var st := str(e.get("tst", "fora"))
+			e.tt = float(e.get("tt", 3.5)) - delta
+			match st:
+				"fora":
+					e.hide = false
+					e.goal = e.pos
+					e.max_speed = 40.0
+					if e.cool <= 0.0:
+						e.cool = 1.4 if e.phase == 1 else 1.0
+						var n := 9 if e.phase == 1 else 13
+						for k in n:   # leque de torrões para cima e para os lados
+							var a := -PI + PI * (k + 0.5) / n
+							m._shoot(e.pos + Vector2(0, -e.r * 0.4), Vector2.from_angle(a) * 190.0, Color(0.5, 0.36, 0.22), 7.0)
+					if e.tt <= 0.0:
+						e.tst = "cava"
+						e.tt = 0.6
+				"cava":   # afundando
+					e.dig = clampf(float(e.get("dig", 0.0)) + delta / 0.6, 0.0, 1.0)
+					if e.tt <= 0.0:
+						e.tst = "baixo"
+						e.hide = true
+						e.tt = 1.6 if e.phase == 1 else 1.1
+						e.mto = Vector2(clampf(ship.x + m.rng.randf_range(-120.0, 120.0), area.position.x + 80.0, area.end.x - 80.0),
+							clampf(ship.y + 60.0, area.position.y + area.size.y * 0.55, area.end.y - 70.0))
+				"baixo":   # anda por baixo da terra até o montinho novo
+					e.hide = true
+					e.dig = 1.0
+					e.goal = e.get("mto", e.pos)
+					e.max_speed = 520.0
+					if e.tt <= 0.0:
+						e.tst = "sobe"
+						e.tt = 0.5
+				"sobe":
+					e.hide = false
+					e.dig = clampf(float(e.get("dig", 1.0)) - delta / 0.5, 0.0, 1.0)
+					e.goal = e.pos
+					if e.tt <= 0.0:
+						e.tst = "fora"
+						e.dig = 0.0
+						e.tt = m.rng.randf_range(2.6, 3.6) if e.phase == 1 else m.rng.randf_range(1.8, 2.6)
+						if e.phase == 2:   # brava: chama morceguinhos e larvinhas
+							for q in 2:
+								if m.enemies.size() < PedroMission.MAX_ENEMIES:
+									m.spawn_enemy("morceguinho" if q == 0 else "larvinha", e.pos + Vector2(-60 + 120 * q, -20), 0.0).t = 0.2
 		"lesmao":
 			# Lesmão de Lama: escorrega pela metade de baixo, deixa um rastro de
 			# baba (gruda: o inseto fica lento em cima dela) e cospe bolas de lama
@@ -615,6 +743,100 @@ static func update_level(m, delta: float, area: Rect2, _ship: Vector2) -> void:
 			_storm(m, delta, area)
 		"mel":
 			_honey(m, delta, area)
+		"desmorona":
+			var hz: Dictionary = m.hazard
+			hz.t = float(hz.get("t", 4.0)) - delta
+			if hz.t <= 0.0:
+				hz.t = m.rng.randf_range(3.5, 5.5) if m.state == "wave" else m.rng.randf_range(5.0, 7.0)
+				_cave_in(m, area, 3)
+			_cave_tick(m, delta, area)
+		"paredes":
+			_walls(m, delta, area)
+	if m.hazard.has("cracks") and str(m.cur.get("hazard", "")) != "desmorona":
+		_cave_tick(m, delta, area)   # a chifrada do besouro também derruba terra
+
+
+## Formigueiro: terra caindo do teto. Antes, rachaduras e poeirinha lá em
+## cima onde vão cair; depois, os torrões (tiros grandes e lentos).
+static func _cave_in(m, area: Rect2, n: int) -> void:
+	var cr: Array = m.hazard.get("cracks", [])
+	var ship_x: float = m.world.ship_state.get("pos", area.get_center()).x if m.world else area.get_center().x
+	for k in n:
+		var x: float = (ship_x + m.rng.randf_range(-260.0, 260.0)) if k == 0 else m.rng.randf_range(area.position.x + 40.0, area.end.x - 40.0)
+		cr.append({"x": clampf(x, area.position.x + 30.0, area.end.x - 30.0), "t": 0.0})
+	m.hazard.cracks = cr
+
+
+static func _cave_tick(m, delta: float, area: Rect2) -> void:
+	var cr: Array = m.hazard.get("cracks", [])
+	for c in cr:
+		c.t += delta
+		if c.t >= 1.0 and not c.get("fell", false):
+			c.fell = true
+			for q in 3:
+				m._shoot(Vector2(float(c.x) + (q - 1) * 14.0, area.position.y + 8.0), Vector2(m.rng.randf_range(-15, 15), m.rng.randf_range(230.0, 290.0)), Color(0.48, 0.34, 0.2), 11.0 - q * 2.0)
+	m.hazard.cracks = cr.filter(func(c): return c.t < 1.4)
+
+
+## Labirinto: paredes de terra que fecham o túnel. Aparecem num lugar (antes a
+## terra treme ali), crescem de cima e de baixo deixando só uma passagem, e
+## depois voltam. O inseto não atravessa (World.block_walls).
+const WALL_W := 46.0
+const WALL_GAP := 190.0
+
+static func _walls(m, delta: float, area: Rect2) -> void:
+	var hz: Dictionary = m.hazard
+	hz.t = float(hz.get("t", 5.0)) - delta
+	var ws: Array = hz.get("walls", [])
+	for w in ws:
+		w.t += delta
+	hz.walls = ws.filter(func(w): return w.t < w.life)
+	if hz.t <= 0.0 and hz.walls.size() < 3:
+		hz.t = m.rng.randf_range(4.0, 6.5)
+		var ship: Vector2 = m.world.ship_state.get("pos", area.get_center()) if m.world else area.get_center()
+		var side := 1.0 if ship.x < area.get_center().x else -1.0
+		var x: float = clampf(ship.x + side * m.rng.randf_range(160.0, 320.0), area.position.x + 60.0, area.end.x - 60.0)
+		var gy: float = m.rng.randf_range(area.position.y + area.size.y * 0.25, area.end.y - area.size.y * 0.2)
+		hz.walls = hz.walls + [{"x": x, "gy": gy, "t": 0.0, "life": 7.0}]
+
+
+## Quanto a parede já fechou (0 = nada, 1 = toda): treme 0,8 s, cresce, fica, volta.
+static func wall_k(w: Dictionary) -> float:
+	var t: float = w.t
+	if t < 0.8:
+		return 0.0
+	if t < 1.4:
+		return (t - 0.8) / 0.6
+	if t > float(w.life) - 0.6:
+		return clampf((float(w.life) - t) / 0.6, 0.0, 1.0)
+	return 1.0
+
+
+## Os dois pedaços de uma parede (de cima e de baixo), em coordenadas do jogo.
+static func wall_rects(m, w: Dictionary) -> Array:
+	var area: Rect2 = m.world.play_area()
+	var k := wall_k(w)
+	if k <= 0.0:
+		return []
+	var gy: float = w.gy
+	var top_h := (gy - WALL_GAP / 2.0 - area.position.y) * k
+	var bot_h := (area.end.y - (gy + WALL_GAP / 2.0)) * k
+	return [Rect2(float(w.x) - WALL_W / 2.0, area.position.y, WALL_W, top_h),
+		Rect2(float(w.x) - WALL_W / 2.0, area.end.y - bot_h, WALL_W, bot_h)]
+
+
+static func block_walls(m, prev: Vector2, now: Vector2) -> Vector2:
+	for w in m.hazard.get("walls", []):
+		for r in wall_rects(m, w):
+			var rr: Rect2 = r.grow(14.0)
+			if rr.has_point(now):
+				if not rr.grow_individual(0, 0, 0, 0).has_point(Vector2(prev.x, now.y)):
+					now.x = prev.x   # vinha de lado: para na parede
+				elif now.y < rr.get_center().y:
+					now.y = rr.position.y - 0.5   # empurra para fora (em cima)
+				else:
+					now.y = rr.end.y + 0.5
+	return now
 
 
 ## Colmeia: gotas de mel pingam lá de cima (antes, um pinguinho aparece no
@@ -680,6 +902,7 @@ static func add_slime(m, pos: Vector2, kind := "") -> void:
 const DARK := 0.7          ## escuridão de sempre (0 = nada, 1 = preto)
 const DARK_CLOUD := 0.88    ## com a nuvem na frente da lua
 const RAIN_DARK := 0.3      ## dia de chuva: nublado
+const TUNNEL_DARK := 0.74   ## Labirinto: debaixo da terra
 
 static func _moon(m, delta: float) -> void:
 	var hz: Dictionary = m.hazard
@@ -704,6 +927,8 @@ static func _moon(m, delta: float) -> void:
 static func darkness(m) -> float:
 	if m.loading:
 		return 0.0
+	if str(m.cur.get("hazard", "")) == "paredes":   # Labirinto: túnel escuro
+		return TUNNEL_DARK
 	if str(m.cur.get("hazard", "")) == "raio":   # chuva: nublado (o raio clareia tudo)
 		return 0.0 if float(m.hazard.get("flash", 0.0)) > 0.12 else RAIN_DARK
 	if str(m.cur.get("hazard", "")) != "escuro":
@@ -839,6 +1064,29 @@ static func draw_level(m, ci: CanvasItem, origin: Vector2) -> void:
 		var sz2 := Vector2(SLIME_R * 2.2, SLIME_R * 1.0)
 		ci.draw_texture_rect(slime_tex(), Rect2(Vector2(sl.pos) - origin - sz2 / 2.0, sz2), false,
 			Color(1.6, 1.15, 0.25, 0.85 * a2) if str(sl.get("k", "")) == "mel" else Color(1, 1, 1, 0.8 * a2))
+	var ar: Rect2 = m.world.play_area() if m.world else Rect2()
+	for c in hz.get("cracks", []):   # rachadura e poeira caindo onde a terra vai desabar
+		if not c.get("fell", false):
+			var top := Vector2(float(c.x), ar.position.y) - origin
+			var bl := 0.4 + 0.4 * absf(sin(float(c.t) * 16.0))
+			ci.draw_polyline(PackedVector2Array([top + Vector2(-26, 2), top + Vector2(-10, 12), top + Vector2(0, 4), top + Vector2(12, 16), top + Vector2(26, 2)]), Color(0.15, 0.08, 0.03, bl), 3.0)
+			for q in 3:
+				PedroDraw.dot(ci, top + Vector2((q - 1) * 10.0, 14.0 + fmod(float(c.t) * 120.0 + q * 23.0, 60.0)), 2.5, Color(0.6, 0.45, 0.3, 0.8))
+	for w in hz.get("walls", []):   # paredes de terra do labirinto
+		if float(w.t) < 0.8:   # aviso: a terra treme e cai poeira na linha
+			var x0: float = float(w.x) - origin.x
+			var bl2 := 0.25 + 0.25 * absf(sin(float(w.t) * 20.0))
+			ci.draw_rect(Rect2(x0 - WALL_W / 2.0, ar.position.y - origin.y, WALL_W, ar.size.y), Color(0.55, 0.38, 0.2, bl2 * 0.5))
+			ci.draw_rect(Rect2(x0 - WALL_W / 2.0, float(w.gy) - WALL_GAP / 2.0 - origin.y, WALL_W, WALL_GAP), Color(0.0, 0.0, 0.0, 0.0))
+		for r in wall_rects(m, w):
+			var rr: Rect2 = r
+			rr.position -= origin
+			ci.draw_rect(rr, Color(0.36, 0.24, 0.14))
+			ci.draw_rect(Rect2(rr.position.x + 6.0, rr.position.y, 8.0, rr.size.y), Color(0.45, 0.32, 0.2))
+			for q in int(rr.size.y / 34.0):   # pedrinhas na terra
+				PedroDraw.dot(ci, rr.position + Vector2(14.0 + fmod(q * 17.0, 24.0), 16.0 + q * 34.0), 4.0, Color(0.5, 0.42, 0.34))
+			var edge_y: float = rr.end.y if rr.position.y <= ar.position.y - origin.y + 1.0 else rr.position.y
+			ci.draw_line(Vector2(rr.position.x - 3.0, edge_y), Vector2(rr.end.x + 3.0, edge_y), Color(0.25, 0.16, 0.08), 5.0)
 	for dp in hz.get("drips", []):   # pinguinho de mel aparecendo lá em cima (aviso)
 		if not dp.get("fell", false):
 			var top := Vector2(float(dp.x), m.world.play_area().position.y + 6.0) - origin
@@ -936,6 +1184,18 @@ static func draw(m, ci: CanvasItem, e: Dictionary, c: Vector2, hit: float) -> bo
 			_small_wasp(ci, c, r, t, hit)
 		"vespa_rainha":
 			_queen_wasp(ci, c, r, t, hit)
+		"formiga_soldado", "formiga_soldado_frente", "formiga_soldado_costas":
+			_soldier_ant(ci, c, r, t, hit)
+		"formiga_alada":
+			_winged_ant(ci, c, r, t, hit)
+		"besouro_rino":
+			_rhino(ci, c, r, t, hit)
+		"larvinha", "larvinha_frente", "larvinha_costas":
+			_grub(ci, c, r, t, hit)
+		"morceguinho":
+			_bat(ci, c, r, t, hit)
+		"toupeira":
+			_mole(ci, c, r, t, hit)
 		"tatuzinho_bola":
 			_pillbug(ci, c, r, t, hit, true)
 		_:
@@ -1734,3 +1994,104 @@ static func _queen_wasp(ci: CanvasItem, c: Vector2, r: float, t: float, hit: flo
 		ci.draw_set_transform(base + Vector2.from_angle(a) * r * 0.6, a, Vector2(1.0, 0.36))
 		ci.draw_circle(Vector2.ZERO, r * 0.62, Color(0.85, 0.92, 1.0, 0.3 if far else 0.5))
 		ci.draw_set_transform(Vector2.ZERO)
+
+
+# ================================================================ Grupo 2: Formigueiro e Labirinto
+
+## Formiga-soldado de perfil (para a direita): cabeçona com mandíbulas grandes.
+static func _soldier_ant(ci: CanvasItem, c: Vector2, r: float, t: float, hit: float) -> void:
+	var body := Color(0.7, 0.2, 0.12).lerp(Color.WHITE, hit)
+	var dark := body.darkened(0.45)
+	for k in 3:   # pernas
+		var x := c.x - r * 0.25 + k * r * 0.25
+		var sw := sin(t * 12.0 + k * 2.0) * r * 0.12
+		ci.draw_polyline(PackedVector2Array([Vector2(x, c.y), Vector2(x - r * 0.15 + sw, c.y + r * 0.3), Vector2(x - r * 0.05 + sw, c.y + r * 0.55)]), dark, 2.0)
+	_circle(ci, c + Vector2(-r * 0.6, r * 0.05), r * 0.42, body)   # abdômen
+	_circle(ci, c + Vector2(-r * 0.05, -r * 0.02), r * 0.22, body)
+	var hc := c + Vector2(r * 0.48, -r * 0.08)
+	_circle(ci, hc, r * 0.4, body.darkened(0.1))   # cabeçona
+	_eye(ci, hc + Vector2(r * 0.1, -r * 0.12), r * 0.1, Vector2.RIGHT)
+	var bite := 0.15 * sin(t * 8.0)
+	for sd in [-1.0, 1.0]:   # mandíbulas
+		ci.draw_colored_polygon(PackedVector2Array([hc + Vector2(r * 0.3, sd * r * 0.06), hc + Vector2(r * 0.8, sd * r * (0.22 + bite)), hc + Vector2(r * 0.85, sd * r * (0.08 + bite)), hc + Vector2(r * 0.32, sd * r * 0.16)]), dark)
+	ci.draw_polyline(PackedVector2Array([hc + Vector2(0, -r * 0.35), hc + Vector2(r * 0.2, -r * 0.7), hc + Vector2(r * 0.5, -r * 0.75)]), dark, 1.5)
+
+
+## Formiga alada vista de cima: corpinho escuro e asas transparentes batendo.
+static func _winged_ant(ci: CanvasItem, c: Vector2, r: float, t: float, hit: float) -> void:
+	var body := Color(0.45, 0.22, 0.12).lerp(Color.WHITE, hit)
+	var flap := 0.6 + 0.4 * sin(t * 40.0)
+	for sd in [-1.0, 1.0]:
+		ci.draw_set_transform(c + Vector2(sd * r * 0.45 * flap, -r * 0.1), sd * 0.3, Vector2(1.0, 0.4))
+		ci.draw_circle(Vector2.ZERO, r * 0.55, Color(0.9, 0.95, 1.0, 0.45))
+		ci.draw_set_transform(Vector2.ZERO)
+	_circle(ci, c + Vector2(0, r * 0.45), r * 0.3, body)
+	_circle(ci, c + Vector2(0, r * 0.05), r * 0.18, body)
+	_circle(ci, c + Vector2(0, -r * 0.3), r * 0.24, body)
+	for sd in [-1.0, 1.0]:
+		ci.draw_line(c + Vector2(sd * r * 0.08, -r * 0.45), c + Vector2(sd * r * 0.3, -r * 0.75), body.darkened(0.3), 1.5)
+
+
+## Besouro-Rinoceronte de perfil (para a direita): carapaça marrom brilhante e
+## o chifre enorme curvado para cima.
+static func _rhino(ci: CanvasItem, c: Vector2, r: float, t: float, hit: float) -> void:
+	var shell := Color(0.42, 0.26, 0.14).lerp(Color.WHITE, hit)
+	var dark := shell.darkened(0.5)
+	for k in 3:   # pernas fortes
+		var x := c.x - r * 0.45 + k * r * 0.4
+		var sw := sin(t * 8.0 + k * 2.0) * r * 0.1
+		ci.draw_polyline(PackedVector2Array([Vector2(x, c.y + r * 0.2), Vector2(x - r * 0.15 + sw, c.y + r * 0.5), Vector2(x + sw, c.y + r * 0.72)]), dark, 4.0)
+	ci.draw_set_transform(c + Vector2(-r * 0.2, 0), 0.0, Vector2(1.0, 0.72))
+	ci.draw_circle(Vector2.ZERO, r * 0.75, shell)
+	ci.draw_set_transform(Vector2.ZERO)
+	ci.draw_line(c + Vector2(-r * 0.2, -r * 0.54), c + Vector2(-r * 0.2, r * 0.5), dark, 2.0)   # risco das asas
+	_circle(ci, c + Vector2(-r * 0.45, -r * 0.3), r * 0.15, Color(1, 1, 1, 0.3))
+	var hc := c + Vector2(r * 0.55, -r * 0.05)
+	_circle(ci, hc, r * 0.34, shell.darkened(0.15))
+	var horn := PackedVector2Array([hc + Vector2(r * 0.1, -r * 0.2), hc + Vector2(r * 0.45, -r * 0.55), hc + Vector2(r * 0.5, -r * 1.05),
+		hc + Vector2(r * 0.62, -r * 0.5), hc + Vector2(r * 0.35, -r * 0.05)])
+	ci.draw_colored_polygon(horn, dark)
+	_eye(ci, hc + Vector2(r * 0.12, r * 0.02), r * 0.09, Vector2.RIGHT)
+
+
+## Larvinha branca (de besouro) que sai da terra: corpo em gomos curvado.
+static func _grub(ci: CanvasItem, c: Vector2, r: float, t: float, hit: float) -> void:
+	var body := Color(0.95, 0.9, 0.78).lerp(Color.WHITE, hit)
+	var base := c + Vector2(0, r * 0.85)
+	ci.draw_set_transform(base + Vector2(0, r * 0.05), 0.0, Vector2(1.0, 0.4))
+	ci.draw_circle(Vector2.ZERO, r * 0.7, Color(0.3, 0.2, 0.12))   # buraco
+	ci.draw_set_transform(Vector2.ZERO)
+	for k in 6:
+		var f := float(k) / 5.0
+		var p := base + Vector2(sin(f * PI * 0.9 + sin(t * 4.0) * 0.2) * r * 0.45, -f * r * 1.4)
+		_circle(ci, p, r * (0.42 - f * 0.1), body.darkened(0.06 * (k % 2)))
+	var hc := base + Vector2(sin(PI * 0.9) * r * 0.45, -r * 1.5)
+	_circle(ci, hc, r * 0.3, Color(0.75, 0.45, 0.2).lerp(Color.WHITE, hit))
+	_eye(ci, hc + Vector2(r * 0.08, 0), r * 0.07, Vector2.RIGHT)
+
+
+## Toupeira de frente: corpo cinza aveludado, mãozonas rosadas de cavar,
+## focinho estrela e olhinhos pequenos. Cavando (e.dig): afunda na terra.
+static func _mole(ci: CanvasItem, c: Vector2, r: float, t: float, hit: float) -> void:
+	var fur := Color(0.32, 0.3, 0.36).lerp(Color.WHITE, hit)
+	var pink := Color(0.95, 0.6, 0.65).lerp(Color.WHITE, hit)
+	ci.draw_set_transform(c + Vector2(0, r * 0.75), 0.0, Vector2(1.0, 0.3))
+	ci.draw_circle(Vector2.ZERO, r * 1.05, Color(0.35, 0.24, 0.14))   # montinho de terra
+	ci.draw_set_transform(Vector2.ZERO)
+	ci.draw_set_transform(c + Vector2(0, r * 0.1), 0.0, Vector2(0.95, 1.0))
+	ci.draw_circle(Vector2.ZERO, r * 0.75, fur)
+	ci.draw_set_transform(Vector2.ZERO)
+	_circle(ci, c + Vector2(-r * 0.25, -r * 0.35), r * 0.2, fur.lightened(0.08))
+	var dig := sin(t * 8.0) * 0.25
+	for sd in [-1.0, 1.0]:   # mãozonas cavando
+		var hp := c + Vector2(sd * r * 0.75, r * (0.25 + dig * sd * 0.3))
+		_circle(ci, hp, r * 0.3, pink)
+		for k in 4:
+			var cl := hp + Vector2.from_angle(-PI / 2.0 + sd * (0.3 + k * 0.35)) * r * 0.32
+			ci.draw_line(hp, cl, Color(0.95, 0.92, 0.85), 2.5)
+	_eye(ci, c + Vector2(-r * 0.2, -r * 0.25), r * 0.07, Vector2.DOWN)
+	_eye(ci, c + Vector2(r * 0.2, -r * 0.25), r * 0.07, Vector2.DOWN)
+	var nose := c + Vector2(0, -r * 0.02)
+	for k in 8:   # focinho estrela
+		_circle(ci, nose + Vector2.from_angle(TAU * k / 8.0) * r * 0.14, r * 0.07, pink)
+	_circle(ci, nose, r * 0.09, pink.darkened(0.2))

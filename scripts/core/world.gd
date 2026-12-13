@@ -1512,6 +1512,7 @@ func _update_ship(delta: float) -> void:
 	s.vel += accel * delta
 	s.vel *= pow(0.3, delta)
 	s.vel = s.vel.limit_length(SHIP_MAX_SPEED * k)
+	var prev_pos: Vector2 = s.pos
 	s.pos += s.vel * delta
 	if mission != null:
 		s.pos += mission.wind_push() * delta   # rajada de vento (Ninho no Alto)
@@ -1520,6 +1521,8 @@ func _update_ship(delta: float) -> void:
 		s.vel = s.vel.lerp(moved / maxf(delta, 0.001), 0.5).limit_length(SHIP_MAX_SPEED * k) * 0.15
 		s.last_dir = moved.normalized()
 	s.accel = accel.length() > 0.0 or moved.length() > 0.5
+	if mission != null:
+		s.pos = mission.block_walls(prev_pos, s.pos)   # Labirinto: paredes de terra não deixam passar
 
 	# limites da área útil (quica nas bordas)
 	var area: Rect2 = desktop.work_area()

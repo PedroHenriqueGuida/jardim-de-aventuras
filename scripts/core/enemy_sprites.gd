@@ -17,7 +17,7 @@ extends Node
 const FRAMES := 12
 ## Quem precisa de mais quadros (bate asa muito rápido): o dobro, no mesmo tempo.
 ## Mosquitos e vespas também: com 12 quadros a asa parecia bater devagar.
-const FRAMES_OF := {"sapo_guloso": 24, "mosquito": 24, "olhudo": 24, "mariposa": 24, "vespinha": 24, "vespa_rainha": 24, "caramujo": 8, "lesminha": 8}
+const FRAMES_OF := {"sapo_guloso": 24, "mosquito": 24, "olhudo": 24, "mariposa": 24, "vespinha": 24, "vespa_rainha": 24, "formiga_alada": 24, "caramujo": 8, "lesminha": 8}
 
 
 ## Quadros de um tipo (as vistas "_costas"/"_frente" seguem o bicho).
@@ -51,6 +51,7 @@ const ROTATE := {
 	"grilo": "side", "morcego": "face_r",
 	"mede_palmo": "side", "lesmao": "face_r",
 	"rola_mel": "side", "vespinha": "side", "vespa_rainha": "face_r",
+	"formiga_soldado": "side", "besouro_rino": "face_r", "larvinha": "side", "morceguinho": "side",
 }
 ## Tipos cujo olhar acompanha a nave (folha com 8 direções).
 const LOOKS := ["olho", "verme", "verme_colossal"]
