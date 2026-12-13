@@ -87,6 +87,15 @@ func setup(p_desktop, p_fx_layer: Control) -> void:
 	glow_on = bool(PedroSettings.get_value("jogo", "brilho", true))
 	# placar de cima e bombinhas em camadas próprias: cada uma com a sua
 	# transparência (apagam quando algo passa por baixo)
+	# tela em pé: pinta de preto as faixas de cima e de baixo (o cenário e o
+	# capim da frente passam um pouco da faixa do jogo); o placar vai por cima
+	_bars = Node2D.new()
+	_bars.name = "FaixasPretas"
+	_bars.draw.connect(func():
+		var o := fx_layer.get_global_rect().position
+		for r in desktop.band_bars() if desktop.has_method("band_bars") else []:
+			_bars.draw_rect(Rect2((r as Rect2).position - o, (r as Rect2).size), Color.BLACK))
+	fx_layer.add_child(_bars)
 	_hud_top = Node2D.new()
 	_hud_top.name = "PlacarDeCima"
 	_hud_top.draw.connect(func():
@@ -1022,6 +1031,26 @@ func play_area() -> Rect2:
 	return area
 
 
+## Onde fica o placar: a área do jogo, mas com a tela em pé ele vai para as
+## faixas pretas (o de cima para cima, as bombinhas para baixo) e não tampa nada.
+func hud_area() -> Rect2:
+	var a := play_area()
+	if mission == null or not desktop.has_method("band_bars"):
+		return a
+	var bars: Array = desktop.band_bars()
+	if bars.is_empty():
+		return a
+	var ks: Vector3 = mission.hud_scales(a.size)
+	var up := minf(70.0 * ks.x + 10.0, (bars[0] as Rect2).size.y)
+	var down := minf(86.0 * ks.y + 10.0, (bars[1] as Rect2).size.y)
+	return Rect2(a.position.x, a.position.y - up, a.size.x, a.size.y + up + down)
+
+
+## O placar está fora do jogo (faixas da tela em pé)?
+func hud_outside() -> bool:
+	return mission != null and desktop.has_method("band_bars") and not desktop.band_bars().is_empty()
+
+
 ## Toque: o arrasto é relativo, em qualquer lugar da tela.
 func touch_mode() -> bool:
 	return DisplayServer.is_touchscreen_available() or DesktopIcon.force_touch
@@ -1250,6 +1279,10 @@ func _process(delta: float) -> void:
 		if hk != _hud_top_key:
 			_hud_top_key = hk
 			_hud_top.queue_redraw()
+		var bk: Array = desktop.band_bars() if desktop.has_method("band_bars") else []
+		if bk != _bars_key:
+			_bars_key = bk
+			_bars.queue_redraw()
 		_hud_bombs.queue_redraw()
 		if mission != null:
 			_hud_top.modulate.a = 1.0 if mission.loading else mission.hud_top_alpha
@@ -1740,8 +1773,11 @@ func _input(event: InputEvent) -> void:
 		return
 	var idx: int = event.index
 	if event is InputEventScreenTouch and event.pressed:
-		if get_viewport().get_visible_rect().has_point(event.position):
+		if desktop.get_global_rect().has_point(event.position):
 			return   # dentro do jogo: caminho normal
+		for b in [_pause_btn, _talk_btn]:   # botões que moram na faixa (pausa, falar)
+			if b != null and b.visible and b.get_global_rect().has_point(event.position):
+				return
 		_bar_fingers[idx] = true
 	elif not _bar_fingers.has(idx):
 		return
@@ -1884,6 +1920,8 @@ func _draw_linked_edges(origin: Vector2) -> void:
 var _shadow: Node2D
 var _hud: Node2D
 var _hud_top: Node2D
+var _bars: Node2D
+var _bars_key := []
 var _dark: ColorRect
 var _dark_now := 0.0
 
@@ -2307,6 +2345,8 @@ func _on_fx_draw() -> void:
 		_pause_btn.custom_minimum_size = Vector2(ps, ps)
 		_pause_btn.size = Vector2(ps, ps)
 		_pause_btn.position = Vector2(14.0, 14.0)
+		if hud_outside():   # tela em pé: na faixa de cima, junto do placar
+			_pause_btn.position.y = hud_area().position.y - _overlay.get_global_rect().position.y + 10.0
 		_talk_btn.visible = in_m and chat != null and chat.can_talk() and not is_paused()
 		_talk_btn.position = _pause_btn.position + Vector2(ps + 12.0, (ps - _talk_btn.size.y) / 2.0)
 

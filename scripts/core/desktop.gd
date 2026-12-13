@@ -181,6 +181,7 @@ func _power_on() -> void:
 ## Deitada: o jogo ocupa a tela toda, como antes.
 var _portrait_fit := false
 var _root_hooked := false
+var _band_hooked := false
 
 func _update_rotate_hint() -> void:
 	var win := get_window()
@@ -198,13 +199,48 @@ func _update_rotate_hint() -> void:
 	var ws := Vector2(DisplayServer.window_get_size())
 	var portrait := ws.y > ws.x * 1.05
 	if portrait == _portrait_fit:
+		_layout_band()
 		return
 	_portrait_fit = portrait
-	win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP if portrait else Window.CONTENT_SCALE_ASPECT_EXPAND
+	# Em pé, a tela toda é do Godot (EXPAND) e o jogo fica numa faixa deitada no
+	# meio (_layout_band). As faixas pretas de cima e de baixo ficam livres
+	# para o placar (o jogo desenha lá) e, no futuro, propaganda.
+	win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+	RenderingServer.set_default_clear_color(Color.BLACK)
 	# força o Godot a refazer a escala agora (no navegador só refazia no próximo giro)
 	var cs := win.content_scale_size
 	win.content_scale_size = cs + Vector2i(1, 0)
 	win.content_scale_size = cs
+	_layout_band.call_deferred()
+
+
+## Tela em pé: o jogo (este nó inteiro) numa faixa 16:9 no meio da altura;
+## deitada: a tela toda, como antes.
+func _layout_band() -> void:
+	if not _band_hooked:
+		_band_hooked = true
+		get_viewport().size_changed.connect(_layout_band)
+	var vr := get_viewport().get_visible_rect()
+	if _portrait_fit:
+		var bh := minf(vr.size.y, vr.size.x * 9.0 / 16.0)
+		var want := Rect2(vr.position + Vector2(0, (vr.size.y - bh) / 2.0), Vector2(vr.size.x, bh))
+		if get_global_rect().is_equal_approx(want) and anchor_right == 0.0:
+			return
+		set_anchors_preset(Control.PRESET_TOP_LEFT)
+		position = want.position
+		size = want.size
+	elif anchor_right != 1.0 or anchor_bottom != 1.0 or position != Vector2.ZERO:
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+## Retângulo (global) das faixas livres em cima e embaixo do jogo (tela em pé).
+func band_bars() -> Array:
+	if not _portrait_fit:
+		return []
+	var vr := get_viewport().get_visible_rect()
+	var g := get_global_rect()
+	return [Rect2(vr.position.x, vr.position.y, vr.size.x, g.position.y - vr.position.y),
+		Rect2(vr.position.x, g.end.y, vr.size.x, vr.end.y - g.end.y)]
 
 
 

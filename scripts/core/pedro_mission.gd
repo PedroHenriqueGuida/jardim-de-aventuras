@@ -1429,8 +1429,8 @@ func use_bomb(center := Vector2.INF) -> bool:
 
 ## Centro dos ícones de bomba no canto de baixo à esquerda (coordenadas globais).
 func bomb_slots() -> Array:
-	var area: Rect2 = world.play_area()
-	var kb := hud_scales(area.size).y
+	var area: Rect2 = world.hud_area()
+	var kb := hud_scales(world.play_area().size).y
 	var out: Array = []
 	for k in bombs:
 		out.append(Vector2(area.position.x + (38.0 + k * BOMB_SPACING) * kb, area.end.y - 40.0 * kb))
@@ -2107,8 +2107,8 @@ func _inv_right(area_local: Rect2) -> Vector2:
 func try_inventory_tap(pt: Vector2) -> bool:
 	if world == null or not state in ["wave", "pause", "boss", "bonus", "intro", "boss_dying"]:
 		return false
-	var area: Rect2 = world.play_area()
-	var k := hud_scales(area.size).x
+	var area: Rect2 = world.hud_area()
+	var k := hud_scales(world.play_area().size).x
 	var origin: Vector2 = world.fx_layer.get_global_rect().position
 	var al := Rect2((area.position - origin) / k, area.size / k)
 	var p := (pt - origin) / k
@@ -3979,7 +3979,7 @@ func hud_top_key() -> Array:
 	var pop := Time.get_ticks_msec() - _sel_ms < 320
 	return [score, my_score, run_total, lives, wave, state, cur.name, ceili(maxf(timer, 0.0)), sweets,
 		weapon, int(weapon_t * 8.0), inventory.duplicate(), _inv_key(), shield, Time.get_ticks_msec() if pop else 0,
-		world.play_area(), hud_scale]
+		world.hud_area(), hud_scale]
 
 
 func _inv_key() -> Array:
@@ -4016,8 +4016,8 @@ const HUD_ALPHA_COVERED := 0.22
 
 
 func hud_top_rects() -> Array:
-	var area: Rect2 = world.play_area()
-	var k := hud_scales(area.size).x
+	var area: Rect2 = world.hud_area()
+	var k := hud_scales(world.play_area().size).x
 	var hearts := maxi(LIVES, lives)
 	var slots := inventory.size() + (1 if weapon != "" else 0) + (1 if shield else 0)
 	var right_w := (40.0 + hearts * 30.0 + slots * 40.0 + 40.0) * k
@@ -4026,8 +4026,8 @@ func hud_top_rects() -> Array:
 
 
 func hud_bombs_rect() -> Rect2:
-	var area: Rect2 = world.play_area()
-	var kb := hud_scales(area.size).y
+	var area: Rect2 = world.hud_area()
+	var kb := hud_scales(world.play_area().size).y
 	return Rect2(area.position.x, area.end.y - 80.0 * kb, (38.0 + maxi(bombs, 1) * BOMB_SPACING) * kb, 80.0 * kb)
 
 
@@ -4044,13 +4044,17 @@ func _covered(rects: Array, ship: Vector2) -> bool:
 
 func _update_hud_fade(delta: float, ship: Vector2) -> void:
 	var k := clampf(delta * 8.0, 0.0, 1.0)
+	if world.hud_outside():   # tela em pé: o placar está nas faixas, nunca tampa nada
+		hud_top_alpha = lerpf(hud_top_alpha, HUD_ALPHA, k)
+		hud_bombs_alpha = lerpf(hud_bombs_alpha, HUD_ALPHA, k)
+		return
 	hud_top_alpha = lerpf(hud_top_alpha, HUD_ALPHA_COVERED if _covered(hud_top_rects(), ship) else HUD_ALPHA, k)
 	hud_bombs_alpha = lerpf(hud_bombs_alpha, 0.35 if _covered([hud_bombs_rect()], ship) else HUD_ALPHA, k)
 
 
 func _draw_hud(ci: CanvasItem, origin: Vector2, hk: float) -> void:
 	var font := ThemeDB.fallback_font
-	var area: Rect2 = world.play_area()
+	var area: Rect2 = world.hud_area()
 	area.position -= origin
 	area = Rect2(area.position / hk, area.size / hk)
 	var lc: Color = cur.color
