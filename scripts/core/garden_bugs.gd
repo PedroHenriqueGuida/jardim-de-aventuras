@@ -788,8 +788,15 @@ static func _walls(m, delta: float, area: Rect2) -> void:
 	var hz: Dictionary = m.hazard
 	hz.t = float(hz.get("t", 5.0)) - delta
 	var ws: Array = hz.get("walls", [])
+	var bg = m._bg()
 	for w in ws:
 		w.t += delta
+		# presa no chão onde nasceu: anda junto com o cenário quando a câmera mexe
+		# (como os bichos do chão), em vez de ficar grudada na tela
+		if bg and w.has("g"):
+			var sp: Vector2 = bg.ground_to_screen(w.g)
+			w.x = sp.x
+			w.gy = float(w.gy0) + (sp.y - Vector2(w.g).y)
 	hz.walls = ws.filter(func(w): return w.t < w.life)
 	if hz.t <= 0.0 and hz.walls.size() < 3:
 		hz.t = m.rng.randf_range(4.0, 6.5)
@@ -797,7 +804,13 @@ static func _walls(m, delta: float, area: Rect2) -> void:
 		var side := 1.0 if ship.x < area.get_center().x else -1.0
 		var x: float = clampf(ship.x + side * m.rng.randf_range(160.0, 320.0), area.position.x + 60.0, area.end.x - 60.0)
 		var gy: float = m.rng.randf_range(area.position.y + area.size.y * 0.25, area.end.y - area.size.y * 0.2)
-		hz.walls = hz.walls + [{"x": x, "gy": gy, "t": 0.0, "life": 7.0}]
+		var wall := {"x": x, "gy": gy, "gy0": gy, "t": 0.0, "life": 7.0}
+		var bg2 = m._bg()
+		if bg2 and bg2.ground_active():   # o ponto do chão (lá na frente) onde ela caiu
+			var foot := Vector2(x, area.end.y - 10.0)
+			wall.g = bg2.screen_to_ground(foot, foot)
+			wall.gy0 = gy - (bg2.ground_to_screen(wall.g).y - Vector2(wall.g).y)
+		hz.walls = hz.walls + [wall]
 
 
 ## Quanto a parede já fechou (0 = nada, 1 = toda): treme 0,8 s, cresce, fica, volta.
