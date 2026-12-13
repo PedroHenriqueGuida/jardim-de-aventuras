@@ -1385,6 +1385,10 @@ func _update_projectiles(delta: float, bounds: Rect2) -> void:
 		# Jardim: flores (o tiro acaba nelas; a flor balança e solta pétalas)
 		if not hit and not bounced and mission != null and not p.get("remote", false) and desktop and desktop.mission_bg:
 			var fi: int = desktop.mission_bg.flower_hit(p.pos, p.pos + step)
+			# flor com bicho do lado (minhoca saindo junto do cogumelo...): o tiro
+			# passa por ela e vai no bicho; senão o bicho ficava "escondido" atrás
+			if fi >= 0 and mission.enemy_near(desktop.mission_bg.flower_center(fi), FLOWER_SHIELD_R):
+				fi = -1
 			if fi >= 0:
 				var fc: Vector2 = desktop.mission_bg.flower_center(fi)
 				desktop.mission_bg.bump_flower(fi, p.vel)
@@ -1788,6 +1792,9 @@ func _input(event: InputEvent) -> void:
 	_on_overlay_input(ev)
 	get_viewport().set_input_as_handled()
 
+
+## Distância (além do raio do bicho) em que uma flor/cogumelo deixa de segurar o tiro.
+const FLOWER_SHIELD_R := 70.0
 
 var _last_ptr := Vector2.INF
 var _pilot_finger := -1      ## índice do dedo que pilota (-1 = nenhum)

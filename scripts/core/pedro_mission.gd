@@ -815,6 +815,14 @@ func _win() -> void:
 
 ## Um tiro do jogador passou por `pt`. Devolve true se acertou alguém.
 ## `proj` = o tiro (o laser atravessa: lembra quem já acertou).
+## Tem bicho (mesmo escondido na terra) perto deste ponto?
+func enemy_near(pt: Vector2, dist: float) -> bool:
+	for e in enemies:
+		if e.t > 0.3 and pt.distance_to(e.pos) < dist + float(e.r):
+			return true
+	return false
+
+
 func hit_enemy(pt: Vector2, dir: Vector2, proj := {}) -> bool:
 	for i in range(enemies.size() - 1, -1, -1):
 		var e: Dictionary = enemies[i]
@@ -2371,6 +2379,12 @@ func spawn_enemy(type: String, pos: Vector2, delay := 0.0) -> Dictionary:
 				e.under = true
 			if type == "minhoca":   # minhoca: bem na base, no último pedacinho do chão
 				e.pos.y = a.end.y - e.r0 * rng.randf_range(1.8, 2.4)
+		if type in ["minhoca", "larvinha"]:   # ficam paradas: longe das flores/cogumelos (não "se escondem" atrás)
+			var bg = world.desktop.mission_bg if world.desktop else null
+			for k in 8:
+				if bg == null or bg.flower_hit(e.pos - Vector2(60, 0), e.pos + Vector2(60, 0)) < 0:
+					break
+				e.pos.x = rng.randf_range(a.position.x + 40.0, a.end.x - 40.0)
 		e.gpos = e.pos   # nasce num ponto do chão (sem câmera)
 		_ground(e, a)
 	enemies.append(e)
