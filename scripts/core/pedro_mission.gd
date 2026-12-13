@@ -340,6 +340,7 @@ func is_ghost() -> bool:
 	return group_mode() and lives <= 0
 var bolts: Array = []      ## relâmpagos desenhados por um instante
 var beam_seen := -99.0     ## último quadro em que o raio de energia estava ligado
+var _beam_frame_n := -99   ## número do quadro em que o raio foi ligado por último
 var beam_from := Vector2.ZERO
 var beam_dir := Vector2.UP
 var _beam_tick := 0.0
@@ -426,6 +427,7 @@ func start(p_world, p_game, p_level: int, seed := -1, p_carry := {}) -> void:
 	bomb_fx.clear()
 	bolts.clear()
 	beam_seen = -99.0
+	_beam_frame_n = -99
 	sweets = 0
 	loot_got = 0
 	popups.clear()
@@ -1308,12 +1310,21 @@ static func draw_reflector(ci: CanvasItem, c: Vector2, left: float, t: float, al
 ## O mundo chama a cada quadro em que o Raio de energia está atirando.
 func beam_frame(from: Vector2, dir: Vector2) -> void:
 	beam_seen = time
+	_beam_frame_n = Engine.get_process_frames()
 	beam_from = from
 	beam_dir = dir
 
 
+## O raio está ligado? Conta em QUADROS (ligado neste quadro ou no anterior),
+## não em tempo: com o jogo lento (chuva, celular fraco: menos de ~17 quadros
+## por segundo) os 0,06 s passavam entre um quadro e outro e o raio sumia da
+## tela mas continuava queimando os bichos.
 func beam_on() -> bool:
-	return time - beam_seen < 0.06 and weapon == "feixe" and ship_alive()
+	if weapon != "feixe" or not ship_alive():
+		return false
+	if replica:   # convidado: vem pela rede, devagar
+		return time - beam_seen < 0.25
+	return Engine.get_process_frames() - _beam_frame_n <= 1
 
 
 func _update_beam(delta: float) -> void:
