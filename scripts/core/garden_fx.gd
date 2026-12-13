@@ -69,6 +69,28 @@ static func tex(kind: String) -> Texture2D:
 				for x in 16:
 					var d := absf((x + 0.5 - 8.0) / 8.0) + absf((y + 0.5 - 4.0) / 4.0)
 					img.set_pixel(x, y, Color(1, 1, 1, clampf((1.0 - d) * 3.0, 0.0, 1.0)))
+		"flare_disc", "flare_ring", "flare_hex", "rays":   # brilho do sol (flare de lente)
+			var S := 128 if kind == "rays" else 64
+			img = Image.create(S, S, false, Image.FORMAT_RGBA8)
+			for y in S:
+				for x in S:
+					var v := Vector2(x + 0.5, y + 0.5) - Vector2(S, S) / 2.0
+					var d := v.length() / (S * 0.5)
+					var al := 0.0
+					match kind:
+						"flare_disc":   # disco macio, um pouco mais forte na borda
+							al = clampf((1.0 - d) * 3.0, 0.0, 1.0) * (0.55 + 0.45 * smoothstep(0.5, 0.9, d))
+						"flare_ring":   # anel fino e macio
+							al = clampf(1.0 - absf(d - 0.82) / 0.1, 0.0, 1.0)
+						"flare_hex":    # hexágono macio (o diafragma da câmera)
+							var ang := fposmod(atan2(v.y, v.x), TAU / 6.0) - TAU / 12.0
+							var hd := d * cos(ang) / cos(TAU / 12.0)
+							al = clampf((0.92 - hd) * 8.0, 0.0, 1.0) * 0.8
+						"rays":         # raios finos saindo do meio, sumindo para fora
+							var ang2 := atan2(v.y, v.x)
+							var st := pow(absf(sin(ang2 * 9.0)) * 0.6 + absf(sin(ang2 * 5.0 + 1.3)) * 0.4, 6.0)
+							al = st * clampf(1.0 - d, 0.0, 1.0) * clampf(d * 4.0, 0.0, 1.0)
+					img.set_pixel(x, y, Color(1, 1, 1, al))
 		"streak":   # risco de gota de chuva (fino e comprido, some nas pontas)
 			img = Image.create(4, 32, false, Image.FORMAT_RGBA8)
 			for y in 32:

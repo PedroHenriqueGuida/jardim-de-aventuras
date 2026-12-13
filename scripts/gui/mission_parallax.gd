@@ -198,6 +198,10 @@ func _process(delta: float) -> void:
 	if world and world.is_ship_flying():
 		aim = (world.ship_state.pos - get_global_rect().get_center()) * CAM_RANGE
 	_follow(aim, delta)
+	if _flare != null:
+		if _flare.get_index() != get_child_count() - 1:
+			move_child(_flare, -1)   # por cima de todas as camadas do cenário
+		_flare.queue_redraw()
 	_place_layers()
 
 
@@ -273,6 +277,9 @@ var _live_vps: Array = []   ## telas escondidas vivas (as camadas usam a textura
 
 
 func _clear_layers() -> void:
+	if _flare != null and is_instance_valid(_flare):
+		_flare.queue_free()
+	_flare = null
 	for vp in _live_vps:
 		if is_instance_valid(vp):
 			vp.queue_free()
@@ -418,6 +425,8 @@ func _build_layers() -> void:
 				_add_rain(_layers[-1])   # chuva: gotas caindo e respingos (partículas, na placa de vídeo)
 			else:
 				_add_pollen(_layers[-1])
+			if _day_theme():
+				_add_flare()
 		"nebulosa":
 			_layer(_grad_sky.bind(Color(0.05, 0.01, 0.1), Color(0.14, 0.03, 0.2)))
 			_layer(_stars.bind(Color(1.0, 0.85, 1.0)), 0.1, 8.0)
@@ -1091,6 +1100,64 @@ func _add_rain(l: Node2D) -> void:
 	splash.position = Vector2(size.x / 2.0, size.y * 0.78)
 	splash.modulate = Color(0.85, 0.95, 1.0, 0.7)
 	l.add_child(splash)
+
+
+# ---------------------------------------------------------------- brilho do sol nas fases de dia
+# Flare de lente: raios girando devagar em volta do sol e uma fileira de
+# círculos/anéis/hexágonos coloridos na linha do sol até o "centro da lente",
+# que anda com a câmera (mexer o inseto mexe o flare). Tudo imagens prontas
+# somadas à tela (ADD), ~10 quadradinhos: quase de graça.
+var _flare: Node2D
+const FLARE_GHOSTS := [   # [posição na linha (0 = sol, 1 = centro), tamanho, imagem, cor]
+	[0.35, 26.0, "flare_hex", Color(0.55, 0.9, 1.0, 0.16)],
+	[0.55, 14.0, "flare_disc", Color(1.0, 0.85, 0.5, 0.22)],
+	[0.8, 46.0, "flare_ring", Color(0.75, 1.0, 0.6, 0.14)],
+	[1.05, 20.0, "flare_hex", Color(1.0, 0.6, 0.8, 0.16)],
+	[1.3, 60.0, "flare_disc", Color(0.6, 0.75, 1.0, 0.1)],
+	[1.55, 12.0, "flare_disc", Color(1.0, 1.0, 0.8, 0.25)],
+	[1.85, 90.0, "flare_ring", Color(1.0, 0.7, 0.45, 0.1)],
+]
+
+
+func _day_theme() -> bool:
+	return current_theme() in ["pantano", "horta", "lago", "arvore", "ninho", "colmeia"]
+
+
+func _add_flare() -> void:
+	_flare = Node2D.new()
+	_flare.name = "BrilhoDoSol"
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_flare.material = add
+	_flare.draw.connect(_draw_flare)
+	add_child(_flare)
+
+
+func _draw_flare() -> void:
+	var gs := gstyle()
+	var sun := size * Vector2(gs.sun[0])
+	var lens := size / 2.0 - cam * 0.9   # o centro da "lente" anda com a câmera
+	var axis := lens - sun
+	var a := 1.0
+	if world and world.get("light_mode"):
+		a = 0.7
+	# raios em volta do sol (duas camadas girando para lados opostos)
+	var rays := GardenFX.tex("rays")
+	for k in 2:
+		var rot := time * (0.05 if k == 0 else -0.035) + k * 0.4
+		var sz := (260.0 if k == 0 else 190.0)
+		_flare.draw_set_transform(sun, rot, Vector2.ONE)
+		_flare.draw_texture_rect(rays, Rect2(-sz, -sz, sz * 2.0, sz * 2.0), false, Color(1.0, 0.95, 0.75, (0.22 if k == 0 else 0.16) * a))
+	_flare.draw_set_transform(Vector2.ZERO)
+	_flare.draw_texture_rect(GardenFX.tex("flare_disc"), Rect2(sun - Vector2(110, 110), Vector2(220, 220)), false, Color(1.0, 0.95, 0.7, 0.25 * a))
+	# os "fantasmas" da lente, na linha do sol até o outro lado do centro
+	var pulse := 0.85 + 0.15 * sin(time * 0.7)
+	for g in FLARE_GHOSTS:
+		var p: Vector2 = sun + axis * float(g[0])
+		var r: float = g[1]
+		var col: Color = g[3]
+		col.a *= a * pulse
+		_flare.draw_texture_rect(GardenFX.tex(g[2]), Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), false, col)
 
 
 ## O jogador trocou GPU/CPU: refaz os emissores do cenário.
