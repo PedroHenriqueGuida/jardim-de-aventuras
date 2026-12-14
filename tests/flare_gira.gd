@@ -27,14 +27,23 @@ func _run() -> void:
 		w.mission.enemies.clear()
 		w.ship_state.pos = a.position + a.size * Vector2(0.12, 0.55)
 	root.get_texture().get_image().save_png("/tmp/cmp/fl_esq.png")
+	print("esq cobre=", _cover(d))
 	for k in 40:
 		await process_frame
 		w.mission.enemies.clear()
 		w.ship_state.pos = a.position + a.size * Vector2(0.12 + 0.76 * k / 40.0, 0.55)
 	root.get_texture().get_image().save_png("/tmp/cmp/fl_meio.png")
+	print("meio cobre=", _cover(d))
 	for k in 300:
 		await process_frame
 		w.mission.enemies.clear()
 		w.ship_state.pos = a.position + a.size * Vector2(0.88, 0.55)
 	root.get_texture().get_image().save_png("/tmp/cmp/fl_dir.png")
+	print("dir cobre=", _cover(d))
 	quit()
+func _cover(d) -> String:
+	var out := ""
+	for n in d.find_children("*", "", true, false):
+		if "_flare_cover" in n and n.get("_flare") != null:
+			out += "%.2f " % n._flare_cover
+	return out

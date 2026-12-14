@@ -280,6 +280,8 @@ func _clear_layers() -> void:
 	if _flare != null and is_instance_valid(_flare):
 		_flare.queue_free()
 	_flare = null
+	_trunk_layer = null
+	_flare_cover = 0.0
 	for vp in _live_vps:
 		if is_instance_valid(vp):
 			vp.queue_free()
@@ -397,6 +399,7 @@ func _build_layers() -> void:
 				_layer(func(ci, w, h): _ridge(ci, w, h, 2, gs.ridges[2]); _branch(ci, w, h), 0.85, 14.0, 0, true)
 			elif gs.get("trunks", false):   # árvore velha: troncos enormes lá atrás
 				_layer(func(ci, w, h): _trunks(ci, w, h); _ridge(ci, w, h, 2, gs.ridges[2]), 0.85, 14.0, 0, true)
+				_trunk_layer = _layers[-1]
 			elif gs.get("under", false):   # debaixo da terra: câmaras / túneis na parede de trás
 				_layer(func(ci, w, h): _ridge(ci, w, h, 2, gs.ridges[2]); _burrows(ci, w, h), 0.85, 14.0, 0, true)
 			elif gs.get("hive", false):   # colmeia: a colmeia pendurada e favos lá atrás
@@ -849,6 +852,64 @@ func _trunks(ci: CanvasItem, w: float, h: float) -> void:
 			PedroDraw.dot(ci, lp + Vector2(-tw * 0.15, -tw * 0.2), tw * 0.45, Color(0.32, 0.48, 0.22))
 
 
+## Formas que tampam o sol na camada dos troncos (as mesmas de _trunks):
+## círculos [centro, raio] e os troncos. Feito uma vez por tamanho de tela.
+var _trunk_layer: Node2D
+var _cover_shapes: Array = []
+var _cover_size := Vector2.ZERO
+var _flare_cover := 0.0   ## quanto da árvore está na frente do sol (0..1), suave
+
+func _trunk_shapes(w: float, h: float) -> Array:
+	if _cover_size == Vector2(w, h):
+		return _cover_shapes
+	_cover_size = Vector2(w, h)
+	var circles: Array = []
+	var quads: Array = []
+	for t in [[0.25, 0.16], [0.68, 0.2]]:
+		var x: float = w * t[0]
+		var tw: float = w * t[1] * 0.5
+		var ty := tw * 1.2
+		quads.append(PackedVector2Array([Vector2(x - tw * 0.8, ty), Vector2(x + tw * 0.8, ty), Vector2(x + tw * 1.3, h * (0.62 - (OLD_H - GROUND_H))), Vector2(x - tw * 1.3, h * (0.62 - (OLD_H - GROUND_H)))]))
+		for sd in [-1.0, 1.0]:
+			var b0 := Vector2(x + sd * tw * 0.7, tw * 1.4 + h * 0.1)
+			var b1 := b0 + Vector2(sd * w * 0.15, -h * 0.08)
+			for k in 4:
+				circles.append([b0.lerp(b1, 0.4 + k * 0.2) + Vector2(0, -12), 34.0 - k * 4.0])
+		for k in 9:
+			var lp := Vector2(x + (k - 4) * tw * 0.45, tw * 1.05 + h * 0.03 + sin(k * 2.3) * h * 0.03)
+			circles.append([lp, tw * (0.75 + 0.25 * sin(k * 1.7))])
+	_cover_shapes = [circles, quads]
+	return _cover_shapes
+
+
+## 0..1: quanto do sol está atrás da árvore (9 pontos testados, o miolo vale mais).
+func _tree_cover(sun_local: Vector2) -> float:
+	if _trunk_layer == null or not is_instance_valid(_trunk_layer):
+		return 0.0
+	var w := size.x
+	var sh := _trunk_shapes(w, size.y)
+	var inv := _trunk_layer.get_global_transform().affine_inverse()
+	var gsun := get_global_transform() * sun_local
+	var hit := 0
+	for k in 9:
+		var off := Vector2.ZERO if k == 0 else Vector2.from_angle(k * TAU / 8.0) * 30.0
+		var lp: Vector2 = inv * (gsun + off)
+		lp.x = fposmod(lp.x, w)   # a camada repete de lado
+		var inside := false
+		for c in sh[0]:
+			if lp.distance_squared_to(c[0]) < float(c[1]) * float(c[1]):
+				inside = true
+				break
+		if not inside:
+			for q in sh[1]:
+				if Geometry2D.is_point_in_polygon(lp, q):
+					inside = true
+					break
+		if inside:
+			hit += 5 if k == 0 else 1   # o miolo do sol conta mais
+	return hit / 13.0
+
+
 # --- Debaixo da terra: buracos de câmaras na parede de trás (formigueiro: com
 # ovinhos e folhinhas guardadas; labirinto: túneis escuros e pedras). Parado.
 func _burrows(ci: CanvasItem, w: float, h: float) -> void:
@@ -1147,9 +1208,13 @@ func _draw_flare() -> void:
 	var dt := get_process_delta_time()
 	var spd := clampf(cam_vel.length() / 260.0, 0.0, 1.0)
 	_flare_boost = maxf(spd, _flare_boost - dt * 0.6)
+	# atrás da árvore o sol passa só um pouco pelas folhas
+	_flare_cover = move_toward(_flare_cover, _tree_cover(sun), dt * 3.0)
+	var through := 1.0 - 0.7 * _flare_cover
 	var a := 1.0
 	if world and world.get("light_mode"):
 		a = 0.7
+	a *= through
 	# raios em volta do sol (duas camadas girando para lados opostos)
 	var rays := GardenFX.tex("rays")
 	for k in 2:
