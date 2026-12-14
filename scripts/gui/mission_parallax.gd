@@ -198,6 +198,8 @@ func _process(delta: float) -> void:
 	if world and world.is_ship_flying():
 		aim = (world.ship_state.pos - get_global_rect().get_center()) * CAM_RANGE
 	_follow(aim, delta)
+	if _moon_cloud != null:
+		_update_moon_cloud(delta)
 	if _flare != null:
 		if _flare.get_index() != get_child_count() - 1:
 			move_child(_flare, -1)   # por cima de todas as camadas do cenário
@@ -281,6 +283,9 @@ func _clear_layers() -> void:
 		_flare.queue_free()
 	_flare = null
 	_trunk_layer = null
+	if _moon_cloud != null and is_instance_valid(_moon_cloud):
+		_moon_cloud.queue_free()
+	_moon_cloud = null
 	_flare_cover = 0.0
 	_flare_ground = 1.0
 	_cover_size = Vector2.ZERO
@@ -437,6 +442,8 @@ func _build_layers() -> void:
 				_add_pollen(_layers[-1])
 			if _day_theme():
 				_add_flare()
+			elif gs.get("night", false):
+				_add_moon_cloud()
 		"nebulosa":
 			_layer(_grad_sky.bind(Color(0.05, 0.01, 0.1), Color(0.14, 0.03, 0.2)))
 			_layer(_stars.bind(Color(1.0, 0.85, 1.0)), 0.1, 8.0)
@@ -953,6 +960,62 @@ func _ground_hide(sun_local: Vector2) -> float:
 				top = minf(top, by)
 		worst = maxf(worst, clampf((lp.y - top + SUN_R) / (2.0 * SUN_R), 0.0, 1.0))
 	return worst
+
+
+# --- Noite no Jardim: a nuvem que cobre a lua (perigo "escuro" da fase).
+# Imagem pronta (GardenFX "moon_cloud"); entra pela direita no aviso, fica na
+# frente da lua (só um pouquinho dela aparecendo) e sai pela esquerda.
+var _moon_cloud: Node2D
+var _mc_x := MC_FAR   ## onde a nuvem está em relação à lua (px)
+const MC_FAR := 300.0
+const MC_SPEED := 200.0
+
+func _add_moon_cloud() -> void:
+	_moon_cloud = Node2D.new()
+	_moon_cloud.name = "NuvemDaLua"
+	_moon_cloud.draw.connect(_draw_moon_cloud)
+	add_child(_moon_cloud)
+	move_child(_moon_cloud, _layers[0].get_index() + 1)   # logo em cima do céu (e da lua)
+	_mc_x = MC_FAR
+
+
+## A lua acende um pouquinho o escuro em volta dela (a beirada que espia por
+## cima da nuvem continua aparecendo). [posição global, raio] ou [].
+func moon_light() -> Array:
+	if _moon_cloud == null or not visible:
+		return []
+	var g := get_global_transform()
+	return [g * (size * Vector2(gstyle().sun[0])), 62.0 * g.get_scale().x]
+
+
+func _update_moon_cloud(delta: float) -> void:
+	var covering := false
+	var m = world.mission if world else null
+	if m != null and str(m.cur.get("hazard", "")) == "escuro":
+		covering = str(m.hazard.get("st", "")) in ["aviso", "nuvem"]
+	var old := _mc_x
+	if covering:
+		if _mc_x < -MC_FAR + 1.0:
+			_mc_x = MC_FAR   # a última já saiu: a próxima vem da direita
+		_mc_x = move_toward(_mc_x, 10.0, MC_SPEED * delta)   # para quase em cima (um fiapo da lua à mostra)
+	elif _mc_x < MC_FAR:
+		_mc_x = move_toward(_mc_x, -MC_FAR, MC_SPEED * 0.6 * delta)   # vai embora para a esquerda
+	_moon_cloud.visible = absf(_mc_x) < MC_FAR - 1.0
+	if _mc_x != old:
+		_moon_cloud.queue_redraw()
+
+
+func _draw_moon_cloud() -> void:
+	var gs := gstyle()
+	var moon := size * Vector2(gs.sun[0])
+	var a := clampf(1.0 - (absf(_mc_x) - 60.0) / (MC_FAR - 80.0), 0.0, 1.0)   # aparece/some nas pontas
+	var col: Color = Color(gs.get("cloud", Color(0.55, 0.6, 0.8))).lightened(0.25)
+	col.a = 0.93 * a
+	var sz := Vector2(250.0, 116.0)
+	var c := moon + Vector2(_mc_x, 34.0)   # abaixo do meio: a beirada de cima da lua espia por cima
+	# a lua clareia a beirada da nuvem (mesma imagem, um pouco maior e bem fraca por trás)
+	_moon_cloud.draw_texture_rect(GardenFX.tex("moon_cloud"), Rect2(c - sz * 0.56 + Vector2(0, -6), sz * 1.12), false, Color(0.9, 0.92, 1.0, 0.18 * a))
+	_moon_cloud.draw_texture_rect(GardenFX.tex("moon_cloud"), Rect2(c - sz / 2.0, sz), false, col)
 
 
 # --- Debaixo da terra: buracos de câmaras na parede de trás (formigueiro: com

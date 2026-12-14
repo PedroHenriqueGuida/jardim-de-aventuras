@@ -2020,6 +2020,11 @@ func _update_dark(delta: float) -> void:
 		var bp: Vector2 = mission.boss.pos
 		var br := float(mission.boss.r) * 2.6
 		lights.append([bp.x - origin.x, bp.y - origin.y, br, br, 0.75])
+	var bg = mission._bg()   # a lua: luz fraquinha só nela (não clareia o céu todo)
+	if bg != null and lights.size() < 8:
+		var ml: Array = bg.moon_light()
+		if not ml.is_empty():
+			lights.append([ml[0].x - origin.x, ml[0].y - origin.y, ml[1], ml[1], 0.6])
 	var m: ShaderMaterial = _dark.material
 	m.set_shader_parameter("rsize", _dark.size)
 	m.set_shader_parameter("dark", _dark_now)

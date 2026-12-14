@@ -69,6 +69,19 @@ static func tex(kind: String) -> Texture2D:
 				for x in 16:
 					var d := absf((x + 0.5 - 8.0) / 8.0) + absf((y + 0.5 - 4.0) / 4.0)
 					img.set_pixel(x, y, Color(1, 1, 1, clampf((1.0 - d) * 3.0, 0.0, 1.0)))
+		"moon_cloud":   # nuvem que passa na frente da lua (Noite no Jardim): bolotas macias
+			var W := 192
+			var H := 96
+			img = Image.create(W, H, false, Image.FORMAT_RGBA8)
+			var blobs := [[0.22, 0.62, 0.2], [0.4, 0.45, 0.27], [0.6, 0.42, 0.25], [0.78, 0.6, 0.2], [0.5, 0.68, 0.24], [0.32, 0.7, 0.2], [0.68, 0.72, 0.2]]
+			for y in H:
+				for x in W:
+					var best := 0.0
+					for b in blobs:
+						var d := Vector2((x + 0.5) / W - b[0], ((y + 0.5) / H - b[1]) * 0.5).length() / float(b[2])
+						best = maxf(best, clampf((1.0 - d) * 6.0, 0.0, 1.0))
+					var shade := lerpf(1.0, 0.72, float(y) / H)   # mais clara em cima (a lua bate)
+					img.set_pixel(x, y, Color(shade, shade, shade, best))
 		"flare_disc", "flare_ring", "flare_hex", "rays":   # brilho do sol (flare de lente)
 			var S := 128 if kind == "rays" else 64
 			img = Image.create(S, S, false, Image.FORMAT_RGBA8)
