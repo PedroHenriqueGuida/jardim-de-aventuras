@@ -98,7 +98,7 @@ const GSTYLE := {
 		"heads": "arvore", "stem": 1.3, "stem_line": false, "vines": true, "trunks": true, "front": Color(1.0, 0.92, 0.75), "edge": Color(0.25, 0.17, 0.08)},
 	# Ninho no Alto: lá em cima da árvore; céu enorme, copas de outras árvores
 	# lá longe, o "chão" é a copa cheia de folhas, com frutinhas e ovos no ninho
-	"ninho": {"sky": [Color(0.3, 0.55, 0.95), Color(0.85, 0.93, 1.0)], "sun": [Vector2(0.15, 0.12), Color(1.0, 0.97, 0.8)],
+	"ninho": {"sky": [Color(0.3, 0.55, 0.95), Color(0.85, 0.93, 1.0)], "sun": [Vector2(0.2, 0.36), Color(1.0, 0.97, 0.8)],
 		"ridges": [Color(0.55, 0.7, 0.6), Color(0.4, 0.6, 0.42), Color(0.28, 0.48, 0.28)],
 		"field": [Color(0.38, 0.6, 0.3), Color(0.28, 0.5, 0.22), Color(0.2, 0.38, 0.15), Color(0.15, 0.3, 0.1, 0.3)],
 		"grass": [[Color(0.4, 0.65, 0.3), Color(0.52, 0.75, 0.36)], [Color(0.3, 0.56, 0.22), Color(0.44, 0.68, 0.3)], [Color(0.22, 0.46, 0.16), Color(0.36, 0.6, 0.22)]],
@@ -282,6 +282,7 @@ func _clear_layers() -> void:
 	_flare = null
 	_trunk_layer = null
 	_flare_cover = 0.0
+	_cover_size = Vector2.ZERO
 	for vp in _live_vps:
 		if is_instance_valid(vp):
 			vp.queue_free()
@@ -397,6 +398,7 @@ func _build_layers() -> void:
 			_layers[-1].top_hint = 0.18
 			if gs.get("branch", false):   # ninho: galho grosso atravessando lá atrás
 				_layer(func(ci, w, h): _ridge(ci, w, h, 2, gs.ridges[2]); _branch(ci, w, h), 0.85, 14.0, 0, true)
+				_trunk_layer = _layers[-1]   # as copinhas em cima do galho tampam o sol
 			elif gs.get("trunks", false):   # árvore velha: troncos enormes lá atrás
 				_layer(func(ci, w, h): _trunks(ci, w, h); _ridge(ci, w, h, 2, gs.ridges[2]), 0.85, 14.0, 0, true)
 				_trunk_layer = _layers[-1]
@@ -852,7 +854,8 @@ func _trunks(ci: CanvasItem, w: float, h: float) -> void:
 			PedroDraw.dot(ci, lp + Vector2(-tw * 0.15, -tw * 0.2), tw * 0.45, Color(0.32, 0.48, 0.22))
 
 
-## Formas que tampam o sol na camada dos troncos (as mesmas de _trunks):
+## Formas que tampam o sol na camada dos troncos (Árvore Velha) ou das
+## copinhas no galho (Ninho no Alto), as mesmas que são desenhadas:
 ## círculos [centro, raio] e os troncos. Feito uma vez por tamanho de tela.
 var _trunk_layer: Node2D
 var _cover_shapes: Array = []
@@ -865,6 +868,11 @@ func _trunk_shapes(w: float, h: float) -> Array:
 	_cover_size = Vector2(w, h)
 	var circles: Array = []
 	var quads: Array = []
+	if current_theme() == "ninho":   # as mesmas copinhas de _branch
+		for k in 12:
+			circles.append([Vector2(w * (k + 0.5) / 12.0, h * (0.5 - (OLD_H - GROUND_H)) - 8.0 + sin(k * 2.1) * 6.0), 22.0 + 6.0 * sin(k * 1.3)])
+		_cover_shapes = [circles, quads]
+		return _cover_shapes
 	for t in [[0.25, 0.16], [0.68, 0.2]]:
 		var x: float = w * t[0]
 		var tw: float = w * t[1] * 0.5

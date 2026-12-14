@@ -34,10 +34,16 @@ func _run() -> void:
 		w.ship_state.pos = a.position + a.size * Vector2(0.12 + 0.76 * k / 40.0, 0.55)
 	root.get_texture().get_image().save_png("/tmp/cmp/fl_meio.png")
 	print("meio cobre=", _cover(d))
-	for k in 300:
+	for k in 600:
 		await process_frame
 		w.mission.enemies.clear()
-		w.ship_state.pos = a.position + a.size * Vector2(0.88, 0.55)
+		w.ship_state.pos = a.position + a.size * Vector2(0.12 + 0.76 * (0.5 + 0.5 * sin(k * 0.02)), 0.55)
+		if k % 40 == 0:
+			printraw(_cover(d), "| ")
+		if k == 200:
+			root.get_texture().get_image().save_png("/tmp/cmp/fl_x1.png")
+		if k == 400:
+			root.get_texture().get_image().save_png("/tmp/cmp/fl_x2.png")
 	root.get_texture().get_image().save_png("/tmp/cmp/fl_dir.png")
 	print("dir cobre=", _cover(d))
 	quit()
