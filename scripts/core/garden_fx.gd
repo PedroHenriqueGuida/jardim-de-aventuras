@@ -69,6 +69,17 @@ static func tex(kind: String) -> Texture2D:
 				for x in 16:
 					var d := absf((x + 0.5 - 8.0) / 8.0) + absf((y + 0.5 - 4.0) / 4.0)
 					img.set_pixel(x, y, Color(1, 1, 1, clampf((1.0 - d) * 3.0, 0.0, 1.0)))
+		"arrow":   # setinha (aponta para a direita): miolo claro com borda escura
+			img = Image.create(48, 48, false, Image.FORMAT_RGBA8)
+			var tri := PackedVector2Array([Vector2(44, 24), Vector2(10, 6), Vector2(18, 24), Vector2(10, 42)])
+			var inner := PackedVector2Array([Vector2(38, 24), Vector2(15, 12), Vector2(21, 24), Vector2(15, 36)])
+			for y in 48:
+				for x in 48:
+					var pt := Vector2(x + 0.5, y + 0.5)
+					if Geometry2D.is_point_in_polygon(pt, inner):
+						img.set_pixel(x, y, Color(1, 1, 1, 1))
+					elif Geometry2D.is_point_in_polygon(pt, tri):
+						img.set_pixel(x, y, Color(0.25, 0.15, 0.05, 1))
 		"moon_cloud":   # nuvem que passa na frente da lua (Noite no Jardim): bolotas macias
 			var W := 192
 			var H := 96

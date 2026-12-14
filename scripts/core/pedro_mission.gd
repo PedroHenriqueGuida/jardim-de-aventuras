@@ -703,6 +703,7 @@ func update(delta: float, ship_pos: Vector2) -> void:
 			if timer <= 0.0:
 				_win()
 
+	_update_few(delta)
 	# o pacote da fase pode mexer no cenário (gelo caindo, gravidade, chuva...)
 	if cur.has("pack") and cur.pack.has_method("update_level") and state in ["intro", "wave", "pause", "boss", "bonus"]:
 		cur.pack.update_level(self, delta, area, ship_pos)
@@ -3212,7 +3213,51 @@ func hud_scales(area_size: Vector2) -> Vector3:
 	return Vector3(k, minf(k, 2.0), minf(k, 1.8))
 
 
+## Sobrou 1 ou 2 bichos na onda e já faz um tempo: no escuro (ou escondidos
+## atrás das coisas) parece que a onda acabou. Avisa e põe setinhas em volta
+## do inseto apontando para cada um que falta.
+const FEW_LEFT := 2
+const FEW_DELAY := 5.0
+var _few_t := 0.0
+var _few_told := false
+
+func _update_few(delta: float) -> void:
+	if state == "wave" and enemies.size() > 0 and enemies.size() <= FEW_LEFT:
+		_few_t += delta
+		if _few_t > FEW_DELAY and not _few_told and not replica:
+			_few_told = true
+			var n := enemies.size()
+			_banner("Falta 1 bichinho!" if n == 1 else "Faltam %d bichinhos!" % n, "Siga a setinha", 1.6)
+	else:
+		_few_t = 0.0
+		_few_told = false
+
+
+func _draw_few_arrows(ci: CanvasItem, origin: Vector2) -> void:
+	if _few_t <= FEW_DELAY or world == null or not ship_alive():
+		return
+	var me: Vector2 = world.ship_state.pos - origin
+	var tex := GardenFX.tex("arrow")
+	var pulse := 0.5 + 0.5 * sin(time * 6.0)
+	var fade := clampf((_few_t - FEW_DELAY) * 2.0, 0.0, 1.0)
+	for e in enemies:
+		var to: Vector2 = e.pos - origin - me
+		var d := to.length()
+		if d < 110.0:
+			continue   # já está do ladinho
+		var dir := to / d
+		var p := me + dir * (74.0 + 10.0 * pulse)
+		ci.draw_set_transform(p, dir.angle(), Vector2.ONE)
+		ci.draw_texture_rect(tex, Rect2(-24, -24, 48, 48), false, Color(1.0, 0.85, 0.25, (0.75 + 0.25 * pulse) * fade))
+		# e um anel piscando em cima do bicho (no escuro também aparece)
+		ci.draw_set_transform(e.pos - origin, 0.0, Vector2.ONE)
+		var rr := float(e.r) * (1.4 + 0.25 * pulse)
+		ci.draw_texture_rect(GardenFX.tex("flare_ring"), Rect2(-rr, -rr, rr * 2.0, rr * 2.0), false, Color(1.0, 0.85, 0.3, 0.6 * fade))
+	ci.draw_set_transform(Vector2.ZERO)
+
+
 func draw_hud(ci: CanvasItem, origin: Vector2) -> void:
+	_draw_few_arrows(ci, origin)
 	# cada parte é desenhada num espaço "encolhido" e ampliada de volta: fica
 	# maior e sempre presa aos cantos da tela
 	var area: Rect2 = world.play_area()
@@ -4377,6 +4422,7 @@ func _under_y(e: Dictionary) -> float:
 
 
 func _update_replica(delta: float) -> void:
+	_update_few(delta)
 	time += delta
 	banner_t -= delta
 	invuln -= delta
