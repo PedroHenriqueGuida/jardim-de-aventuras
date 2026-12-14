@@ -56,7 +56,8 @@ var mission: PedroMission = null ## modo Missão (fases, alienígenas, chefões)
 
 
 func setup(p_desktop, p_fx_layer: Control) -> void:
-	if OS.has_feature("web") and str(JavaScriptBridge.eval("window.jardimFraco === true", true)) == "true":
+	if OS.has_feature("web") and int(JavaScriptBridge.eval("window.jardimFraco ? 1 : 0", true)) == 1:
+		weak_gpu = true
 		set_eco(true)
 	desktop = p_desktop
 	fx_layer = p_fx_layer
@@ -676,6 +677,24 @@ func after_cover(cb: Callable, text := "Carregando o jardim") -> void:
 	cb.call()
 
 
+func _update_res(delta: float) -> void:
+	if not weak_gpu:
+		return
+	var playing: bool = mission != null and is_ship_flying() and not is_paused() and not menu_open and not cover_visible()
+	if playing:
+		# mais de ~38 ms por quadro (menos de 26 fps) por 2 s: desce um degrau.
+		# Não sobe de novo (ficaria trocando); depois de mudar, espera o quadro
+		# novo se acertar antes de medir outra vez.
+		_res_slow = _res_slow + delta if _frame_ms > 38.0 else 0.0
+		if _res_slow > 2.0 and _res_step < RES_STEPS.size() - 1:
+			_res_step += 1
+			_res_slow = -2.0
+	var want: float = RES_STEPS[_res_step] if playing else 1.0
+	if want != _res_now:
+		_res_now = want
+		JavaScriptBridge.eval("window.jardimEscala && window.jardimEscala(%s)" % want, true)
+
+
 func set_eco(on: bool) -> void:
 	eco = on
 	light_mode = light_mode or on
@@ -1267,6 +1286,7 @@ func _process(delta: float) -> void:
 		light_mode = true
 	elif light_mode and _frame_ms < 21.0:
 		light_mode = false
+	_update_res(delta)
 	if auto_light and light_mode and not eco and mission != null and is_ship_flying():
 		# continua lento mesmo leve (mais de ~42 ms por quadro por 3 s): econômico
 		_eco_slow = _eco_slow + delta if _frame_ms > 42.0 else maxf(0.0, _eco_slow - delta)
@@ -2077,6 +2097,15 @@ var auto_light := true     ## modo leve automático quando o quadro passa de 30 
 var eco := false
 var _eco_slow := 0.0
 const ECO_FPS := 30
+## Resolução menor só durante a fase, em celular com placa de vídeo fraca
+## (window.jardimFraco) e quadros lentos: a página desenha menos pixels e o
+## navegador estica. Menu, pausa e telas de fora voltam à resolução normal
+## (para dar para ler). Desce em degraus e não fica subindo e descendo.
+const RES_STEPS := [1.0, 0.75, 0.55]
+var weak_gpu := false
+var _res_step := 0        ## degrau escolhido para a fase (fica entre as fases)
+var _res_now := 1.0       ## o que a página está usando agora
+var _res_slow := 0.0
 var sprites: EnemySprites   ## imagens prontas dos alienígenas
 
 

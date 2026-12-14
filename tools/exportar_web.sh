@@ -48,6 +48,22 @@ fraco = """(function () {
 		window.jardimGpu = gpu;
 		window.jardimFraco = fraco;
 		if (fraco) GODOT_CONFIG.args.push('--audio-output-latency', '130');
+		// Resolução da fase (o jogo chama jardimEscala): desenha menos pixels e o
+		// navegador estica. 1 = a resolução normal da tela.
+		var dprDesc = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio') || Object.getOwnPropertyDescriptor(Window.prototype, 'devicePixelRatio');
+		var realDpr = function () { return (dprDesc && dprDesc.get ? dprDesc.get.call(window) : 1) || 1; };
+		window.jardimEscalaAtual = 1;
+		window.jardimEscala = function (k) {
+			k = Math.max(0.3, Math.min(1, k));
+			if (k === window.jardimEscalaAtual) return;
+			window.jardimEscalaAtual = k;
+			if (k === 1 && dprDesc) {
+				Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: function () { return realDpr(); } });
+			} else {
+				Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: function () { return Math.max(0.75, realDpr() * window.jardimEscalaAtual); } });
+			}
+			window.dispatchEvent(new Event('resize'));
+		};
 	} catch (e) {}
 })();
 """
