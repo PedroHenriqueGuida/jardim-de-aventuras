@@ -112,8 +112,28 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":4334204,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":4335052,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
+(function () {
+	try {
+		var ua = navigator.userAgent;
+		var mob = /Android|iPhone|iPad|Mobile/i.test(ua);
+		var mem = navigator.deviceMemory || 8;
+		var gpu = '';
+		var gl = document.createElement('canvas').getContext('webgl');
+		if (gl) {
+			var ext = gl.getExtension('WEBGL_debug_renderer_info');
+			gpu = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+		}
+		var weakGpu = /PowerVR|Mali-(400|450|T\d|G31|G51|G52|G57)|Adreno \(TM\) ([1-5]\d\d|6[01]\d)/i.test(gpu);
+		var fraco = mob && (weakGpu || mem <= 2);
+		if (/leve/.test(location.hash)) fraco = true;
+		if (/forte/.test(location.hash)) fraco = false;
+		window.jardimGpu = gpu;
+		window.jardimFraco = fraco;
+		if (fraco) GODOT_CONFIG.args.push('--audio-output-latency', '130');
+	} catch (e) {}
+})();
 const engine = new Engine(GODOT_CONFIG);
 
 (function () {
