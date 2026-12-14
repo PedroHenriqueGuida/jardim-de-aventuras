@@ -46,7 +46,20 @@ func _run() -> void:
 			root.get_texture().get_image().save_png("/tmp/cmp/fl_x2.png")
 	root.get_texture().get_image().save_png("/tmp/cmp/fl_dir.png")
 	print("dir cobre=", _cover(d))
+	for y in [0.15, 0.55, 0.97]:
+		for k in 150:
+			await process_frame
+			w.mission.enemies.clear()
+			w.ship_state.pos = a.position + a.size * Vector2(0.15, y)
+		print("altura ", y, " chao=", _ground(d))
+		root.get_texture().get_image().save_png("/tmp/cmp/fl_y%d.png" % int(y * 100))
 	quit()
+func _ground(d) -> String:
+	var out := ""
+	for n in d.find_children("*", "", true, false):
+		if "_flare_ground" in n and n.get("_flare") != null:
+			out += "%.2f esconde=%.2f " % [n._flare_ground, n._ground_hide(n.size * Vector2(n.gstyle().sun[0]))]
+	return out
 func _cover(d) -> String:
 	var out := ""
 	for n in d.find_children("*", "", true, false):

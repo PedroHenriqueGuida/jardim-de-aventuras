@@ -282,6 +282,7 @@ func _clear_layers() -> void:
 	_flare = null
 	_trunk_layer = null
 	_flare_cover = 0.0
+	_flare_ground = 1.0
 	_cover_size = Vector2.ZERO
 	for vp in _live_vps:
 		if is_instance_valid(vp):
@@ -393,8 +394,10 @@ func _build_layers() -> void:
 			_obj_layer(_goo.bind(0), _items.goo[0], 0.15, 14.0, 0.03, 0.05)   # nuvens
 			_obj_layer(_goo.bind(1), _items.goo[1], 0.35, 14.0, 0.03, 0.05)
 			_layer(_ridge.bind(0, gs.ridges[0]), 0.25, 14.0, 0, true)   # morros de grama
+			_layers[-1].set_meta("horizon", 0)   # o sol se esconde atrás (ver _ground_hide)
 			_layers[-1].top_hint = 0.12
 			_layer(_ridge.bind(1, gs.ridges[1]), 0.55, 14.0, 0, true)
+			_layers[-1].set_meta("horizon", 1)
 			_layers[-1].top_hint = 0.18
 			if gs.get("branch", false):   # ninho: galho grosso atravessando lá atrás
 				_layer(func(ci, w, h): _ridge(ci, w, h, 2, gs.ridges[2]); _branch(ci, w, h), 0.85, 14.0, 0, true)
@@ -410,6 +413,7 @@ func _build_layers() -> void:
 				_layer(func(ci, w, h): _ridge(ci, w, h, 2, gs.ridges[2]); _fence(ci, w, h), 0.85, 14.0, 0, true)
 			else:
 				_layer(_ridge.bind(2, gs.ridges[2]), 0.85, 14.0, 0, true)
+			_layers[-1].set_meta("horizon", 2)
 			_layers[-1].top_hint = 0.0 if gs.get("trunks", false) or gs.get("hive", false) or gs.get("under", false) else 0.22   # troncos vão até lá em cima
 			# o chão onde andam formigas e besouros: terra + graminhas em 3 faixas,
 			# as de longe pequenas e lentas, as de perto grandes e rápidas
@@ -418,6 +422,7 @@ func _build_layers() -> void:
 			# eles ficam "travados" no chão e não escorregam
 			# (juntas em 3 camadas para desenhar menos telas inteiras por quadro)
 			_layer(func(ci, w, h): _field(ci, w, h); _grass(ci, w, h, 0), _ground_depth_frac(gy(0.64)), 0.0, 0, true)
+			_layers[-1].set_meta("horizon", -1)   # o chão: linha reta em GROUND_H
 			_layers[-1].top_hint = GROUND_H - 0.06
 			_layer(_grass.bind(1), _ground_depth_frac(gy(0.78)), 0.0, 0, true)
 			_layers[-1].top_hint = gy(0.66)
@@ -860,7 +865,8 @@ func _trunks(ci: CanvasItem, w: float, h: float) -> void:
 var _trunk_layer: Node2D
 var _cover_shapes: Array = []
 var _cover_size := Vector2.ZERO
-var _flare_cover := 0.0   ## quanto da árvore está na frente do sol (0..1), suave
+var _flare_cover := 0.0
+var _flare_ground := 1.0   ## 1 = sol todo à mostra; 0 = escondido atrás do chão   ## quanto da árvore está na frente do sol (0..1), suave
 
 func _trunk_shapes(w: float, h: float) -> Array:
 	if _cover_size == Vector2(w, h):
@@ -916,6 +922,37 @@ func _tree_cover(sun_local: Vector2) -> float:
 		if inside:
 			hit += 5 if k == 0 else 1   # o miolo do sol conta mais
 	return hit / 13.0
+
+
+const SUN_R := 52.0   ## raio do sol desenhado no céu (_pantano_sky)
+
+## 0..1: quanto do sol (de cima a baixo) já entrou atrás dos morros ou do chão.
+## Cada camada com "horizon" sabe a altura do topo dela em cada x; o sol é
+## levado para o espaço da camada (que anda com a câmera) e comparado.
+func _ground_hide(sun_local: Vector2) -> float:
+	var w := size.x
+	var h := size.y
+	var gsun := get_global_transform() * sun_local
+	var worst := 0.0
+	for l in _layers:
+		if not l.has_meta("horizon") or not is_instance_valid(l):
+			continue
+		var i: int = l.get_meta("horizon")
+		var lp: Vector2 = l.get_global_transform().affine_inverse() * gsun
+		var top := h * GROUND_H
+		if i >= 0:
+			var pts: Array = _items.hills[i]
+			var n := pts.size() - 1
+			var fx := fposmod(lp.x, w) / w * n
+			var k := mini(int(fx), n - 1)
+			top = lerpf(float(pts[k]), float(pts[k + 1]), fx - k) * h
+			if i == 2 and gstyle().get("branch", false):   # ninho: o galho grosso (mesma linha de _branch)
+				var bx := fposmod(lp.x, w) / w * 16.0
+				var bk := mini(int(bx), 15)
+				var by := lerpf(sin(bk * 0.8), sin((bk + 1) * 0.8), bx - bk) * h * 0.02 + h * (0.5 - (OLD_H - GROUND_H))
+				top = minf(top, by)
+		worst = maxf(worst, clampf((lp.y - top + SUN_R) / (2.0 * SUN_R), 0.0, 1.0))
+	return worst
 
 
 # --- Debaixo da terra: buracos de câmaras na parede de trás (formigueiro: com
@@ -1219,6 +1256,10 @@ func _draw_flare() -> void:
 	# atrás da árvore o sol passa só um pouco pelas folhas
 	_flare_cover = move_toward(_flare_cover, _tree_cover(sun), dt * 3.0)
 	var through := 1.0 - 0.7 * _flare_cover
+	# sol entrando atrás do morro / do chão: os raios não atravessam a grama.
+	# Com até metade do sol à mostra fica forte; depois vai sumindo
+	_flare_ground = move_toward(_flare_ground, 1.0 - smoothstep(0.45, 0.85, _ground_hide(sun)), dt * 3.0)
+	through *= _flare_ground
 	var a := 1.0
 	if world and world.get("light_mode"):
 		a = 0.7
