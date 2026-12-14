@@ -683,16 +683,54 @@ func _update_res(delta: float) -> void:
 	var playing: bool = mission != null and is_ship_flying() and not is_paused() and not menu_open and not cover_visible()
 	if playing:
 		# mais de ~38 ms por quadro (menos de 26 fps) por 2 s: desce um degrau.
-		# Não sobe de novo (ficaria trocando); depois de mudar, espera o quadro
+		# Continua medindo a fase toda (se pesar de novo, desce mais um). Não
+		# sobe de novo (ficaria trocando); depois de mudar, espera o quadro
 		# novo se acertar antes de medir outra vez.
-		_res_slow = _res_slow + delta if _frame_ms > 38.0 else 0.0
+		_res_slow = _res_slow + delta if _frame_ms > 38.0 else maxf(0.0, _res_slow - delta * 0.5)
 		if _res_slow > 2.0 and _res_step < RES_STEPS.size() - 1:
 			_res_step += 1
-			_res_slow = -2.0
+			_res_slow = -3.0
 	var want: float = RES_STEPS[_res_step] if playing else 1.0
+	if _res_msg_t > 0.0:
+		_res_msg_t -= delta
+		if _res_msg_t <= 0.0 and _res_msg:
+			_res_msg.visible = false
+	if _res_wait > 0:   # o aviso já está na tela: agora troca
+		_res_wait -= 1
+		if _res_wait == 0:
+			JavaScriptBridge.eval("window.jardimEscala && window.jardimEscala(%s)" % _res_pending, true)
+			_res_msg_t = 0.8
+		return
 	if want != _res_now:
 		_res_now = want
-		JavaScriptBridge.eval("window.jardimEscala && window.jardimEscala(%s)" % want, true)
+		_res_pending = want
+		if playing:   # no meio da fase: avisa antes (a tela dá um tranquinho ao trocar)
+			_show_res_msg()
+			_res_wait = 2
+		else:
+			JavaScriptBridge.eval("window.jardimEscala && window.jardimEscala(%s)" % want, true)
+
+
+func _show_res_msg() -> void:
+	if _res_msg == null:
+		_res_msg = Label.new()
+		_res_msg.text = "Ajustando a imagem..."
+		_res_msg.add_theme_font_size_override("font_size", 22)
+		_res_msg.add_theme_color_override("font_color", Color(1.0, 0.95, 0.75))
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0, 0, 0, 0.6)
+		sb.set_corner_radius_all(14)
+		sb.content_margin_left = 16
+		sb.content_margin_right = 16
+		sb.content_margin_top = 6
+		sb.content_margin_bottom = 6
+		_res_msg.add_theme_stylebox_override("normal", sb)
+		_res_msg.z_index = 100
+		fx_layer.add_child(_res_msg)
+	_res_msg.reset_size()
+	_res_msg.position = Vector2((fx_layer.size.x - _res_msg.size.x) / 2.0, fx_layer.size.y * 0.16)
+	_res_msg.visible = true
+	_res_msg_t = 10.0
 
 
 func set_eco(on: bool) -> void:
@@ -2101,11 +2139,15 @@ const ECO_FPS := 30
 ## (window.jardimFraco) e quadros lentos: a página desenha menos pixels e o
 ## navegador estica. Menu, pausa e telas de fora voltam à resolução normal
 ## (para dar para ler). Desce em degraus e não fica subindo e descendo.
-const RES_STEPS := [1.0, 0.75, 0.55]
+const RES_STEPS := [1.0, 0.75, 0.6, 0.5, 0.42]
 var weak_gpu := false
 var _res_step := 0        ## degrau escolhido para a fase (fica entre as fases)
 var _res_now := 1.0       ## o que a página está usando agora
 var _res_slow := 0.0
+var _res_pending := -1.0  ## resolução a aplicar daqui a pouco (depois de mostrar o aviso)
+var _res_wait := 0        ## quadros até aplicar (o aviso precisa aparecer antes do tranco)
+var _res_msg: Label
+var _res_msg_t := 0.0
 var sprites: EnemySprites   ## imagens prontas dos alienígenas
 
 

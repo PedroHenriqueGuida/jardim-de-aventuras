@@ -274,7 +274,9 @@ func _set_level(lv: int) -> void:
 
 
 func _on_resized() -> void:
-	if level >= 0 and size != _built_size:
+	# tolerância: a troca de resolução da fase (celular fraco) mexe o tamanho
+	# em fração de pixel; refazer o cenário inteiro por isso dava um tranco
+	if level >= 0 and (absf(size.x - _built_size.x) > 3.0 or absf(size.y - _built_size.y) > 3.0):
 		_build_layers()
 
 
