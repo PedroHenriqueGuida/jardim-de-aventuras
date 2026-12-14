@@ -27,6 +27,32 @@ json.dump(j, open(m, "w"), ensure_ascii=False)
 h = d + "index.html"
 t = open(h).read()
 t = re.sub(r"<title>.*?</title>", "<title>Jardim de Aventuras</title>", t, count=1)
+# Celular fraco (placa de vídeo simples / pouca memória): avisa o jogo
+# (window.jardimFraco -> modo econômico) e dá mais folga para o som não
+# picotar quando um quadro demora. #leve no endereço força, #forte desliga.
+fraco = """(function () {
+	try {
+		var ua = navigator.userAgent;
+		var mob = /Android|iPhone|iPad|Mobile/i.test(ua);
+		var mem = navigator.deviceMemory || 8;
+		var gpu = '';
+		var gl = document.createElement('canvas').getContext('webgl');
+		if (gl) {
+			var ext = gl.getExtension('WEBGL_debug_renderer_info');
+			gpu = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+		}
+		var weakGpu = /PowerVR|Mali-(400|450|T\\d|G31|G51|G52|G57)|Adreno \\(TM\\) ([1-5]\\d\\d|6[01]\\d)/i.test(gpu);
+		var fraco = mob && (weakGpu || mem <= 2);
+		if (/leve/.test(location.hash)) fraco = true;
+		if (/forte/.test(location.hash)) fraco = false;
+		window.jardimGpu = gpu;
+		window.jardimFraco = fraco;
+		if (fraco) GODOT_CONFIG.args.push('--audio-output-latency', '130');
+	} catch (e) {}
+})();
+"""
+t = t.replace("const engine = new Engine(GODOT_CONFIG);", fraco + "const engine = new Engine(GODOT_CONFIG);", 1)
+assert "jardimFraco" in t, "não achei onde pôr o teste de celular fraco no index.html"
 # (Resolução: sempre a da tela. Um teste limitando o devicePixelRatio a 1,5 no
 # celular deixou letras ilegíveis e linhas serrilhadas; foi desfeito.)
 open(h, "w").write(t)

@@ -160,7 +160,7 @@ func draw(ci: CanvasItem, mission, e: Dictionary, c: Vector2, ship: Vector2, mod
 		# é a imagem inteira desenhada de novo: pesava na placa de vídeo).
 		layers = clampi(int(depth / 2.5), 3, STACK)
 		if mission.world and mission.world.light_mode:
-			layers = mini(layers, 4)
+			layers = mini(layers, 2 if mission.world.eco else 4)
 	var side := Vector2(-sin(yaw), 0.3 - sin(pitch) * 0.8) * (depth / maxf(1.0, layers))
 	var profile: bool = ROTATE.get(tp, "") in ["side", "side_ship"] or tp != e.type
 	if profile:

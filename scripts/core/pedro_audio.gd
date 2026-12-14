@@ -23,6 +23,7 @@ static var instance: PedroAudio
 var sounds := {}            ## nome -> AudioStreamWAV
 var _players: Array[AudioStreamPlayer2D] = []
 var _next := 0
+var voice_limit := 0   ## > 0: só usa essas vozes (modo econômico: menos som para misturar)
 var _started: Array[float] = []   ## quando cada voz começou (para roubar a mais velha)
 var _last_play := {}              ## "som|canal" -> último instante tocado
 var _last_boom := ""              ## última explosão sorteada (para variar)
@@ -196,18 +197,19 @@ func _play(name: String, global_pos: Vector2, bus: String, pitch: float, volume_
 				name = "explosao_estalo"
 		_last_boom = name
 	# voz livre primeiro; se todas tocando, rouba a que começou há mais tempo
+	var nv := _players.size() if voice_limit <= 0 else mini(voice_limit, _players.size())
 	var vi := -1
-	for k in _players.size():
-		var j := (_next + k) % _players.size()
+	for k in nv:
+		var j := (_next + k) % nv
 		if not _players[j].playing:
 			vi = j
 			break
 	if vi == -1:
 		vi = 0
-		for j in _players.size():
+		for j in nv:
 			if _started[j] < _started[vi]:
 				vi = j
-	_next = (vi + 1) % _players.size()
+	_next = (vi + 1) % nv
 	_started[vi] = now
 	var p := _players[vi]
 	p.stop()

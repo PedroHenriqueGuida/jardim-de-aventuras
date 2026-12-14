@@ -200,7 +200,10 @@ func _process(delta: float) -> void:
 	_follow(aim, delta)
 	if _moon_cloud != null:
 		_update_moon_cloud(delta)
+	if _pollen != null and is_instance_valid(_pollen):
+		_pollen.visible = not (world and world.eco)
 	if _flare != null:
+		_flare.visible = not (world and world.eco)
 		if _flare.get_index() != get_child_count() - 1:
 			move_child(_flare, -1)   # por cima de todas as camadas do cenário
 		_flare.queue_redraw()
@@ -1236,6 +1239,8 @@ func _fx_gpu() -> bool:
 
 ## Pólen no ar: um emissor contínuo (partículas do Godot) numa camada que anda
 ## com a câmera; enche a tela desde o começo (preprocess).
+var _pollen: Node   ## partículas de pólen / vaga-lume (somem no modo econômico)
+
 func _add_pollen(l: Node2D) -> void:
 	var p := GardenFX.make({"amount": 24, "lifetime": 9.0, "one_shot": false, "texture": GardenFX.tex("dot"),
 		"dir": Vector2.UP, "spread": 180.0, "vel": Vector2(4, 14), "gravity": Vector2(-7, -3),
@@ -1251,6 +1256,7 @@ func _add_pollen(l: Node2D) -> void:
 		add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 		p.material = add
 	l.add_child(p)
+	_pollen = p
 
 
 ## Chuva: riscos de gota caindo rápido pela tela toda (um emissor só) e

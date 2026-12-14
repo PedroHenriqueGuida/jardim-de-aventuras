@@ -56,6 +56,8 @@ var mission: PedroMission = null ## modo Missão (fases, alienígenas, chefões)
 
 
 func setup(p_desktop, p_fx_layer: Control) -> void:
+	if OS.has_feature("web") and str(JavaScriptBridge.eval("window.jardimFraco === true", true)) == "true":
+		set_eco(true)
 	desktop = p_desktop
 	fx_layer = p_fx_layer
 	fx_layer.draw.connect(func():
@@ -674,6 +676,16 @@ func after_cover(cb: Callable, text := "Carregando o jardim") -> void:
 	cb.call()
 
 
+func set_eco(on: bool) -> void:
+	eco = on
+	light_mode = light_mode or on
+	Engine.max_fps = ECO_FPS if on else 0
+	if PedroAudio.instance:
+		PedroAudio.instance.voice_limit = 8 if on else 0
+	if on:
+		print("Jardim: modo econômico ligado")
+
+
 func start_mission(game, level: int, seed := -1, help := false) -> void:
 	if not cover_visible():   # primeiro a tela de espera, depois o resto
 		await after_cover(start_mission.bind(game, level, seed, help))
@@ -1247,12 +1259,19 @@ func _process(delta: float) -> void:
 	if desktop == null:
 		return
 	_frame_ms = lerpf(_frame_ms, delta * 1000.0, 0.05)
-	if not auto_light:
+	if eco:
+		light_mode = true
+	elif not auto_light:
 		light_mode = false
 	elif not light_mode and _frame_ms > 30.0:
 		light_mode = true
 	elif light_mode and _frame_ms < 21.0:
 		light_mode = false
+	if auto_light and light_mode and not eco and mission != null and is_ship_flying():
+		# continua lento mesmo leve (mais de ~42 ms por quadro por 3 s): econômico
+		_eco_slow = _eco_slow + delta if _frame_ms > 42.0 else maxf(0.0, _eco_slow - delta)
+		if _eco_slow > 3.0:
+			set_eco(true)
 	# Esc: na missão, pausa / continua (sair é pelo menu da pausa)
 	var esc := Input.is_key_pressed(KEY_ESCAPE)
 	if esc and not _esc_key and mission != null and is_ship_flying():
@@ -2050,6 +2069,14 @@ var _glow_batch: MultiMeshInstance2D
 var _weapon_key := -1      ## tecla de troca de arma apertada no quadro anterior
 var glow_on := true        ## ajuste "Brilho nos tiros e explosões" (jogo/brilho)
 var auto_light := true     ## modo leve automático quando o quadro passa de 30 ms
+## Modo econômico (celular fraco, ex.: Redmi A3): além do modo leve, sem sombra,
+## sem brilho do sol e sem pólen, 30 quadros por segundo certinhos (sobra tempo
+## para o som não picotar), volume 3D dos bichos mais fino e menos vozes de som.
+## Liga sozinho: pela placa de vídeo (a página avisa em window.jardimFraco) ou se
+## o jogo continuar lento mesmo no modo leve. Fica ligado até fechar o jogo.
+var eco := false
+var _eco_slow := 0.0
+const ECO_FPS := 30
 var sprites: EnemySprites   ## imagens prontas dos alienígenas
 
 
@@ -2338,7 +2365,7 @@ func _draw_team_table(origin: Vector2) -> void:
 ## tudo vira silhueta). Algumas passadas com deslocamentos um pouco diferentes
 ## somam no meio e somem nas bordas: fica macia, como desfocada.
 func _on_shadow_draw() -> void:
-	var k := PedroShadow.strength
+	var k := 0.0 if eco else PedroShadow.strength
 	if k <= 0.0 or not is_ship_flying() and _projectiles.is_empty():
 		return
 	var passes: Array = PedroShadow.PASSES.slice(0, 1) if light_mode else PedroShadow.PASSES
