@@ -1296,11 +1296,14 @@ const FLARE_GHOSTS := [   # [posição na linha (0 = sol, 1 = centro da lente), 
 	[1.34, 44.0, "flare_ring", Color(1.0, 0.7, 0.45, 0.18)],
 ]
 const FLARE_SWING := 2.4   ## quanto a linha de reflexos gira quando a câmera anda
-var _flare_boost := 0.0    ## sobe quando a câmera se mexe, apaga devagar quando para
+var _flare_boost := 0.0
+var _rain_jit := 1.0     ## dia de chuva: brilho tremendo (gotas na frente do sol)
+var _rain_jit_t := -1.0
+const RAIN_GLINTS := 9    ## sobe quando a câmera se mexe, apaga devagar quando para
 
 
 func _day_theme() -> bool:
-	return current_theme() in ["pantano", "horta", "lago", "arvore", "ninho", "colmeia"]
+	return current_theme() in ["pantano", "horta", "lago", "arvore", "ninho", "colmeia", "chuva"]
 
 
 func _add_flare() -> void:
@@ -1334,6 +1337,20 @@ func _draw_flare() -> void:
 	if world and world.get("light_mode"):
 		a = 0.7
 	a *= through
+	var rainy := current_theme() == "chuva"
+	if rainy:
+		# dia de chuva: o sol só aparece de vez em quando entre as nuvens, mais
+		# fraco, e tremendo (gotas passando na frente)
+		var peek := smoothstep(0.15, 0.75, (0.5 + 0.5 * sin(time * 0.23)) * (0.5 + 0.5 * sin(time * 0.11 + 1.3)) * 1.6)
+		if time - _rain_jit_t > 0.06:   # tremidinha da chuva: muda ~16x por segundo
+			_rain_jit_t = time
+			_rain_jit = randf_range(0.6, 1.0)
+		var m = world.mission if world else null
+		if m != null and float(m.hazard.get("flash", 0.0)) > 0.0:
+			peek = 0.0   # relâmpago: o clarão já toma conta
+		a *= 0.8 * peek * _rain_jit
+		if a < 0.01:
+			return
 	# raios em volta do sol (duas camadas girando para lados opostos)
 	var rays := GardenFX.tex("rays")
 	for k in 2:
@@ -1351,6 +1368,16 @@ func _draw_flare() -> void:
 		var col: Color = g[3]
 		col.a *= a * pulse
 		_flare.draw_texture_rect(GardenFX.tex(g[2]), Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), false, col)
+	if rainy:   # gotas brilhando na frente do sol (riscos caindo inclinados, como a chuva)
+		var st := GardenFX.tex("streak")
+		var slant := Vector2(0.12, 1.0).angle() - PI / 2.0
+		for i in RAIN_GLINTS:
+			var ph := fmod(time * 1.7 + i * 0.37, 1.0)   # cada gota atravessa o brilho e volta lá em cima
+			var off := Vector2((fmod(i * 53.0, 220.0) - 110.0) + ph * 26.0, ph * 220.0 - 110.0)
+			var fade := sin(ph * PI)
+			_flare.draw_set_transform(sun + off, slant, Vector2.ONE)
+			_flare.draw_texture_rect(st, Rect2(-1.5, -18, 3, 36), false, Color(1.0, 0.97, 0.85, 0.7 * fade * a))
+		_flare.draw_set_transform(Vector2.ZERO)
 
 
 ## O jogador trocou GPU/CPU: refaz os emissores do cenário.
