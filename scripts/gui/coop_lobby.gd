@@ -34,6 +34,8 @@ var _srv := false
 var _srv_note: Label
 var _insect_btn: Button
 var _refresh_t := 0.0
+var _last_wait := ""
+var _spin: TextureRect   ## rodinha girando: está procurando / entrando / esperando
 var _last_key := ""
 
 
@@ -132,9 +134,25 @@ func _ready() -> void:
 	_wait_label = _small("")
 	_room.add_child(_wait_label)
 
+	# aviso de baixo + rodinha girando enquanto procura, entra ou espera
+	var srow := HBoxContainer.new()
+	srow.alignment = BoxContainer.ALIGNMENT_CENTER
+	srow.add_theme_constant_override("separation", 10)
+	col.add_child(srow)
+	_spin = TextureRect.new()
+	_spin.texture = GardenFX.tex("spinner")
+	_spin.custom_minimum_size = Vector2(30, 30)
+	_spin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_spin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_spin.pivot_offset = Vector2(15, 15)
+	_spin.modulate = Color(1.0, 0.92, 0.6)
+	_spin.visible = false
+	srow.add_child(_spin)
 	_status = _small("")
 	_status.add_theme_color_override("font_color", Color(1.0, 0.92, 0.6))
-	col.add_child(_status)
+	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_status.custom_minimum_size.x = 380   # com quebra de linha precisa de largura (senão fica uma letra por linha)
+	srow.add_child(_status)
 	# Voltar / Sair da sala: fixo no canto de cima (sempre à vista)
 	_back_btn = _button("Voltar", Color(0.85, 0.5, 0.45), _back)
 	_back_btn.custom_minimum_size.x = 0
@@ -235,13 +253,35 @@ func _share() -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
+	if _spin.visible:
+		_spin.rotation += delta * 6.0
 	_refresh_t += delta
 	if _refresh_t >= 0.4:
 		_refresh_t = 0.0
 		_refresh()
 
 
+## O que está esperando agora (com a rodinha girando); "" = nada.
+func _waiting_text() -> String:
+	if coop.seeking():
+		return ""   # o próprio aviso já diz "Procurando a sala..."
+	if coop.role == "joining":
+		return "Entrando na sala de %s..." % coop.partner_name
+	if coop.is_guest():
+		return "Conectado! " + ("Esperando o servidor começar..." if coop.lobby.get("srv", false) == true else "Esperando %s começar..." % coop.partner_name)
+	if coop.is_host() and coop.players.is_empty():
+		return "Sala aberta. Esperando alguém entrar..."
+	return ""
+
+
 func _refresh() -> void:
+	var wt := _waiting_text()
+	_spin.visible = coop.seeking() or wt != ""
+	if wt != "":
+		_status.text = wt
+	elif _status.text == _last_wait:
+		_status.text = ""   # já não está esperando: tira o aviso antigo
+	_last_wait = wt
 	var in_room := coop.active()
 	_home.visible = not in_room
 	_room.visible = in_room
@@ -289,7 +329,7 @@ func _refresh() -> void:
 	for p in lp:
 		if p[3]:
 			host_name = str(p[0])
-	_wait_label.text = "" if host else ("Esperando o servidor começar..." if srv else "Esperando %s começar..." % (host_name if host_name != "" else coop.partner_name))
+	_wait_label.text = ""   # o "esperando" agora vai no aviso de baixo, com a rodinha
 	for ch in _who.get_children():
 		ch.queue_free()
 	_who.add_child(_small("Na sala (%d/%d):" % [lp.size(), PedroCoop.MAX_PLAYERS]))

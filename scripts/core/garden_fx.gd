@@ -80,6 +80,16 @@ static func tex(kind: String) -> Texture2D:
 						img.set_pixel(x, y, Color(1, 1, 1, 1))
 					elif Geometry2D.is_point_in_polygon(pt, tri):
 						img.set_pixel(x, y, Color(0.25, 0.15, 0.05, 1))
+		"spinner":   # rodinha de "esperando": arco que vai sumindo (gira inteiro)
+			var S := 64
+			img = Image.create(S, S, false, Image.FORMAT_RGBA8)
+			for y in S:
+				for x in S:
+					var v := Vector2(x + 0.5 - S / 2.0, y + 0.5 - S / 2.0)
+					var d := v.length() / (S / 2.0)
+					var ring := clampf(1.0 - absf(d - 0.78) / 0.14, 0.0, 1.0)
+					var ang := fposmod(v.angle(), TAU) / TAU   # 0..1: a cauda vai apagando
+					img.set_pixel(x, y, Color(1, 1, 1, clampf(ring * 1.6, 0.0, 1.0) * ang))
 		"moon_cloud":   # nuvem que passa na frente da lua (Noite no Jardim): bolotas macias
 			var W := 192
 			var H := 96
