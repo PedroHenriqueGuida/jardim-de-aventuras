@@ -83,6 +83,12 @@ var lobby := {}         ## convidado: o que o anfitrião mandou da sala de esper
 ## (bichos, tiros, pontos) e manda tudo para os outros. Bom para um celular
 ## antigo que fica parado só servindo.
 var server_only := false
+## Fase escolhida na sala para começar (-1 = a primeira do grupo).
+var start_level := -1
+## A partida acabou e todos voltaram para a sala de espera (a sala continua).
+signal room_back
+var _ignore_snap_t := 0.0
+var _backing := false   ## convidado: ignora fotos atrasadas depois de voltar para a sala
 var _seek := ""         ## convidado: código que estou procurando
 var _seek_t := 0.0
 var _lobby_t := 0.0
@@ -153,6 +159,30 @@ func open_room(p_via := "wifi", p_server := false) -> void:
 	_last_recv = _now()
 	_room_t = ROOM_EVERY   # avisa já
 	status.emit("Sala aberta (%s)! Código: %s" % ["mesmo Wi-Fi" if via == "wifi" else "pela internet", pretty_code(code)])
+	lobby_changed.emit()
+
+
+## Anfitrião: acaba a partida e volta TODOS para a sala de espera (a sala
+## continua aberta: dá para escolher outra fase e jogar de novo).
+func back_to_room() -> void:
+	if role != "host":
+		return
+	_backing = true   # já não manda fotos da fase que está acabando
+	for id in players:
+		_send(id, {"t": "coop_back"})
+	await _back_local()
+	_backing = false
+
+
+func _back_local() -> void:
+	last_snap = {}
+	_ignore_snap_t = _now() + 3.0
+	if world and world.mission != null:
+		world.keep_room = true
+		await world.exit_mission()
+		world.keep_room = false
+	last_snap = {}
+	room_back.emit()
 	lobby_changed.emit()
 
 
@@ -594,7 +624,12 @@ func _on_message(id: String, msg: Dictionary) -> void:
 		"coop_snap":
 			if role == "guest" and id == peer:
 				_last_recv = _now()
-				last_snap = msg
+				if _now() >= _ignore_snap_t:   # (foto atrasada da fase que acabou: não entra de novo)
+					last_snap = msg
+		"coop_back":   # o anfitrião voltou todo mundo para a sala de espera
+			if role == "guest" and id == peer:
+				_last_recv = _now()
+				_back_local()
 		"coop_lobby":   # convidado na sala de espera: quem está e o grupo
 			if role == "guest" and id == peer:
 				_last_recv = _now()
@@ -743,7 +778,7 @@ func _host_tick(delta: float) -> void:
 			_send(id, {"t": "coop_lobby", "pl": lp.map(func(p): return p.slice(0, 4)), "gnome": group_name(), "code": code, "via": via,
 				"srv": server_only, "sn": PedroPlacar.pilot_name().left(12)})
 	_snap_t += delta
-	if _snap_t >= SNAP_EVERY and world and world.mission != null and not players.is_empty():
+	if _snap_t >= SNAP_EVERY and world and world.mission != null and not players.is_empty() and not _backing:
 		_snap_t = 0.0
 		var base := snapshot()
 		if world.mission.state in ["won", "over"]:

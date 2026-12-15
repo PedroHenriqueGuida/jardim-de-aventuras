@@ -35,6 +35,7 @@ var _srv_note: Label
 var _insect_btn: Button
 var _refresh_t := 0.0
 var _last_wait := ""
+var _level_btn: Button
 var _spin: TextureRect   ## rodinha girando: está procurando / entrando / esperando
 var _last_key := ""
 
@@ -124,6 +125,8 @@ func _ready() -> void:
 	_room.add_child(_who)
 	_group_btn = _button("", Color(0.75, 0.6, 1.0), _next_group)
 	_room.add_child(_group_btn)
+	_level_btn = _button("", Color(0.55, 0.9, 0.35), _next_level)   # em qual fase começar
+	_room.add_child(_level_btn)
 	_srv_note = _small("")
 	_srv_note.add_theme_color_override("font_color", Color(0.85, 0.75, 1.0))
 	_room.add_child(_srv_note)
@@ -227,7 +230,25 @@ func _next_group() -> void:
 			i = k
 	coop.group_key = gs[(i + 1) % gs.size()].key
 	PedroCoop.set_chosen_group(coop.group_key)
+	coop.start_level = -1
 	_last_key = ""
+
+
+## Quem criou a sala: em qual fase começar (as liberadas, uma depois da outra).
+func _next_level() -> void:
+	if not coop.is_host():
+		return
+	var n := PedroMission.unlocked()
+	var cur := coop.start_level if coop.start_level >= 0 else PedroGroups.first_level(coop.group_key)
+	coop.start_level = (cur + 1) % maxi(1, n)
+	_last_key = ""
+
+
+func _level_name(lv: int) -> String:
+	var ls: Array = PedroMission.levels()
+	if lv < 0 or lv >= ls.size():
+		return ""
+	return "Fase %d: %s" % [lv + 1, str(ls[lv].get("titulo", ls[lv].get("name", "")))]
 
 
 ## Convite: link que abre o jogo direto na sala (no celular, o "compartilhar").
@@ -318,6 +339,9 @@ func _refresh() -> void:
 	_invite_btn.visible = host
 	_group_btn.visible = host
 	_group_btn.text = "Fases: %s" % gname
+	var slv := coop.start_level if coop.start_level >= 0 else PedroGroups.first_level(coop.group_key)
+	_level_btn.text = "Começar na %s" % _level_name(slv)
+	_level_btn.visible = host
 	_fly_btn.visible = host
 	var need := 1 if srv else 2   # servidor: basta um jogador
 	_fly_btn.disabled = lp.size() < need

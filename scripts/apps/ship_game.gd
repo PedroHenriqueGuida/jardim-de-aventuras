@@ -133,7 +133,8 @@ func _ready() -> void:
 	lobby.fly_pressed.connect(func():
 		lobby.visible = false
 		last_result = ""
-		world.start_mission(self, PedroGroups.first_level(world.coop.group_key)))
+		var lv: int = world.coop.start_level
+		world.start_mission(self, lv if lv >= 0 else PedroGroups.first_level(world.coop.group_key)))
 	title.start_pressed.connect(func(): pick_insect(start_missions))
 	title.insect_pressed.connect(func(): pick_insect(start_missions))   # escolher e VOAR já começa
 	title.phases_pressed.connect(open_mission_menu)
@@ -145,6 +146,9 @@ func _ready() -> void:
 		world.online.start()
 	if world and world.coop:
 		world.coop.started.connect(_on_coop_started)
+		world.coop.room_back.connect(func():   # a partida acabou: todos de volta à sala
+			title.visible = false
+			lobby.open())
 		world.coop.status.connect(func(t):
 			title.coop_status.text = t
 			lobby.set_status(t))

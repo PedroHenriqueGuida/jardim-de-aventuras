@@ -593,7 +593,7 @@ func dock_ship() -> void:
 	_overlay.visible = false
 	_pilot_finger = -1
 	_hud_fingers.clear()
-	if coop and coop.active():
+	if coop and coop.active() and not keep_room:
 		coop.end()
 	if mission != null:
 		if not mission.reported and mission.state != "help":
@@ -1074,10 +1074,18 @@ func _build_pause() -> void:
 	_pause_box.add_child(title)
 	var cont := _pause_item("Continuar", Color(0.55, 0.9, 0.35), close_pause)
 	_pause_ajustes = _pause_item("Ajustes", Color(0.45, 0.8, 1.0), func(): _open_mission_menu())
-	_pause_item("Sair da missão", Color(1.0, 0.5, 0.4), exit_mission)
+	# jogo em grupo: quem criou a sala volta todos para a sala de espera
+	_pause_room = _pause_item("Voltar todos para a sala", Color(0.75, 0.6, 1.0), func():
+		close_pause()
+		coop.back_to_room())
+	_pause_exit = _pause_item("Sair da missão", Color(1.0, 0.5, 0.4), exit_mission)
 	cont.grab_focus.call_deferred()
 	_overlay.add_child(_pause_panel)
 
+
+var keep_room := false   ## saindo da fase mas a sala do jogo em grupo continua
+var _pause_room: Button
+var _pause_exit: Button
 
 func _pause_item(text: String, col: Color, cb: Callable) -> Button:
 	var b := Button.new()
@@ -1106,6 +1114,9 @@ func open_pause() -> void:
 		return
 	_pause_panel.visible = true
 	menu_open = true   # tudo para (o _process sai cedo)
+	var host: bool = coop != null and coop.is_host()
+	_pause_room.visible = host
+	_pause_exit.text = "Encerrar a sala" if host else ("Sair da sala" if coop != null and coop.is_guest() else "Sair da missão")
 	_pause_btn.visible = false
 	_talk_btn.visible = false
 	var fs := clampi(_button_font_size() + 4, 22, 36)
@@ -2637,6 +2648,9 @@ func _on_fx_draw() -> void:
 	# tiros: os rastros entram num lote de triângulos e as pontas num lote de
 	# bolinhas — 2 chamadas de desenho para todos os tiros
 	var t := _fx_tris
+	# resolução baixa (celular fraco): o tiro fino virava menos de um pixel e
+	# sumia; engrossa na mesma proporção que a resolução caiu
+	var sb := clampf(1.0 / maxf(_res_now, 0.1), 1.0, 2.2)
 	for p in _projectiles:
 		var a: Vector2 = p.pos - origin
 		var nv: Vector2 = p.vel.normalized()
@@ -2645,12 +2659,13 @@ func _on_fx_draw() -> void:
 		if p.has("ts"):
 			var kd := clampf(Vector2(p.pos).distance_to(p.from) / maxf(1.0, float(p.tdist)), 0.0, 1.0)
 			ds = lerpf(ds, float(p.ts), kd)
+		ds *= sb
 		var tail: Vector2 = a - nv * 14.0 * ds
 		# tiros vindos de outro PedroOS são rosa
 		var remote: bool = p.get("remote", false)
 		if p.get("ghost", false):   # tiro de fantasma: só um risquinho transparente
-			t.line(tail, a, Color(0.8, 0.85, 1.0, 0.25), 3.0)
-			t.dot(a, 3.5, Color(0.9, 0.95, 1.0, 0.35))
+			t.line(tail, a, Color(0.8, 0.85, 1.0, 0.25), 3.0 * sb)
+			t.dot(a, 3.5 * sb, Color(0.9, 0.95, 1.0, 0.35))
 			continue
 		if p.has("charged"):   # bola do Canhão: maior quanto mais carregou
 			var rr: float = maxf(4.0, float(p.rad))
@@ -2663,11 +2678,11 @@ func _on_fx_draw() -> void:
 			t.line(a - nv * 30.0 * ds, a, Color(1.0, 0.85, 0.9), 3.0 * ds)
 			continue
 		if p.get("reflected", false):   # devolvido pelo escudo refletor: dourado
-			t.line(a - nv * 18.0, a, Color(1.0, 0.85, 0.3, 0.6), 6.0)
-			t.dot(a, 5.0, Color(1.0, 0.95, 0.6))
+			t.line(a - nv * 18.0, a, Color(1.0, 0.85, 0.3, 0.6), 6.0 * sb)
+			t.dot(a, 5.0 * sb, Color(1.0, 0.95, 0.6))
 			continue
 		if p.get("mini", false):   # estilhaço
-			t.dot(a, 2.5, Color(1.0, 0.6, 0.3))
+			t.dot(a, 2.5 * sb, Color(1.0, 0.6, 0.3))
 			continue
 		if p.has("bounce"):   # ricochete: bolinha verde-água
 			t.dot(a, 6.0 * ds, Color(0.35, 1.0, 0.85, 0.35))
@@ -2678,6 +2693,8 @@ func _on_fx_draw() -> void:
 			t.dot(a, 4.5 * ds, Color(1.0, 0.8, 0.5))
 			continue
 		var tc := Color(1.0, 0.85, 0.3) if p.get("homing", false) else Color(0.4, 1.0, 1.0)
+		if sb > 1.2:   # resolução baixa: um halo em volta para achar o tiro
+			t.dot(a, 6.0 * ds, Color(0.6, 1.0, 1.0, 0.3))
 		t.line(tail, a, Color(1.0, 0.45, 0.85) if remote else tc, 3.0 * ds)
 		t.dot(a, 3.5 * ds, Color(1.0, 0.8, 0.95) if remote else Color(0.85, 1.0, 1.0))
 	t.flush(fx_layer)

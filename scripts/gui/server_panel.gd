@@ -90,6 +90,9 @@ func _ready() -> void:
 	var w := _button("Assistir", Color(0.55, 0.9, 0.35), func(): set_watching(true))
 	w.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row2.add_child(w)
+	var bk := _button("Voltar à sala", Color(0.75, 0.6, 1.0), func(): world.coop.back_to_room())
+	bk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row2.add_child(bk)
 	var e := _button("Encerrar sala", Color(0.85, 0.5, 0.45), _close_room)
 	e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row2.add_child(e)
