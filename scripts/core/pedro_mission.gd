@@ -4417,6 +4417,9 @@ func apply_snapshot(sn: Dictionary, co) -> void:
 			"fala":
 				if ev.size() >= 3 and world.chat:
 					world.chat.on_event(str(ev[1]), str(ev[2]))
+			"s":   # um som que tocou no anfitrião (tiro dos outros, acerto, item...)
+				if ev.size() >= 6:
+					_bus_play(str(ev[1]), co.to_guest(Vector2(float(ev[2]), float(ev[3]))), float(ev[4]), float(ev[5]))
 			"pop":
 				if ev.size() >= 6:
 					var p2: Vector2 = co.to_guest(Vector2(ev[1], ev[2]))

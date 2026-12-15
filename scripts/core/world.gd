@@ -324,6 +324,11 @@ func _players_fire(delta: float) -> void:
 		var spread: Array = spec.get("spread", [0.0])
 		if spec.get("beam", false):
 			spread = [0.0]   # raio de energia do convidado: tiros que atravessam
+		# o tiro do colega também faz barulho (um pouco mais baixo que o meu);
+		# vai para os outros convidados com o dono (ele mesmo já tocou o dele)
+		_shot_owner = id
+		PedroAudio.play("tiro_rapido" if str(mission.kits.get(id, {}).get("weapon", "")) == "rapido" else "tiro", pt.pos, PedroAudio.SYSTEM_BUS, 1.0, -14.0)
+		_shot_owner = ""
 		for o in origins:
 			for a in spread:
 				var dir: Vector2 = aim.rotated(a)
@@ -788,6 +793,25 @@ func apply_perf_mode() -> void:
 		"completo": set_eco(false)
 		"eco": set_eco(true)
 		_: set_eco(weak_gpu)
+
+
+## Anfitrião em grupo: cada som da fase vai também para os convidados (no
+## pacote de acontecimentos), no máximo um de cada nome a cada 0,1 s. Os
+## tiros levam o dono (o dono já tocou o dele). A explosão grande já vai
+## pelo acontecimento "x"; o "voar" é do desktop.
+const SFX_SKIP := ["explosao", "voar"]
+var _shot_owner := ""
+var _sfx_sent := {}
+
+func _mirror_sfx(name: String, pos: Vector2, pitch: float, db: float) -> void:
+	if coop == null or not coop.is_host() or mission == null or name in SFX_SKIP:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - float(_sfx_sent.get(name, -9.0)) < 0.1:
+		return
+	_sfx_sent[name] = now
+	var p := pos if pos != Vector2.INF else play_area().get_center()
+	coop.event(["s", name, snappedf(p.x, 1.0), snappedf(p.y, 1.0), snappedf(pitch, 0.01), snappedf(db, 0.5), _shot_owner if name.begins_with("tiro") else ""])
 
 
 func set_eco(on: bool) -> void:
@@ -1382,6 +1406,9 @@ static func find_target(node: Node, pt: Vector2) -> Node:
 # ================================================================ simulação
 
 func _process(delta: float) -> void:
+	var want_mirror: bool = coop != null and coop.is_host() and mission != null and not coop.players.is_empty()
+	if want_mirror != PedroAudio.mirror.is_valid():   # sons da fase vão também para os convidados
+		PedroAudio.mirror = _mirror_sfx if want_mirror else Callable()
 	if desktop == null:
 		return
 	_frame_ms = lerpf(_frame_ms, delta * 1000.0, 0.05)
@@ -1772,6 +1799,16 @@ func _update_ship(delta: float) -> void:
 		_guest_firing = firing   # o tiro do convidado nasce no anfitrião
 		_guest_auto = auto_fire
 		_guest_aa = _guest_aa or auto_fire   # mira automática: quem mira é o anfitrião
+		# som do meu tiro na hora (o tiro de verdade nasce no anfitrião e chega
+		# atrasado; o barulho não pode esperar)
+		if firing and s.cool <= 0.0 and not spec.get("charge", false):
+			s.cool = maxf(float(spec.get("cool", 0.14)), 0.12) if not spec.get("beam", false) else 0.16
+			if spec.get("beam", false):
+				PedroAudio.play("tiro", s.pos, PedroAudio.app_bus(game.window.app_id), 0.55, -16.5)
+			elif mission.weapon == "rapido":
+				PedroAudio.play("tiro_rapido", s.pos, PedroAudio.app_bus(game.window.app_id), 1.0, -12.0)
+			else:
+				PedroAudio.play("tiro", s.pos, PedroAudio.app_bus(game.window.app_id), 1.0, -11.5)
 		if spec.get("charge", false):   # convidado: o anel de carga anda na tela dele também
 			_charge_tick(s, firing and not auto_fire, auto_fire, delta, "", false)
 		firing = false

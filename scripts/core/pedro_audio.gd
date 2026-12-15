@@ -158,6 +158,10 @@ func is_muted(bus: String) -> bool:
 # ================================================================ tocar
 
 ## Toca um som na posição do desktop, no canal indicado.
+## Jogo em grupo (anfitrião): quem quer saber de cada som que tocou (para
+## mandar aos convidados). Vazio = ninguém.
+static var mirror := Callable()
+
 static func play(name: String, global_pos := Vector2.INF, bus := SYSTEM_BUS, pitch := 1.0, volume_db := 0.0) -> void:
 	if instance:
 		instance._play(name, global_pos, bus, pitch, volume_db)
@@ -188,6 +192,8 @@ func _play(name: String, global_pos: Vector2, bus: String, pitch: float, volume_
 	if now - float(_last_play.get(key, -100.0)) < float(MIN_GAP_BY_SOUND.get(name, MIN_GAP)):
 		return   # o mesmo som acabou de tocar: não empilha
 	_last_play[key] = now
+	if mirror.is_valid():
+		mirror.call(name, global_pos, pitch, volume_db)
 	if name == "explosao":   # sorteia: a retrô é rara (~15%), as outras se alternam
 		if _last_boom != "explosao_retro" and randf() < RETRO_CHANCE:
 			name = "explosao_retro"

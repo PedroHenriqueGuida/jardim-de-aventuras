@@ -956,5 +956,7 @@ func for_player(base: Dictionary, id: String) -> Dictionary:
 		"li": kit.lives, "iv": kit.invuln, "ms": kit.my_score, "ci": int(players.get(id, {}).get("ci", 1)),
 		"rv": float(m.revive.get(id, 0.0)) / PedroMission.REVIVE_T}
 	s["pl"] = (base.pl as Array).filter(func(p): return p[0] != id)
+	# o som do próprio tiro ele já toca na hora; não manda de novo atrasado
+	s["ev"] = (base.get("ev", []) as Array).filter(func(e): return not (e is Array and e.size() >= 7 and str(e[0]) == "s" and str(e[6]) == id))
 	s["eu"] = id   # (o convidado sabe qual é ele nas falas)
 	return s
