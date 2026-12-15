@@ -705,9 +705,9 @@ func _host_tick(delta: float) -> void:
 		if net and net.is_running():
 			for id in net.peers:
 				if not players.has(id) and net.is_online(id):
-					net.send_coop(id, {"t": "coop_room", "n": n, "piloto": PedroPlacar.pilot_name(), "grupo": group_key, "gnome": group_name(), "code": code})
-		if online:
-			online.set_room(n, group_key, group_name(), code)
+					net.send_coop(id, {"t": "coop_room", "n": maxi(1, n), "piloto": PedroPlacar.pilot_name(), "grupo": group_key, "gnome": group_name(), "code": code})
+		if online:   # "Só servidor" sem ninguém ainda conta 1: com 0 a sala parecia fechada e o código não achava
+			online.set_room(maxi(1, n), group_key, group_name(), code)
 	# sala de espera: conta para os convidados quem está (e mantém a ligação viva)
 	_lobby_t += delta
 	if _lobby_t >= 0.5 and (world == null or world.mission == null) and not players.is_empty():

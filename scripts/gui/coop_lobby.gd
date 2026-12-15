@@ -39,9 +39,16 @@ var _last_key := ""
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	# tela deitada no celular: a sala pode ser mais alta que a tela; rola em
+	# vez de cortar as pontas (o "Sair da sala" sumia embaixo)
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroll)
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(center)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 12)
 	col.custom_minimum_size.x = 460
@@ -81,6 +88,12 @@ func _ready() -> void:
 	_code_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_code_edit.max_length = 14
 	_code_edit.text_submitted.connect(func(_t): _enter())
+	_code_edit.text_changed.connect(func(t):   # escreve sempre em maiúsculas (tanto faz, mas fica igual ao da tela)
+		var up: String = t.to_upper()
+		if up != t:
+			var c := _code_edit.caret_column
+			_code_edit.text = up
+			_code_edit.caret_column = c)
 	row.add_child(_code_edit)
 	row.add_child(_button("Entrar", Color(0.45, 0.8, 1.0), _enter))
 	_near = VBoxContainer.new()
@@ -96,6 +109,7 @@ func _ready() -> void:
 	_code_label = _title("")
 	_code_label.add_theme_font_size_override("font_size", 46)
 	_room.add_child(_code_label)
+	_room.add_child(_small("Quem for entrar digita esse código (maiúsculas ou minúsculas, com ou sem espaço)."))
 	_via_label = _small("")
 	_room.add_child(_via_label)
 	_slow_label = _small("")
@@ -121,8 +135,11 @@ func _ready() -> void:
 	_status = _small("")
 	_status.add_theme_color_override("font_color", Color(1.0, 0.92, 0.6))
 	col.add_child(_status)
+	# Voltar / Sair da sala: fixo no canto de cima (sempre à vista)
 	_back_btn = _button("Voltar", Color(0.85, 0.5, 0.45), _back)
-	col.add_child(_back_btn)
+	_back_btn.custom_minimum_size.x = 0
+	_back_btn.position = Vector2(14, 12)
+	add_child(_back_btn)
 
 
 func _set_via(v: String) -> void:
@@ -276,26 +293,39 @@ func _refresh() -> void:
 	for ch in _who.get_children():
 		ch.queue_free()
 	_who.add_child(_small("Na sala (%d/%d):" % [lp.size(), PedroCoop.MAX_PLAYERS]))
+	# mais de 2: duas colunas, mais compactas (o VOAR! continua à vista)
+	var compact := lp.size() > 2
+	var box: Container = _who
+	if compact:
+		var grid := GridContainer.new()
+		grid.columns = 2
+		grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		grid.add_theme_constant_override("h_separation", 14)
+		grid.add_theme_constant_override("v_separation", 2)
+		_who.add_child(grid)
+		box = grid
 	for p in lp:
-		_who.add_child(_player_row(str(p[0]), str(p[1]), PedroCoop.COLORS[int(p[2]) % PedroCoop.COLORS.size()], bool(p[3]), str(p[4]) if p.size() > 4 else ""))
+		box.add_child(_player_row(str(p[0]), str(p[1]), PedroCoop.COLORS[int(p[2]) % PedroCoop.COLORS.size()], bool(p[3]), str(p[4]) if p.size() > 4 else "", compact))
 
 
-func _player_row(nm: String, ins: String, col: Color, is_host: bool, link := "") -> Control:
+func _player_row(nm: String, ins: String, col: Color, is_host: bool, link := "", compact := false) -> Control:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 6 if compact else 10)
 	var icon := Control.new()
-	icon.custom_minimum_size = Vector2(70, 64)
+	var k := 0.7 if compact else 1.0
+	icon.custom_minimum_size = Vector2(70, 64) * k
 	icon.draw.connect(func():
-		icon.draw_circle(Vector2(35, 32), 30.0, Color(col, 0.25))
-		icon.draw_arc(Vector2(35, 32), 30.0, 0.0, TAU, 32, col, 3.0)
-		InsectArt.draw(icon, ins, Vector2(35, 32), Vector2.UP, 0.0, 2.6 * InsectArt.size_k(ins)))
+		var c := Vector2(35, 32) * k
+		icon.draw_circle(c, 30.0 * k, Color(col, 0.25))
+		icon.draw_arc(c, 30.0 * k, 0.0, TAU, 32, col, 3.0)
+		InsectArt.draw(icon, ins, c, Vector2.UP, 0.0, 2.6 * k * InsectArt.size_k(ins)))
 	row.add_child(icon)
 	var info: Dictionary = {}
 	for it in InsectArt.LIST:
 		if it.id == ins:
 			info = it
 	var l := Label.new()
-	l.text = "%s  •  %s%s" % [nm, str(info.get("name", ins)), "  (criou a sala)" if is_host else ""]
+	l.text = ("%s%s" % [nm, " (sala)" if is_host else ""]) if compact else "%s  •  %s%s" % [nm, str(info.get("name", ins)), "  (criou a sala)" if is_host else ""]
 	l.add_theme_font_override("font", ShipTitle.bold_font())
 	l.add_theme_font_size_override("font_size", 19)
 	l.add_theme_constant_override("outline_size", 4)
