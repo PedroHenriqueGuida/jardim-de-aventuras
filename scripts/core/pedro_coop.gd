@@ -29,7 +29,9 @@ signal lobby_changed()                                 ## sala de espera mudou (
 const MAX_PLAYERS := 8
 const SNAP_EVERY := 0.05     ## anfitrião → convidados: 20 fotos por segundo
 const INPUT_EVERY := 0.033   ## convidado → anfitrião: ~30 comandos por segundo
-const TIMEOUT := 8.0         ## sem notícias: saiu (no relógio de "acordado", ver _now)
+const TIMEOUT := 30.0        ## sem notícias: saiu (no relógio de "acordado", ver _now). Wi-Fi ruim
+                             ## às vezes some uns segundos: espera voltar em vez de acabar o jogo
+const SHAKY := 2.5           ## sem notícias por isso: "conexão ruim, esperando..." (o jogo segue)
 const BUSY_GRACE := 45.0     ## carregando a fase (celular lento trava uns segundos): os outros esperam até isso
 const INVITE_TIMEOUT := 25.0
 const ROOM_EVERY := 2.0      ## anfitrião avisa no Wi-Fi que a sala está aberta
@@ -698,8 +700,21 @@ func _process(delta: float) -> void:
 func _host_tick(delta: float) -> void:
 	var now := _now()
 	for id in players.keys():
-		if now - float(players[id].last_recv) > TIMEOUT:
+		var quiet: float = now - float(players[id].last_recv)
+		if quiet > TIMEOUT:
 			_remove_player(id, "A conexão com %s caiu.")
+		elif quiet > SHAKY and world and world.mission != null:
+			# conexão ruim: o inseto dele fica parado e protegido até voltar
+			players[id].fire = false
+			var kit: Dictionary = world.mission.kits.get(id, {})
+			if not kit.is_empty():
+				kit.invuln = maxf(float(kit.get("invuln", 0.0)), 0.5)
+			if not players[id].get("shaky", false):
+				players[id].shaky = true
+				status.emit("Conexão ruim com %s. Esperando voltar..." % players[id].piloto)
+		elif players[id].get("shaky", false):
+			players[id].shaky = false
+			status.emit("%s voltou!" % players[id].piloto)
 	# economia do Supabase: no máximo MAX_RELAY pela ponte; os outros saem
 	_relay_t += delta
 	if _relay_t > 1.0 and online:
@@ -738,9 +753,16 @@ func _host_tick(delta: float) -> void:
 
 
 func _guest_tick(delta: float) -> void:
-	if _now() - _last_recv > TIMEOUT:
+	var quiet := _now() - _last_recv
+	if quiet > TIMEOUT:
 		_finish("A conexão com %s caiu." % partner_name)
 		return
+	if quiet > SHAKY and world and world.mission != null:   # o jogo segue esperando
+		world._show_res_msg("Conexão ruim... esperando %s (%d s)" % ["o servidor" if lobby.get("srv", false) == true else partner_name, roundi(TIMEOUT - quiet)])
+		_shaky_shown = true
+	elif _shaky_shown and world:   # voltou: tira o aviso
+		_shaky_shown = false
+		world._res_msg_t = minf(world._res_msg_t, 0.2)
 	_in_t += delta
 	if _in_t >= 0.5 and world and not world.is_ship_flying():   # sala de espera: "estou aqui"
 		_in_t = 0.0
@@ -755,6 +777,7 @@ func _guest_tick(delta: float) -> void:
 
 
 var _clock := 0.0
+var _shaky_shown := false
 
 func _now() -> float:
 	return _clock
@@ -878,6 +901,7 @@ func snapshot() -> Dictionary:
 		sf.append_array([s.pos.x, s.pos.y, s.vel.x, s.vel.y, s.r])
 		sc.append((s.color as Color).to_rgba32())
 	var pf := PackedFloat32Array()
+	var po := PackedStringArray()   # dono do tiro do próprio inseto (o dono já desenhou o dele)
 	for p in world._projectiles:
 		var fl := 0
 		if p.get("pierce", false): fl |= 1
@@ -887,6 +911,7 @@ func snapshot() -> Dictionary:
 		if p.get("mini", false): fl |= 16
 		if p.get("ghost", false): fl |= 32
 		pf.append_array([p.pos.x, p.pos.y, p.vel.x, p.vel.y, float(fl)])
+		po.append(str(p.get("owner", "")) if p.get("main", false) else "")
 	var kn := PackedStringArray()
 	var kf := PackedFloat32Array()
 	for p in m.pickups:
@@ -940,7 +965,7 @@ func snapshot() -> Dictionary:
 		"t": "coop_snap", "fa": [a.position.x, a.position.y, a.size.x, a.size.y],
 		"lv": m.level, "lid": str(m.cur.get("id", str(m.level))), "gk": PedroGroups.of_level(m.cur), "st": m.state, "sc": m.score, "rt": m.run_total, "n": player_count(),
 		"bn": m.banner, "bs": m.banner_sub, "bt": m.banner_t, "wa": m.wave, "tm": m.timer,
-		"en": names, "e": ef, "tr": trails, "bi": boss_i, "s": sf, "sc2": sc, "p": pf,
+		"en": names, "e": ef, "tr": trails, "bi": boss_i, "s": sf, "sc2": sc, "p": pf, "_po": po,
 		"kn": kn, "k": kf, "lz": lz, "lz2": lz2, "hz": hza, "wb": wb, "sl": slf, "dp": dpf, "wl": wlf, "cr": crf, "e2": e2, "ev": ev, "pl": pl,
 		"bm": [m.beam_on(), m.beam_from.x, m.beam_from.y, m.beam_dir.x, m.beam_dir.y],
 	}
@@ -959,4 +984,14 @@ func for_player(base: Dictionary, id: String) -> Dictionary:
 	# o som do próprio tiro ele já toca na hora; não manda de novo atrasado
 	s["ev"] = (base.get("ev", []) as Array).filter(func(e): return not (e is Array and e.size() >= 7 and str(e[0]) == "s" and str(e[6]) == id))
 	s["eu"] = id   # (o convidado sabe qual é ele nas falas)
+	# tiros: tira os do próprio inseto dele (ele já desenha os seus na hora)
+	var po: PackedStringArray = s.get("_po", PackedStringArray())
+	s.erase("_po")
+	if id in po:
+		var pf: PackedFloat32Array = s.get("p", PackedFloat32Array())
+		var out := PackedFloat32Array()
+		for j in po.size():
+			if po[j] != id:
+				out.append_array(pf.slice(j * 5, j * 5 + 5))
+		s["p"] = out
 	return s

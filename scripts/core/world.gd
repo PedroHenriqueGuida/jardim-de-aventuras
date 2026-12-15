@@ -285,6 +285,22 @@ func _apply_coop_snapshot(sn: Dictionary) -> void:
 		_projectiles.append(p)
 
 
+## Convidado: meu tiro sai na hora, do meu inseto e na minha mira de agora
+## (o de verdade nasce no anfitrião e chegaria atrasado; ele não volta para
+## mim pela rede). Só desenho: o anfitrião decide o que acertou.
+func _guest_local_shot(s: Dictionary, spec: Dictionary) -> void:
+	var k := coop.scale()
+	for a in spec.get("spread", [0.0]):
+		var dir: Vector2 = s.aim.rotated(a)
+		var pr := spawn_projectile(ship_state.game.window, s.pos + dir * 16.0, dir * BULLET_SPEED * float(spec.get("speed", 1.0)) * k)
+		pr.local = true
+		for flag in ["pierce", "mini"]:
+			if spec.get(flag, false):
+				pr[flag] = true
+		if spec.has("life"):
+			pr.life = float(spec.life)
+
+
 ## Anfitrião: as naves dos convidados atiram, cada uma com a SUA arma.
 ## Fantasma atira tiro comum que não acerta nada.
 func _players_fire(delta: float) -> void:
@@ -334,6 +350,8 @@ func _players_fire(delta: float) -> void:
 				var dir: Vector2 = aim.rotated(a)
 				var pr := spawn_projectile(ship_state.game.window, o + dir * 16.0, dir * BULLET_SPEED * float(spec.get("speed", 1.0)))
 				pr.owner = id
+				if o == pt.pos and not spec.get("beam", false):
+					pr.main = true   # tiro do próprio inseto: o dono já desenha o dele na hora (não volta pela rede)
 				if ghost:
 					pr.ghost = true
 				for flag in ["pierce", "homing", "frag"]:
@@ -726,10 +744,9 @@ func _update_res(delta: float) -> void:
 			JavaScriptBridge.eval("window.jardimEscala && window.jardimEscala(%s)" % want, true)
 
 
-func _show_res_msg() -> void:
+func _show_res_msg(text := "Ajustando a imagem...") -> void:
 	if _res_msg == null:
 		_res_msg = Label.new()
-		_res_msg.text = "Ajustando a imagem..."
 		_res_msg.add_theme_font_size_override("font_size", 22)
 		_res_msg.add_theme_color_override("font_color", Color(1.0, 0.95, 0.75))
 		var sb := StyleBoxFlat.new()
@@ -742,6 +759,7 @@ func _show_res_msg() -> void:
 		_res_msg.add_theme_stylebox_override("normal", sb)
 		_res_msg.z_index = 100
 		fx_layer.add_child(_res_msg)
+	_res_msg.text = text
 	_res_msg.reset_size()
 	_res_msg.position = Vector2((fx_layer.size.x - _res_msg.size.x) / 2.0, fx_layer.size.y * 0.16)
 	_res_msg.visible = true
@@ -1533,6 +1551,17 @@ func _update_projectiles(delta: float, bounds: Rect2) -> void:
 	for i in range(_projectiles.size() - 1, -1, -1):
 		var p: Dictionary = _projectiles[i]
 		p.life -= delta
+		if p.get("local", false):   # convidado: meu tiro desenhado na hora (quem acerta é o anfitrião)
+			p.pos += p.vel * delta
+			var gone: bool = p.life <= 0.0 or not bounds.grow(40.0).has_point(p.pos)
+			if not gone and not p.get("pierce", false) and mission != null:
+				for e in mission.enemies:   # bateu num bicho: some (o estrago vem na foto)
+					if p.pos.distance_squared_to(e.pos) < float(e.r) * float(e.r):
+						gone = true
+						break
+			if gone:
+				_projectiles.remove_at(i)
+			continue
 		if p.get("mirror", false) or p.get("ghost", false):   # espelhado / fantasma: só anda
 			p.pos += p.vel * delta
 			if p.life <= 0.0:
@@ -1803,6 +1832,8 @@ func _update_ship(delta: float) -> void:
 		# atrasado; o barulho não pode esperar)
 		if firing and s.cool <= 0.0 and not spec.get("charge", false):
 			s.cool = maxf(float(spec.get("cool", 0.14)), 0.12) if not spec.get("beam", false) else 0.16
+			if not ghost and not spec.get("beam", false) and not spec.get("bolt", false):
+				_guest_local_shot(s, spec)
 			if spec.get("beam", false):
 				PedroAudio.play("tiro", s.pos, PedroAudio.app_bus(game.window.app_id), 0.55, -16.5)
 			elif mission.weapon == "rapido":
