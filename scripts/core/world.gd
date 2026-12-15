@@ -58,7 +58,7 @@ var mission: PedroMission = null ## modo Missão (fases, alienígenas, chefões)
 func setup(p_desktop, p_fx_layer: Control) -> void:
 	if OS.has_feature("web") and int(JavaScriptBridge.eval("window.jardimFraco ? 1 : 0", true)) == 1:
 		weak_gpu = true
-		set_eco(true)
+	apply_perf_mode()
 	desktop = p_desktop
 	fx_layer = p_fx_layer
 	fx_layer.draw.connect(func():
@@ -678,7 +678,11 @@ func after_cover(cb: Callable, text := "Carregando o jardim") -> void:
 
 
 func _update_res(delta: float) -> void:
-	if not weak_gpu:
+	if not (weak_gpu or perf_mode() == "eco") or perf_mode() == "completo":
+		if _res_now != 1.0:   # escolheu "Completo" no meio: volta à resolução normal
+			_res_now = 1.0
+			_res_step = 0
+			JavaScriptBridge.eval("window.jardimEscala && window.jardimEscala(1)", true)
 		return
 	var playing: bool = mission != null and is_ship_flying() and not is_paused() and not menu_open and not cover_visible()
 	if playing:
@@ -755,6 +759,29 @@ func watch_next() -> String:
 	var i := ids.find(watch_id)
 	watch_id = ids[(i + 1) % ids.size()]
 	return coop.player_name(watch_id)
+
+
+## Ajustes > Desempenho: "auto" (econômico liga sozinho em celular fraco ou
+## lento), "completo" (nunca liga: todos os efeitos, resolução cheia) ou
+## "eco" (sempre ligado).
+const PERF_MODES := [["auto", "Automático"], ["completo", "Completo (todos os efeitos)"], ["eco", "Econômico (celular fraco)"]]
+
+func perf_mode() -> String:
+	var v := str(PedroSettings.get_value("nave", "desempenho", "auto"))
+	return v if v in ["auto", "completo", "eco"] else "auto"
+
+
+func set_perf_mode(v: String) -> void:
+	PedroSettings.set_value("nave", "desempenho", v)
+	_eco_slow = 0.0
+	apply_perf_mode()
+
+
+func apply_perf_mode() -> void:
+	match perf_mode():
+		"completo": set_eco(false)
+		"eco": set_eco(true)
+		_: set_eco(weak_gpu)
 
 
 func set_eco(on: bool) -> void:
@@ -1085,6 +1112,14 @@ func _open_mission_menu() -> void:
 	pm.add_check_item("Brilho nos tiros e explosões", pm.item_count)
 	pm.set_item_metadata(pm.item_count - 1, ["brilho", not glow_on])
 	pm.set_item_checked(pm.item_count - 1, glow_on)
+	pm.add_separator("Desempenho")
+	for pf in PERF_MODES:
+		var lb: String = pf[1]
+		if pf[0] == "auto":
+			lb += "  (agora: %s)" % ("econômico" if eco else "completo")
+		pm.add_radio_check_item(lb, pm.item_count)
+		pm.set_item_metadata(pm.item_count - 1, ["desemp", pf[0]])
+		pm.set_item_checked(pm.item_count - 1, perf_mode() == pf[0])
 	pm.add_separator("Partículas")
 	for pmode in GardenFX.MODES:
 		pm.add_radio_check_item(GardenFX.auto_label() if pmode[0] == "auto" else pmode[1], pm.item_count)
@@ -1104,6 +1139,8 @@ func _open_mission_menu() -> void:
 				set_hide_desktop(md[1])
 			elif md[0] == "brilho":
 				set_glow(md[1])
+			elif md[0] == "desemp":
+				set_perf_mode(md[1])
 			elif md[0] == "part":
 				GardenFX.set_setting(md[1])
 				fx_rebuild()
@@ -1349,7 +1386,7 @@ func _process(delta: float) -> void:
 	elif light_mode and _frame_ms < 21.0:
 		light_mode = false
 	_update_res(delta)
-	if auto_light and light_mode and not eco and mission != null and is_ship_flying():
+	if auto_light and light_mode and not eco and perf_mode() == "auto" and mission != null and is_ship_flying():
 		# continua lento mesmo leve (mais de ~42 ms por quadro por 3 s): econômico
 		_eco_slow = _eco_slow + delta if _frame_ms > 42.0 else maxf(0.0, _eco_slow - delta)
 		if _eco_slow > 3.0:

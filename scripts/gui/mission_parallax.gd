@@ -203,7 +203,6 @@ func _process(delta: float) -> void:
 	if _pollen != null and is_instance_valid(_pollen):
 		_pollen.visible = not (world and world.eco)
 	if _flare != null:
-		_flare.visible = not (world and world.eco)
 		if _flare.get_index() != get_child_count() - 1:
 			move_child(_flare, -1)   # por cima de todas as camadas do cenário
 		_flare.queue_redraw()
