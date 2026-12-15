@@ -163,6 +163,7 @@ func animated_layer_count() -> int:
 
 
 func _process(delta: float) -> void:
+	_settle_resize(delta)
 	if forced >= 0 and world and world.in_mission():
 		visible = false   # papel de parede animado: a missão desenha o dela por cima
 		return
@@ -275,8 +276,25 @@ func _set_level(lv: int) -> void:
 func _on_resized() -> void:
 	# tolerância: a troca de resolução da fase (celular fraco) mexe o tamanho
 	# em fração de pixel; refazer o cenário inteiro por isso dava um tranco
+	# virar o celular manda vários tamanhos seguidos: espera parar de mudar e
+	# remonta uma vez só (remontar a cada um travava tudo por muito tempo)
 	if level >= 0 and (absf(size.x - _built_size.x) > 3.0 or absf(size.y - _built_size.y) > 3.0):
+		if _resize_wait <= 0.0 and world and world.in_mission() and not is_wallpaper:
+			world._show_res_msg()
+		_resize_wait = RESIZE_SETTLE
+
+
+const RESIZE_SETTLE := 0.45
+var _resize_wait := 0.0
+
+func _settle_resize(delta: float) -> void:
+	if _resize_wait <= 0.0:
+		return
+	_resize_wait -= delta
+	if _resize_wait <= 0.0 and level >= 0 and (absf(size.x - _built_size.x) > 3.0 or absf(size.y - _built_size.y) > 3.0):
 		_build_layers()
+		if world:
+			world._res_msg_t = 0.6   # o aviso some logo depois
 
 
 var _live_vps: Array = []   ## telas escondidas vivas (as camadas usam a textura delas)

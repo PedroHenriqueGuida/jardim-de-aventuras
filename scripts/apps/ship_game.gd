@@ -518,13 +518,9 @@ func fire() -> void:
 func _draw() -> void:
 	if in_world:
 		return   # durante a missão a janela não pinta nada (o jardim fica visível)
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.02, 0.06))
-	if not free_mode and not in_world:   # nebulosa atrás do vidro: só círculos transparentes
-		PedroDraw.dot(self, size * Vector2(0.2, 0.25), size.x * 0.35, Color(0.25, 0.3, 0.9, 0.12))
-		PedroDraw.dot(self, size * Vector2(0.85, 0.7), size.x * 0.4, Color(0.7, 0.2, 0.8, 0.1))
-		PedroDraw.dot(self, size * Vector2(0.55, 1.0), size.x * 0.3, Color(0.1, 0.7, 0.7, 0.1))
-	for s in _stars:
-		draw_rect(Rect2(Vector2(s.x * size.x, s.y * size.y), Vector2(2, 2)), Color(1, 1, 1, s.z))
+	# fundo verde-escuro do jardim (o céu estrelado era da Nave Espacial e
+	# aparecia por um instante ao voltar para o menu)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.07, 0.15, 0.08))
 	if in_world:
 		draw_string(ThemeDB.fallback_font, Vector2(0, size.y / 2), "Missão em andamento!" if world.in_mission() else "O inseto está voando pelo jardim...",
 			HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, Color(1, 1, 1, 0.5))

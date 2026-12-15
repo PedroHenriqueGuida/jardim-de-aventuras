@@ -689,6 +689,10 @@ func after_cover(cb: Callable, text := "Carregando o jardim") -> void:
 
 
 func _update_res(delta: float) -> void:
+	if _res_msg_t > 0.0:   # aviso "Ajustando a imagem..." (resolução ou celular virado)
+		_res_msg_t -= delta
+		if _res_msg_t <= 0.0 and _res_msg:
+			_res_msg.visible = false
 	if not (weak_gpu or perf_mode() == "eco") or perf_mode() == "completo":
 		if _res_now != 1.0:   # escolheu "Completo" no meio: volta à resolução normal
 			_res_now = 1.0
@@ -706,10 +710,6 @@ func _update_res(delta: float) -> void:
 			_res_step += 1
 			_res_slow = -3.0
 	var want: float = RES_STEPS[_res_step] if playing else 1.0
-	if _res_msg_t > 0.0:
-		_res_msg_t -= delta
-		if _res_msg_t <= 0.0 and _res_msg:
-			_res_msg.visible = false
 	if _res_wait > 0:   # o aviso já está na tela: agora troca
 		_res_wait -= 1
 		if _res_wait == 0:
