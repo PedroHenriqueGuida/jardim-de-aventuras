@@ -125,7 +125,7 @@ const GODOT_THREADS_ENABLED = false;
 			var ext = gl.getExtension('WEBGL_debug_renderer_info');
 			gpu = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
 		}
-		var weakGpu = /PowerVR|Mali-(400|450|T\d|G31|G51|G52|G57)|Adreno \(TM\) ([1-5]\d\d|6[01]\d)/i.test(gpu);
+		var weakGpu = /PowerVR|Mali-(400|450|T\d|G31|G51|G52|G57 MC1)|Adreno \(TM\) ([1-5]\d\d|60\d|61[0-3])/i.test(gpu);
 		var fraco = mob && (weakGpu || mem <= 2);
 		if (/leve/.test(location.hash)) fraco = true;
 		if (/forte/.test(location.hash)) fraco = false;
