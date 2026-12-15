@@ -3,9 +3,12 @@ extends RefCounted
 ## Partículas do Jardim (pétalas, pedacinhos de bicho, poeira, pólen, rastros).
 ##
 ## Quem simula é o próprio Godot (nada de GDScript por quadro):
-## - GPUParticles2D (placa de vídeo) quando tem uma de verdade;
+## - GPUParticles2D (placa de vídeo) sempre que tem uma de verdade, também no
+##   celular e no navegador (mesmo fraca, alivia o processador, que no
+##   celular antigo é o mais fraco); a primeira vez de cada efeito (preparar
+##   o desenho) acontece escondida na tela de carregar (World._fx_ready);
 ## - CPUParticles2D (processador, em C++) quando a placa é "de mentira"
-##   (llvmpipe, SwiftShader...), no modo leve ou se o jogador escolher.
+##   (llvmpipe, SwiftShader...) ou se o jogador escolher.
 ## Cada efeito é configurado uma vez como GPUParticles2D; no modo processador
 ## ele é convertido com CPUParticles2D.convert_from_particles().
 ##
@@ -29,12 +32,9 @@ static func set_setting(v: String) -> void:
 static func gpu_detected() -> bool:
 	if DisplayServer.get_name() == "headless":
 		return false
-	# navegador e celular: as partículas de placa de vídeo do modo Compatibility
-	# (WebGL2 / OpenGL ES) pesam e engasgam na primeira vez; o processador
-	# (em C++, desenhando num lote só) é mais leve para estes efeitos pequenos
-	if OS.has_feature("web") or OS.has_feature("mobile"):
-		return false
 	var n := (RenderingServer.get_video_adapter_name() + " " + RenderingServer.get_video_adapter_vendor()).to_lower()
+	if OS.has_feature("web"):   # no navegador o nome de verdade vem da página
+		n += " " + str(JavaScriptBridge.eval("window.jardimGpu || ''", true)).to_lower()
 	for bad in SOFTWARE:
 		if n.contains(bad):
 			return false
@@ -47,7 +47,7 @@ static func use_gpu(light_mode := false) -> bool:
 			return DisplayServer.get_name() != "headless"
 		"cpu":
 			return false
-	return gpu_detected() and not light_mode
+	return gpu_detected()
 
 
 ## Nome para o menu: "Automático (placa de vídeo)".

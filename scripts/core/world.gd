@@ -399,6 +399,10 @@ func _fx_ready() -> void:
 		"spread": 180.0, "vel": Vector2(4, 18), "gravity": Vector2(0, 20), "scale": Vector2(0.3, 0.7), "sphere": 6.0}, gpu)
 	_fx_trail.emitting = false
 	fx_layer.add_child(_fx_trail)
+	if gpu:   # placa de vídeo: a primeira vez de cada efeito prepara o desenho (trava um pouco); faz já, fora da tela
+		var off := Vector2(-4000, -4000)
+		_fx_bits.fire(off, Color.WHITE)
+		_fx_dust.fire(off, Color.WHITE)
 
 
 ## Começo de fase: espera as imagens prontas (bichos, vistas, cenário, grama,
