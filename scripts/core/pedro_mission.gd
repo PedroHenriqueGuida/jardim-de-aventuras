@@ -335,6 +335,11 @@ func _near_ship(p: Vector2, ship: Vector2) -> Vector2:
 	return best
 
 
+## Servidor da sala ("Só servidor"): este aparelho não tem inseto. Fica como
+## um fantasma que não conta para nada: os bichos não miram nele, não pega
+## item, não é revivido e a fase acaba quando todos os jogadores perderem.
+var spectator := false
+
 ## Eu sou fantasma agora? (grupo, sem vidas)
 func is_ghost() -> bool:
 	return group_mode() and lives <= 0
@@ -405,6 +410,7 @@ func start(p_world, p_game, p_level: int, seed := -1, p_carry := {}) -> void:
 		rng.randomize()
 	wave = 0
 	lives = LIVES
+	spectator = p_world != null and p_world.coop != null and p_world.coop.is_host() and p_world.coop.server_only
 	score = 0
 	invuln = 0.0
 	enemies.clear()
@@ -641,6 +647,8 @@ var loading := false
 
 
 func update(delta: float, ship_pos: Vector2) -> void:
+	if spectator:
+		lives = 0
 	if loading:
 		return
 	if replica:
@@ -1478,7 +1486,7 @@ var my_revive := 0.0      ## convidado: quanto falta para eu voltar (0..1), vem 
 
 ## Todas as naves do grupo: [[id absoluto, posição]] (anfitrião = "").
 func _all_ships(ship_pos: Vector2) -> Array:
-	var out: Array = [["", ship_pos]]
+	var out: Array = [] if spectator else [["", ship_pos]]
 	var co = world.coop if world else null
 	if co and co.is_host():
 		for id in co.players:
@@ -4083,6 +4091,8 @@ func draw_hud_top(ci: CanvasItem, origin: Vector2) -> void:
 
 ## Bombinhas: camada própria (também apaga quando algo passa por baixo).
 func draw_hud_bombs(ci: CanvasItem, origin: Vector2) -> void:
+	if spectator:
+		return
 	var kb := hud_scales(world.play_area().size).y
 	_begin_scale(ci, kb)
 	_draw_bombs(ci, origin, kb)
@@ -4142,7 +4152,7 @@ func _draw_hud(ci: CanvasItem, origin: Vector2, hk: float) -> void:
 	var lc: Color = cur.color
 	var top := area.position.y + 8.0
 	# vidas (corações), à direita, embaixo dos pontos (fora dos ícones)
-	var hearts := maxi(LIVES, lives)
+	var hearts := 0 if spectator else maxi(LIVES, lives)   # servidor: sem corações
 	for n in hearts:
 		var hc := Vector2(area.end.x - 26.0 - (hearts - 1 - n) * 30.0, top + 42.0)
 		var col := Color(1.0, 0.3, 0.5) if n < lives else Color(1, 1, 1, 0.18)
@@ -4155,7 +4165,7 @@ func _draw_hud(ci: CanvasItem, origin: Vector2, hk: float) -> void:
 	_text(ci, font, Vector2(area.get_center().x, top + 18.0), info, 15, lc)
 	var sc := "Pontos %d" % score
 	if group_mode():
-		sc = "Você %d  •  Equipe %d" % [my_score, run_total + score]
+		sc = ("Equipe %d" % (run_total + score)) if spectator else "Você %d  •  Equipe %d" % [my_score, run_total + score]
 	var w := font.get_string_size(sc, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 	_text_left(ci, font, Vector2(area.end.x - w - 14.0, top + 18.0), sc, 15, Color(1, 1, 1, 0.9))
 	# inventário na mesma linha dos corações, à esquerda deles (placar compacto)

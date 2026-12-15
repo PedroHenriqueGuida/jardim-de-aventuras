@@ -733,6 +733,30 @@ func _show_res_msg() -> void:
 	_res_msg_t = 10.0
 
 
+## Servidor ("Só servidor"): quem ele está assistindo (id do convidado).
+var watch_id := ""
+
+## Onde a câmera do servidor fica: no jogador assistido (ou no meio do campo).
+func watch_pos() -> Vector2:
+	if coop and coop.players.has(watch_id) and coop.players[watch_id].pos != Vector2.INF:
+		return coop.players[watch_id].pos
+	for id in (coop.players if coop else {}):
+		if coop.players[id].pos != Vector2.INF:
+			watch_id = id
+			return coop.players[id].pos
+	return play_area().get_center()
+
+
+## Assistir o próximo jogador da sala.
+func watch_next() -> String:
+	if coop == null or coop.players.is_empty():
+		return ""
+	var ids: Array = coop.players.keys()
+	var i := ids.find(watch_id)
+	watch_id = ids[(i + 1) % ids.size()]
+	return coop.player_name(watch_id)
+
+
 func set_eco(on: bool) -> void:
 	eco = on
 	light_mode = light_mode or on
@@ -1585,6 +1609,12 @@ func _update_ship(delta: float) -> void:
 		return
 	if _key(KEY_ESCAPE) and mission == null:
 		dock_ship()
+		return
+	if mission != null and mission.spectator:   # servidor: sem inseto; a câmera segue quem ele assiste
+		s.vel = Vector2.ZERO
+		s.accel = false
+		var wp := watch_pos()
+		s.pos = wp if s.pos == Vector2.ZERO else s.pos.lerp(wp, 0.15)
 		return
 	var enter := _key(KEY_ENTER)
 	if enter and not _enter_key and chat and chat.can_talk():
@@ -2548,7 +2578,8 @@ func _on_fx_draw() -> void:
 			mission.draw_through_grass(fx_layer, origin, ship_state.pos)
 
 	var me_ghost: bool = mission != null and mission.is_ghost()
-	var blink: bool = mission != null and not me_ghost and (not mission.ship_alive() or (mission.invuln > 0.0 and int(mission.invuln * 12.0) % 2 == 0))
+	var spectating: bool = mission != null and mission.spectator
+	var blink: bool = spectating or mission != null and not me_ghost and (not mission.ship_alive() or (mission.invuln > 0.0 and int(mission.invuln * 12.0) % 2 == 0))
 	if is_ship_flying() and not blink:
 		var ga := 0.35 if me_ghost else 1.0
 		var c: Vector2 = ship_state.pos - origin

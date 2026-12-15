@@ -29,6 +29,10 @@ var _via_hint: Label
 var _via_label: Label
 var _slow_label: Label
 var _via := "wifi"
+var _srv_btn: Button
+var _srv := false
+var _srv_note: Label
+var _insect_btn: Button
 var _refresh_t := 0.0
 var _last_key := ""
 
@@ -60,7 +64,10 @@ func _ready() -> void:
 		modes.add_child(b)
 	_via_hint = _small("")
 	_home.add_child(_via_hint)
-	_home.add_child(_button("Criar sala", Color(0.55, 0.9, 0.35), func(): coop.open_room(_via), true))
+	_srv_btn = _button("", Color(0.75, 0.6, 1.0), func(): _set_srv(not _srv))
+	_srv_btn.toggle_mode = true
+	_home.add_child(_srv_btn)
+	_home.add_child(_button("Criar sala", Color(0.55, 0.9, 0.35), func(): coop.open_room(_via, _srv), true))
 	_home.add_child(_small("Ou entre na sala de alguém:"))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -101,7 +108,11 @@ func _ready() -> void:
 	_room.add_child(_who)
 	_group_btn = _button("", Color(0.75, 0.6, 1.0), _next_group)
 	_room.add_child(_group_btn)
-	_room.add_child(_button("Trocar inseto", Color(1.0, 0.8, 0.3), func(): insect_pressed.emit()))
+	_srv_note = _small("")
+	_srv_note.add_theme_color_override("font_color", Color(0.85, 0.75, 1.0))
+	_room.add_child(_srv_note)
+	_insect_btn = _button("Trocar inseto", Color(1.0, 0.8, 0.3), func(): insect_pressed.emit())
+	_room.add_child(_insect_btn)
 	_fly_btn = _button("VOAR!", Color(1.0, 0.78, 0.2), func(): fly_pressed.emit(), true)
 	_room.add_child(_fly_btn)
 	_wait_label = _small("")
@@ -128,9 +139,19 @@ func _set_via(v: String) -> void:
 		else "De qualquer lugar. Se não der para ligar direto, vai mais devagar."
 
 
+## "Só servidor": este aparelho cria a sala mas não joga (só cuida da partida).
+func _set_srv(on: bool) -> void:
+	_srv = on
+	PedroSettings.set_value("nave", "sala_servidor", on)
+	_srv_btn.set_pressed_no_signal(on)
+	_srv_btn.text = ("✔ " if on else "") + "Este aparelho é só o servidor (não joga)"
+	_srv_btn.modulate.a = 1.0 if on else 0.6
+
+
 func open() -> void:
 	visible = true
 	_set_via(str(PedroSettings.get_value("nave", "sala_via", "wifi")))
+	_set_srv(PedroSettings.get_value("nave", "sala_servidor", false) == true)
 	_status.text = ""
 	_last_key = ""
 	_refresh()
@@ -228,7 +249,8 @@ func _refresh() -> void:
 	var gname := coop.group_name() if host else str(coop.lobby.get("gnome", ""))
 	var v := coop.via if host else str(coop.lobby.get("via", "wifi"))
 	var slow := coop.slow_link()
-	var key2 := str([host, lp, code, gname, v, slow])
+	var srv: bool = coop.server_only if host else coop.lobby.get("srv", false) == true
+	var key2 := str([host, lp, code, gname, v, slow, srv])
 	if key2 == _last_key:
 		return
 	_via_label.text = "Sala no mesmo Wi-Fi" if v == "wifi" else "Sala pela internet"
@@ -240,13 +262,17 @@ func _refresh() -> void:
 	_group_btn.visible = host
 	_group_btn.text = "Fases: %s" % gname
 	_fly_btn.visible = host
-	_fly_btn.disabled = lp.size() < 2
-	_fly_btn.text = "VOAR!" if lp.size() >= 2 else "Esperando alguém entrar..."
+	var need := 1 if srv else 2   # servidor: basta um jogador
+	_fly_btn.disabled = lp.size() < need
+	_fly_btn.text = ("COMEÇAR!" if srv else "VOAR!") if lp.size() >= need else "Esperando alguém entrar..."
+	_insect_btn.visible = not (host and srv)
+	_srv_note.text = ("Este aparelho é o servidor: não joga, só cuida da partida. Deixe a tela ligada e na tomada." if host \
+		else "Esta sala tem um servidor (%s): ele não joga, só cuida da partida." % str(coop.lobby.get("sn", ""))) if srv else ""
 	var host_name := ""
 	for p in lp:
 		if p[3]:
 			host_name = str(p[0])
-	_wait_label.text = "" if host else ("Esperando %s começar..." % (host_name if host_name != "" else coop.partner_name))
+	_wait_label.text = "" if host else ("Esperando o servidor começar..." if srv else "Esperando %s começar..." % (host_name if host_name != "" else coop.partner_name))
 	for ch in _who.get_children():
 		ch.queue_free()
 	_who.add_child(_small("Na sala (%d/%d):" % [lp.size(), PedroCoop.MAX_PLAYERS]))

@@ -18,6 +18,8 @@ const SHOW_T := 4.5
 const WRAP_W := 190.0
 const FONT_SIZE := 15
 
+signal said(name: String, txt: String)   ## alguém da sala falou (o painel do servidor mostra)
+
 var world   ## PedroWorld
 var bubbles := {}        ## id da nave ("" = eu) -> {txt, t, life, pos}
 var typing := false      ## caixinha de texto aberta (o teclado não mexe a nave)
@@ -86,6 +88,7 @@ func on_guest_said(id: String, txt: String) -> void:
 	_last_from[id] = _now()
 	show_bubble(id, txt)
 	world.coop.event(["fala", id, txt])
+	said.emit(world.coop.player_name(id), txt)
 
 
 ## Convidado: fala que veio na foto (a minha própria já está na tela).

@@ -19,6 +19,7 @@ const FIRE_COOLDOWN := 0.14
 
 var picker: InsectPicker   ## tela de escolha do inseto
 var lobby: CoopLobby       ## tela "Jogar junto" (salas com código)
+var server_panel: ServerPanel   ## celular "Só servidor": o painel no lugar da fase
 var _guest_starting := false
 var _after_pick := Callable()   ## o que fazer depois de escolher (começar a aventura, uma fase...)
 
@@ -123,6 +124,9 @@ func _ready() -> void:
 	lobby.coop = world.coop if world else null
 	lobby.visible = false
 	add_child(lobby)
+	if world:
+		server_panel = ServerPanel.new(world)
+		add_child(server_panel)
 	lobby.insect_pressed.connect(func():
 		lobby.visible = false
 		pick_insect(func(): lobby.open(), true))
@@ -450,6 +454,13 @@ func _process(delta: float) -> void:
 	if lobby.size != size:
 		lobby.position = Vector2.ZERO
 		lobby.size = size
+	# servidor: com a partida rolando, o painel fica no lugar da fase
+	if server_panel:
+		var serving: bool = world.coop != null and world.coop.is_host() and world.coop.server_only and world.mission != null
+		if serving and not server_panel.visible and not world.mission.loading:
+			server_panel.open()
+		elif not serving and server_panel.visible:
+			server_panel.close()
 	# convidado na sala: o anfitrião apertou VOAR! (chegou a primeira foto)
 	if world and world.coop and world.coop.is_guest() and not world.coop.last_snap.is_empty() and not world.is_ship_flying() and not _guest_starting:
 		_guest_enter()
