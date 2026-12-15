@@ -292,6 +292,9 @@ func _clear_layers() -> void:
 	_moon_cloud = null
 	_flare_cover = 0.0
 	_flare_ground = 1.0
+	_sun_open = false
+	_sun_left = 2.0
+	_sun_peek = 0.0
 	_cover_size = Vector2.ZERO
 	for vp in _live_vps:
 		if is_instance_valid(vp):
@@ -1299,7 +1302,10 @@ const FLARE_SWING := 2.4   ## quanto a linha de reflexos gira quando a câmera a
 var _flare_boost := 0.0
 var _rain_jit := 1.0     ## dia de chuva: brilho tremendo (gotas na frente do sol)
 var _rain_jit_t := -1.0
-const RAIN_GLINTS := 9    ## sobe quando a câmera se mexe, apaga devagar quando para
+const RAIN_GLINTS := 9
+var _sun_open := false   ## dia de chuva: o sol está aparecendo entre as nuvens?
+var _sun_left := 2.0     ## segundos até abrir/fechar
+var _sun_peek := 0.0     ## 0..1 quanto aparece (suave)    ## sobe quando a câmera se mexe, apaga devagar quando para
 
 
 func _day_theme() -> bool:
@@ -1341,13 +1347,22 @@ func _draw_flare() -> void:
 	if rainy:
 		# dia de chuva: o sol só aparece de vez em quando entre as nuvens, mais
 		# fraco, e tremendo (gotas passando na frente)
-		var peek := smoothstep(0.15, 0.75, (0.5 + 0.5 * sin(time * 0.23)) * (0.5 + 0.5 * sin(time * 0.11 + 1.3)) * 1.6)
+		# aberto 5-9 s, fechado 3-6 s (sem buracos longos); o relâmpago fecha
+		# e o sol volta 2-3 s depois
+		var m = world.mission if world else null
+		var flashing: bool = m != null and float(m.hazard.get("flash", 0.0)) > 0.0
+		_sun_left -= dt
+		if flashing and _sun_open:
+			_sun_open = false
+			_sun_left = randf_range(2.0, 3.0)
+		elif _sun_left <= 0.0:
+			_sun_open = not _sun_open
+			_sun_left = randf_range(5.0, 9.0) if _sun_open else randf_range(3.0, 6.0)
+		_sun_peek = move_toward(_sun_peek, 1.0 if _sun_open and not flashing else 0.0, dt * (0.6 if _sun_open else 1.2))
+		var peek := smoothstep(0.0, 1.0, _sun_peek)
 		if time - _rain_jit_t > 0.06:   # tremidinha da chuva: muda ~16x por segundo
 			_rain_jit_t = time
 			_rain_jit = randf_range(0.6, 1.0)
-		var m = world.mission if world else null
-		if m != null and float(m.hazard.get("flash", 0.0)) > 0.0:
-			peek = 0.0   # relâmpago: o clarão já toma conta
 		a *= 0.8 * peek * _rain_jit
 		if a < 0.01:
 			return
