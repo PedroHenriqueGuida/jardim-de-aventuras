@@ -29,7 +29,8 @@ signal lobby_changed()                                 ## sala de espera mudou (
 const MAX_PLAYERS := 8
 const SNAP_EVERY := 0.05     ## anfitrião → convidados: 20 fotos por segundo
 const INPUT_EVERY := 0.033   ## convidado → anfitrião: ~30 comandos por segundo
-const TIMEOUT := 4.0         ## sem notícias: saiu
+const TIMEOUT := 8.0         ## sem notícias: saiu (no relógio de "acordado", ver _now)
+const BUSY_GRACE := 45.0     ## carregando a fase (celular lento trava uns segundos): os outros esperam até isso
 const INVITE_TIMEOUT := 25.0
 const ROOM_EVERY := 2.0      ## anfitrião avisa no Wi-Fi que a sala está aberta
 const ROOM_FRESH := 6.0
@@ -603,6 +604,12 @@ func _on_message(id: String, msg: Dictionary) -> void:
 					"via": "internet" if str(msg.get("via", "")) == "internet" else "wifi", "srv": msg.get("srv", false) == true,
 					"sn": PedroPlacar.clean_name(str(msg.get("sn", ""))).left(12)}
 				lobby_changed.emit()
+		"coop_busy":   # o outro vai carregar a fase (ou acabou): espera mais por ele
+			var grace := BUSY_GRACE if msg.get("on", false) == true else 0.0
+			if role == "host" and players.has(id):
+				players[id].last_recv = _now() + grace
+			elif role == "guest" and id == peer:
+				_last_recv = _now() + grace
 		"coop_hi":   # anfitrião: convidado na sala de espera, com o inseto dele
 			if role == "host" and players.has(id):
 				players[id].last_recv = _now()
@@ -660,6 +667,10 @@ func _on_input(id: String, msg: Dictionary) -> void:
 # ============================================================ a cada quadro
 
 func _process(delta: float) -> void:
+	# relógio que só anda com o jogo "acordado": se este aparelho travou
+	# (preparando a fase num celular lento), o tempo travado não conta como
+	# "o outro sumiu" — as mensagens dele estavam esperando na fila
+	_clock += minf(delta, 0.5)
 	for id in _pending.keys():
 		_pending[id] += delta
 		if _pending[id] > INVITE_TIMEOUT:
@@ -743,8 +754,21 @@ func _guest_tick(delta: float) -> void:
 			"b": _bomb_req, "tap": _tap_req, "ws": _wsel, "ho": [_helper_off.x, _helper_off.y], "ins": InsectArt.current()})
 
 
+var _clock := 0.0
+
 func _now() -> float:
-	return Time.get_ticks_msec() / 1000.0
+	return _clock
+
+
+## Vou ficar ocupado (carregar a fase) / acabei: avisa os outros para não
+## desistirem de mim enquanto a tela estiver travada.
+func announce_busy(on: bool) -> void:
+	var msg := {"t": "coop_busy", "on": on}
+	if role == "host":
+		for id in players:
+			_send(id, msg)
+	elif role == "guest":
+		_send(peer, msg)
 
 
 ## Convidado pediu bomba / tocou para continuar: vai no próximo comando.

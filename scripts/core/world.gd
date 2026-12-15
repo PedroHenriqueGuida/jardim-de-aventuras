@@ -454,6 +454,8 @@ func warmup(m) -> void:
 		AudioServer.set_bus_mute(master, false)
 		if is_instance_valid(m):
 			m.loading = false
+		if coop and coop.active():
+			coop.announce_busy(false)
 
 
 ## Liga/desliga GPU: refaz todos os emissores.
@@ -799,6 +801,8 @@ func set_eco(on: bool) -> void:
 
 
 func start_mission(game, level: int, seed := -1, help := false) -> void:
+	if coop and coop.active():   # vai travar carregando: os outros esperam
+		coop.announce_busy(true)
 	if not cover_visible():   # primeiro a tela de espera, depois o resto
 		await after_cover(start_mission.bind(game, level, seed, help))
 		return
