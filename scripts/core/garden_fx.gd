@@ -90,6 +90,56 @@ static func tex(kind: String) -> Texture2D:
 					var ring := clampf(1.0 - absf(d - 0.78) / 0.14, 0.0, 1.0)
 					var ang := fposmod(v.angle(), TAU) / TAU   # 0..1: a cauda vai apagando
 					img.set_pixel(x, y, Color(1, 1, 1, clampf(ring * 1.6, 0.0, 1.0) * ang))
+		"chinelo":   # chinelo de dedo visto de cima/de lado: sola azul, tira branca
+			var W := 128
+			var H := 64
+			img = Image.create(W, H, false, Image.FORMAT_RGBA8)
+			for y in H:
+				for x in W:
+					var u := (x + 0.5) / W * 2.0 - 1.0
+					var v := (y + 0.5) / H * 2.0 - 1.0
+					var wide := 0.62 + 0.25 * smoothstep(-0.2, 0.9, u)   # mais largo na frente (dedos)
+					var d := Vector2(u, v / wide).length()
+					if d < 1.0:
+						var col := Color(0.2, 0.42, 0.85) if d < 0.86 else Color(0.12, 0.28, 0.6)
+						col = col.lightened(0.15 * (1.0 - (v + 1.0) * 0.5))
+						# tira em "V"
+						if absf(v - (u - 0.35) * 1.1) < 0.12 and u > -0.3 and u < 0.45 or absf(v + (u - 0.35) * 1.1) < 0.12 and u > -0.3 and u < 0.45:
+							col = Color(0.97, 0.97, 0.95)
+						img.set_pixel(x, y, col)
+		"peixe":   # peixe saltando (para a direita): corpo prateado-alaranjado, rabo, olho
+			var W := 96
+			var H := 48
+			img = Image.create(W, H, false, Image.FORMAT_RGBA8)
+			for y in H:
+				for x in W:
+					var u := (x + 0.5) / W * 2.0 - 1.0
+					var v := (y + 0.5) / H * 2.0 - 1.0
+					var body := Vector2((u - 0.1) / 0.75, v / 0.55).length() < 1.0
+					var tail := u < -0.6 and absf(v) < (-0.6 - u) * 1.8 + 0.1
+					if body or tail:
+						var col := Color(0.95, 0.55, 0.2).lerp(Color(0.95, 0.92, 0.85), clampf(v * 0.8 + 0.4, 0.0, 1.0))
+						if tail:
+							col = Color(0.9, 0.45, 0.15)
+						if Vector2(u - 0.55, v + 0.12).length() < 0.11:
+							col = Color(0.05, 0.05, 0.08) if Vector2(u - 0.57, v + 0.12).length() < 0.07 else Color.WHITE
+						img.set_pixel(x, y, col)
+		"folha":   # folha seca de outono voando (laranja com nervura)
+			var W := 64
+			var H := 32
+			img = Image.create(W, H, false, Image.FORMAT_RGBA8)
+			for y in H:
+				for x in W:
+					var u := (x + 0.5) / W * 2.0 - 1.0
+					var v := (y + 0.5) / H * 2.0 - 1.0
+					var half := (1.0 - u * u) * 0.95
+					if absf(v) < half:
+						var col := Color(0.92, 0.5, 0.15).lerp(Color(0.85, 0.25, 0.1), clampf((u + 1.0) * 0.5, 0.0, 1.0) * 0.6)
+						if absf(v) < 0.08 or absf(absf(v) - absf(u * 0.6 - 0.2) * 0.0 - 0.0) < 0.0:
+							col = col.darkened(0.35)
+						if absf(v) > half - 0.12:
+							col = col.darkened(0.2)
+						img.set_pixel(x, y, col)
 		"moon_cloud":   # nuvem que passa na frente da lua (Noite no Jardim): bolotas macias
 			var W := 192
 			var H := 96

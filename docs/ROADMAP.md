@@ -32,3 +32,15 @@
 | 16.1 | Sala de até 8: vidas/armas/pontos de cada um, fantasminha, entrar no meio, zoom e dificuldade pelo grupo (1.49) | tests/test_sala.gd | FEITO |
 | 16.2 | Grupos de fases na sala, baixar o que falta (1.50); falas e desktop escondido (1.51); reviver, combo, dar item, marcador, placar da equipe, presentes (1.52) | tests/test_grupos.gd, test_falas.gd, test_equipe.gd | FEITO |
 | 17 | Linux (1.53) e versões de 32 bits para computadores sem SSE4.2 (1.54) | executável aberto em tela virtual; tests/test_update.gd | FEITO (falta testar num PC antigo de verdade) |
+
+## Jardim de Aventuras: ideias guardadas para os próximos grupos de fases
+
+Escolhidas pelo Pedro para usar depois (o Grupo 3 ficou com Cozinha, Lago à
+Noite, Outono, Teia Gigante e Piquenique):
+
+- **Geada da Manhã**: gelo no chão deixa o movimento escorregadio, cristais
+  brilhando, flocos caindo. Chefão: Grilo-Toupeira Gigante, que cava por baixo
+  do gelo e quebra o chão.
+- **Ventania na Flor Gigante**: a luta é em cima de uma flor enorme que balança
+  com o vento e muda o ângulo de tudo. Chefão: Besouro-Joia Gigante, brilhante,
+  que reflete os tiros.

@@ -84,7 +84,8 @@ const FACE_SHIP := ["mosquito", "sapo_guloso"]
 
 
 static func color_of(type: String):
-	return COLORS.get(type.get_slice("_costas", 0).get_slice("_frente", 0), null)
+	var c = COLORS.get(type.get_slice("_costas", 0).get_slice("_frente", 0), null)
+	return c if c != null else GardenBugs3.color_of(type)
 
 
 # ================================================================ movimento
@@ -755,6 +756,9 @@ static func update_level(m, delta: float, area: Rect2, _ship: Vector2) -> void:
 			_cave_tick(m, delta, area)
 		"paredes":
 			_walls(m, delta, area)
+		_:
+			GardenBugs3.update_level(m, delta, area)   # perigos do Grupo 3
+	GardenBugs3.sweep(m)
 	if m.hazard.has("cracks") and str(m.cur.get("hazard", "")) != "desmorona":
 		_cave_tick(m, delta, area)   # a chifrada do besouro também derruba terra
 
@@ -955,6 +959,9 @@ static func _moon(m, delta: float) -> void:
 static func darkness(m) -> float:
 	if m.loading:
 		return 0.0
+	var d3 := GardenBugs3.darkness(m)
+	if d3 >= 0.0:
+		return d3
 	if str(m.cur.get("hazard", "")) == "paredes":   # Labirinto: túnel escuro
 		return TUNNEL_DARK
 	if str(m.cur.get("hazard", "")) == "raio":   # chuva: nublado (o raio clareia tudo)
@@ -1049,6 +1056,9 @@ static func _webs(m, delta: float, area: Rect2) -> void:
 ## Quanto o inseto consegue andar aqui (1 = normal; dentro da teia, bem menos;
 ## em cima da baba do Lesmão, metade).
 static func move_factor(m, pos: Vector2) -> float:
+	if GardenBugs3.strand_touch(m, pos):   # Teia Gigante: grudou no fio
+		m.hazard.stuck = GardenBugs3.STRAND_STICK
+		return 0.15
 	for w in m.hazard.get("webs", []):
 		if w.t > 0.6 and pos.distance_to(w.pos) < WEB_R:
 			return 0.35
@@ -1087,11 +1097,12 @@ static func _watering(m, delta: float, area: Rect2) -> void:
 ## O aviso e o regador lá em cima (só enquanto acontece: poucos desenhos).
 static func draw_level(m, ci: CanvasItem, origin: Vector2) -> void:
 	var hz: Dictionary = m.hazard
+	GardenBugs3.draw_level(m, ci, origin)
 	for sl in hz.get("slime", []):   # baba do Lesmão: imagem pronta, achatada no chão
 		var a2: float = clampf(float(sl.t) / 0.3, 0.0, 1.0) * clampf((float(sl.life) - float(sl.t)) / 1.0, 0.0, 1.0)
 		var sz2 := Vector2(SLIME_R * 2.2, SLIME_R * 1.0)
 		ci.draw_texture_rect(slime_tex(), Rect2(Vector2(sl.pos) - origin - sz2 / 2.0, sz2), false,
-			Color(1.6, 1.15, 0.25, 0.85 * a2) if str(sl.get("k", "")) == "mel" else Color(1, 1, 1, 0.8 * a2))
+			Color(1.6, 1.15, 0.25, 0.85 * a2) if str(sl.get("k", "")) == "mel" else (Color(0.75, 1.3, 0.45, 0.6 * a2) if str(sl.get("k", "")) == "fedor" else Color(1, 1, 1, 0.8 * a2)))
 	var ar: Rect2 = m.world.play_area() if m.world else Rect2()
 	for c in hz.get("cracks", []):   # rachadura e poeira caindo onde a terra vai desabar
 		if not c.get("fell", false):
@@ -1227,7 +1238,7 @@ static func draw(m, ci: CanvasItem, e: Dictionary, c: Vector2, hit: float) -> bo
 		"tatuzinho_bola":
 			_pillbug(ci, c, r, t, hit, true)
 		_:
-			return false
+			return GardenBugs3.draw(m, ci, e, c, hit)   # bichos do Grupo 3
 	return true
 
 

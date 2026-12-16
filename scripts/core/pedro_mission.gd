@@ -50,6 +50,27 @@ const LEVELS := [
 		"hazard": "paredes",
 		"waves": [["larvinha", 3, "morceguinho", 3, "minhoca_terra", 2, "gosma", 2], ["larvinha", 3, "morceguinho", 4, "mariposa", 2, "minhoca_terra", 2, "formiga_soldado", 2],
 			["larvinha", 4, "morceguinho", 4, "mariposa", 3, "minhoca_terra", 3, "formiga_soldado", 2, "mastigador", 2]]},
+	# Grupo 3
+	{"id": "10", "theme": "cozinha", "group": "Grupo 3", "name": "Cozinha da Casa", "color": Color(1.0, 0.85, 0.55), "boss": "baratao",
+		"hazard": "chinelo",
+		"waves": [["barata", 3, "mosca_fruta", 5, "formiga_acucar", 4], ["barata", 4, "mosca_fruta", 6, "formiga_acucar", 4, "mosquito", 2],
+			["barata", 5, "mosca_fruta", 7, "formiga_acucar", 5, "olhudo", 2]]},
+	{"id": "11", "theme": "lago_noite", "group": "Grupo 3", "name": "Lago à Noite", "color": Color(0.55, 0.75, 1.0), "boss": "barata_dagua",
+		"hazard": "peixe",
+		"waves": [["pernilongo", 4, "patinador", 3, "libelula_noite", 2], ["pernilongo", 5, "patinador", 3, "libelula_noite", 3, "mariposa", 2],
+			["pernilongo", 6, "patinador", 4, "libelula_noite", 3, "mariposa", 2, "caramujo", 2]]},
+	{"id": "12", "theme": "outono", "group": "Grupo 3", "name": "Outono e Folhas", "color": Color(1.0, 0.6, 0.25), "boss": "louva_deus",
+		"hazard": "folhas",
+		"waves": [["bicho_folha", 3, "percevejo", 3, "taturana", 2], ["bicho_folha", 4, "percevejo", 4, "taturana", 3, "centopeia", 2],
+			["bicho_folha", 4, "percevejo", 5, "taturana", 3, "centopeia", 2, "mede_palmo", 2]]},
+	{"id": "13", "theme": "teia", "group": "Grupo 3", "name": "Teia Gigante", "color": Color(0.85, 0.88, 1.0), "boss": "aranha_rainha",
+		"hazard": "fios",
+		"waves": [["aranhinha", 3, "opiliao", 3, "mosca_presa", 3], ["aranhinha", 4, "opiliao", 3, "mosca_presa", 3, "mariposa", 2],
+			["aranhinha", 5, "opiliao", 4, "mosca_presa", 3, "mariposa", 2, "centopeia", 2]]},
+	{"id": "14", "theme": "piquenique", "group": "Grupo 3", "name": "Piquenique no Parque", "color": Color(1.0, 0.45, 0.45), "boss": "general_formigao",
+		"hazard": "marcha",
+		"waves": [["mosca_varejeira", 3, "borboleta", 3, "formigao", 2], ["mosca_varejeira", 4, "borboleta", 3, "formigao", 3, "vespinha", 3],
+			["mosca_varejeira", 4, "borboleta", 4, "formigao", 3, "vespinha", 3, "formiga_soldado", 2]]},
 ]
 
 const TYPES := {
@@ -75,7 +96,8 @@ const MAX_ENEMIES := 14
 ## Jardim de Aventuras: bichos que não voam (formiga, besouro) andam só no chão,
 ## a parte de baixo da tela. Lá em cima do chão é "longe": ficam menores; lá
 ## embaixo é "perto": ficam maiores (um pouco de perspectiva).
-const GROUND := ["gosma", "mastigador", "lagarta", "lesminha", "minhoca", "minhoca_terra", "caramujo", "sapo", "centopeia", "tatuzinho", "grilo", "mede_palmo", "rola_mel", "formiga_soldado", "larvinha"]
+const GROUND := ["gosma", "mastigador", "lagarta", "lesminha", "minhoca", "minhoca_terra", "caramujo", "sapo", "centopeia", "tatuzinho", "grilo", "mede_palmo", "rola_mel", "formiga_soldado", "larvinha",
+	"barata", "formiga_acucar", "ooteca", "patinador", "bicho_folha", "taturana", "opiliao", "formiguinha", "formigao"]
 
 ## PROFUNDIDADE (eixo Z) dos bichos que voam: e.z de -1 (longe, atrás do plano
 ## do jogador) a +1 (perto, na frente da tela). Só no plano (|z| < Z_HIT) eles
@@ -389,8 +411,10 @@ func start(p_world, p_game, p_level: int, seed := -1, p_carry := {}) -> void:
 	cur = all[level]
 	types = TYPES.duplicate()
 	types.merge(GardenBugs.TYPES)   # bichos das fases novas do jardim
+	types.merge(GardenBugs3.TYPES)  # ... e do Grupo 3
 	bosses = BOSSES.duplicate()
 	bosses.merge(GardenBugs.BOSSES)
+	bosses.merge(GardenBugs3.BOSSES)
 	_scale_sizes()
 	hazard = {}
 	type_pack.clear()
@@ -2390,7 +2414,7 @@ func spawn_enemy(type: String, pos: Vector2, delay := 0.0) -> Dictionary:
 		var top := a.position.y + a.size.y * GROUND_TOP
 		# nasce num lugar qualquer do chão, do fundo (lá perto do horizonte) até a frente
 		e.pos.y = rng.randf_range(top + 12.0, a.end.y - e.r0 * 1.5)
-		if (type in LOW_TYPES and rng.randf() < LOW_SHARE) or rng.randf() < float(GardenBugs.LOW.get(type, 0.0)):
+		if (type in LOW_TYPES and rng.randf() < LOW_SHARE) or rng.randf() < float(GardenBugs.LOW.get(type, GardenBugs3.LOW.get(type, 0.0))):
 			# rasteira: fica sempre lá embaixo, encostada na grama da frente
 			# (o jogador tem que descer até a base da tela para pegar)
 			e.low = true
@@ -2456,6 +2480,7 @@ func _stat(id: String, key: String) -> void:
 func _kill(i: int) -> void:
 	var e: Dictionary = enemies[i]
 	enemies.remove_at(i)
+	GardenBugs3.on_kill(self, e)   # percevejo solta fedor...
 	var pts: int = bosses[e.type].score if e.boss else types[e.type].score
 	score += pts
 	_credit(shooter, pts)
@@ -2561,7 +2586,9 @@ func _update_enemy(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> v
 			"lagarta", "lesminha", "minhoca", "minhoca_terra", "mosquito", "caramujo", "sapo", "aranha", "centopeia", "passarinho", "tatuzinho", "grilo", "mariposa", "mede_palmo", "rola_mel", "vespinha", "formiga_soldado", "formiga_alada", "larvinha", "morceguinho":
 				GardenBugs.update(self, e, delta, area, ship)
 			_:
-				if type_pack.has(e.type):
+				if GardenBugs3.update(self, e, delta, area, ship):
+					pass
+				elif type_pack.has(e.type):
 					type_pack[e.type].update_enemy(self, e, delta, area, ship)
 		e.pos += e.vel * delta
 		if e.has("r0"):
@@ -2745,6 +2772,8 @@ func _update_boss(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> vo
 					spawn_enemy("cristal", e.pos, 0.0).t = 0.2
 		"lagarta_gigante", "sapo_guloso", "aranha_tecela", "gaviao", "morcego", "lesmao", "vespa_rainha", "besouro_rino", "toupeira":
 			GardenBugs.update_boss(self, e, delta, area, ship, rate, to_ship)
+		"baratao", "barata_dagua", "louva_deus", "aranha_rainha", "general_formigao":
+			GardenBugs3.update_boss(self, e, delta, area, ship, rate, to_ship)
 		_:
 			if type_pack.has(e.type):
 				type_pack[e.type].update_boss(self, e, delta, area, ship, rate, to_ship)
@@ -2830,7 +2859,7 @@ func block_walls(prev: Vector2, now: Vector2) -> Vector2:
 
 ## Teia (Árvore Velha): dentro dela o inseto anda devagar.
 func move_factor(pos: Vector2) -> float:
-	return GardenBugs.move_factor(self, pos) if hazard.has("webs") or hazard.has("slime") else 1.0
+	return GardenBugs.move_factor(self, pos) if hazard.has("webs") or hazard.has("slime") or hazard.has("strands") else 1.0
 
 
 ## Rodapé: a faixa lá embaixo, atrás da grama da frente (na Horta, a terra das
@@ -3453,6 +3482,10 @@ func _draw_enemy(ci: CanvasItem, e: Dictionary, c: Vector2, ship: Vector2, volum
 	var hit: float = clampf(e.flash / 0.12, 0.0, 1.0)
 	var sp = world.sprites if world and world.get("sprites") else null
 	var flash := Color(1.0 + 2.0 * hit, 1.0 + 2.0 * hit, 1.0 + 2.0 * hit, alpha)
+	if e.has("fade"):   # camuflado / mergulhado (Grupo 3): quase some
+		flash.a *= clampf(float(e.fade), 0.0, 1.0)
+		if flash.a < 0.03:
+			return
 	if float(e.get("dig", 0.0)) > 0.0:   # toupeira cavando: some na terra; por baixo, só o montinho andando
 		var dg: float = e.dig
 		ci.draw_set_transform(c + Vector2(0, e.r * 0.7), 0.0, Vector2(1.0, 0.45))
@@ -3461,7 +3494,7 @@ func _draw_enemy(ci: CanvasItem, e: Dictionary, c: Vector2, ship: Vector2, volum
 		flash.a *= 1.0 - dg
 		if flash.a < 0.03:
 			return
-	if e.type in GardenBugs.THREAD:   # fio de teia até lá em cima
+	if e.type in GardenBugs.THREAD or e.type in GardenBugs3.THREAD:   # fio de teia até lá em cima
 		var top_y: float = c.y - (e.pos.y - world.play_area().position.y) - 10.0
 		ci.draw_line(Vector2(c.x, top_y), c + Vector2(0, -e.r * 0.3), Color(0.95, 0.95, 1.0, 0.55), 1.5)
 	if e.has("pop"):   # minhoca: sai da terra e volta (escondida: só o montinho)
@@ -4406,7 +4439,7 @@ func apply_snapshot(sn: Dictionary, co) -> void:
 		var slime: Array = []
 		var slf: PackedFloat32Array = sn.get("sl", PackedFloat32Array())
 		for i in range(0, slf.size() - 4, 5):
-			slime.append({"pos": co.to_guest(Vector2(slf[i], slf[i + 1])), "t": slf[i + 2], "life": slf[i + 3], "k": "mel" if slf[i + 4] > 0.5 else ""})
+			slime.append({"pos": co.to_guest(Vector2(slf[i], slf[i + 1])), "t": slf[i + 2], "life": slf[i + 3], "k": "fedor" if slf[i + 4] > 1.5 else ("mel" if slf[i + 4] > 0.5 else "")})
 		hazard.slime = slime
 		var drips: Array = []
 		var dpf: PackedFloat32Array = sn.get("dp", PackedFloat32Array())
@@ -4426,6 +4459,9 @@ func apply_snapshot(sn: Dictionary, co) -> void:
 		for i in range(0, crf.size() - 2, 3):
 			cracks.append({"x": co.to_guest(Vector2(crf[i], 0.0)).x, "t": crf[i + 1], "fell": crf[i + 2] > 0.5})
 		hazard.cracks = cracks
+		var h3: PackedFloat32Array = sn.get("h3", PackedFloat32Array())   # perigos do Grupo 3
+		if not h3.is_empty():
+			GardenBugs3.unpack(self, h3, co.to_guest)
 	# raio de energia do anfitrião
 	var bm: Array = sn.get("bm", [])
 	if bm.size() == 5 and bm[0]:

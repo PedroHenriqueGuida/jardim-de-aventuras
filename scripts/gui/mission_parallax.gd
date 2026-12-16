@@ -71,7 +71,7 @@ func current_theme() -> String:
 ## Jardim de Aventuras: todos os cenários do jardim usam o mesmo chão (bichos de
 ## chão presos nele, flores/verduras que levam tiro, grama da frente). Muda o
 ## "estilo": cores do céu, dos morros e do chão, o que nasce no chão, enfeites.
-const GARDEN_THEMES := ["pantano", "horta", "lago", "arvore", "ninho", "noite", "chuva", "colmeia", "formigueiro", "tunel"]
+const GARDEN_THEMES := ["pantano", "horta", "lago", "arvore", "ninho", "noite", "chuva", "colmeia", "formigueiro", "tunel", "cozinha", "lago_noite", "outono", "teia", "piquenique"]
 const GSTYLE := {
 	"pantano": {"sky": [Color(0.14, 0.3, 0.5), Color(0.55, 0.62, 0.45)], "sun": [Vector2(0.78, 0.2), Color(1.0, 0.88, 0.5)],
 		"ridges": [Color(0.3, 0.55, 0.32), Color(0.22, 0.45, 0.22), Color(0.15, 0.34, 0.15)],
@@ -142,6 +142,48 @@ const GSTYLE := {
 		"grass": [[Color(0.36, 0.3, 0.22), Color(0.45, 0.38, 0.28)], [Color(0.3, 0.25, 0.18), Color(0.4, 0.33, 0.24)], [Color(0.25, 0.2, 0.14), Color(0.35, 0.28, 0.2)]],
 		"heads": "tunel", "stem": 0.0, "stem_line": false, "vines": false, "roots": true, "dust": true,
 		"front": Color(0.6, 0.48, 0.38), "edge": Color(0.12, 0.08, 0.05)},
+	# ---- Grupo 3
+	# Cozinha da Casa: parede de azulejo, armários lá em cima, a janela com o
+	# sol (o flare entra por ela), bancada e piso quadriculado; migalhas no chão
+	"cozinha": {"kitchen": true, "indoor": true, "sky": [Color(0.95, 0.9, 0.78), Color(0.86, 0.8, 0.66)], "sun": [Vector2(0.74, 0.2), Color(1.0, 0.93, 0.6)],
+		"ridges": [Color(0.62, 0.42, 0.26), Color(0.92, 0.9, 0.86), Color(0.45, 0.3, 0.18)],
+		"field": [Color(0.9, 0.86, 0.78), Color(0.82, 0.76, 0.66), Color(0.72, 0.66, 0.56), Color(0.55, 0.5, 0.42, 0.5)],
+		"grass": [[Color(0.95, 0.85, 0.6), Color(0.85, 0.7, 0.45)], [Color(0.95, 0.85, 0.6), Color(0.85, 0.7, 0.45)], [Color(0.95, 0.85, 0.6), Color(0.85, 0.7, 0.45)]],
+		"heads": "cozinha", "stem": 0.0, "stem_line": false, "vines": false, "no_grass": true, "grounded": true,
+		"front": Color(1.0, 0.97, 0.9), "edge": Color(0.4, 0.32, 0.22)},
+	# Lago à Noite: céu azul-marinho, lua, o lago grande com o reflexo dela,
+	# nenúfares e flores de lótus brilhando
+	"lago_noite": {"sky": [Color(0.02, 0.04, 0.12), Color(0.08, 0.14, 0.28)], "sun": [Vector2(0.24, 0.16), Color(0.98, 0.96, 0.85)],
+		"ridges": [Color(0.12, 0.2, 0.32), Color(0.09, 0.17, 0.25), Color(0.07, 0.15, 0.18)],
+		"field": [Color(0.14, 0.26, 0.28), Color(0.11, 0.22, 0.22), Color(0.08, 0.17, 0.15), Color(0.3, 0.45, 0.9, 0.12)],
+		"grass": [[Color(0.14, 0.3, 0.3), Color(0.2, 0.38, 0.36)], [Color(0.1, 0.27, 0.24), Color(0.16, 0.35, 0.3)], [Color(0.07, 0.23, 0.18), Color(0.12, 0.32, 0.24)]],
+		"heads": "lago_noite", "stem": 2.2, "stem_line": false, "vines": false, "night": true, "pond": true, "cloud": Color(0.4, 0.45, 0.6),
+		"front": Color(0.5, 0.6, 0.8), "edge": Color(0.03, 0.07, 0.07)},
+	# Outono e Folhas: tarde dourada, árvores de copa laranja e vermelha,
+	# chão de folhas secas; folhas caindo sem parar
+	"outono": {"sky": [Color(0.45, 0.55, 0.75), Color(1.0, 0.78, 0.5)], "sun": [Vector2(0.7, 0.32), Color(1.0, 0.78, 0.42)],
+		"ridges": [Color(0.75, 0.5, 0.25), Color(0.62, 0.38, 0.18), Color(0.45, 0.28, 0.14)],
+		"field": [Color(0.75, 0.52, 0.25), Color(0.62, 0.4, 0.18), Color(0.48, 0.3, 0.13), Color(0.8, 0.35, 0.1, 0.3)],
+		"grass": [[Color(0.85, 0.6, 0.25), Color(0.95, 0.72, 0.3)], [Color(0.78, 0.45, 0.18), Color(0.9, 0.58, 0.22)], [Color(0.65, 0.35, 0.12), Color(0.8, 0.48, 0.16)]],
+		"heads": "outono", "stem": 1.2, "stem_line": false, "vines": false, "trunks": true, "leaves": true,
+		"canopy": [Color(0.78, 0.32, 0.12), Color(0.95, 0.55, 0.15)],
+		"front": Color(1.0, 0.88, 0.7), "edge": Color(0.3, 0.16, 0.06)},
+	# Teia Gigante: manhã de neblina, uma teia enorme lá atrás cheia de gotas
+	# de orvalho brilhando; trevos e cogumelos molhados
+	"teia": {"sky": [Color(0.62, 0.72, 0.8), Color(0.9, 0.92, 0.88)], "sun": [Vector2(0.18, 0.22), Color(1.0, 0.97, 0.85)],
+		"ridges": [Color(0.55, 0.65, 0.6), Color(0.42, 0.55, 0.46), Color(0.32, 0.45, 0.35)],
+		"field": [Color(0.42, 0.55, 0.42), Color(0.32, 0.45, 0.32), Color(0.24, 0.36, 0.24), Color(0.7, 0.8, 0.85, 0.2)],
+		"grass": [[Color(0.4, 0.58, 0.4), Color(0.52, 0.68, 0.5)], [Color(0.3, 0.5, 0.3), Color(0.44, 0.62, 0.42)], [Color(0.22, 0.42, 0.22), Color(0.36, 0.55, 0.32)]],
+		"heads": "teia", "stem": 2.0, "stem_line": false, "vines": false, "web": true,
+		"front": Color(0.95, 1.0, 1.0), "edge": Color(0.14, 0.24, 0.15)},
+	# Piquenique no Parque: dia bonito, árvores do parque, toalha xadrez no
+	# chão; morangos, sanduíches e bolinhos espalhados
+	"piquenique": {"sky": [Color(0.3, 0.58, 0.95), Color(0.85, 0.93, 1.0)], "sun": [Vector2(0.82, 0.16), Color(1.0, 0.96, 0.7)],
+		"ridges": [Color(0.42, 0.68, 0.4), Color(0.32, 0.58, 0.3), Color(0.24, 0.48, 0.22)],
+		"field": [Color(0.48, 0.7, 0.36), Color(0.36, 0.6, 0.26), Color(0.26, 0.48, 0.18), Color(0.2, 0.35, 0.1, 0.2)],
+		"grass": [[Color(0.45, 0.7, 0.34), Color(0.58, 0.8, 0.4)], [Color(0.32, 0.6, 0.24), Color(0.46, 0.72, 0.3)], [Color(0.22, 0.5, 0.16), Color(0.36, 0.64, 0.22)]],
+		"heads": "piquenique", "stem": 0.0, "stem_line": false, "vines": false, "picnic": true, "grounded": true,
+		"front": Color(1.0, 1.0, 0.92), "edge": Color(0.15, 0.3, 0.1)},
 }
 
 
@@ -416,13 +458,14 @@ func _build_layers() -> void:
 	_clear_layers()
 	_built_size = size
 	match current_theme():
-		"pantano", "horta", "lago", "arvore", "ninho", "noite", "chuva", "colmeia", "formigueiro", "tunel":
+		"pantano", "horta", "lago", "arvore", "ninho", "noite", "chuva", "colmeia", "formigueiro", "tunel", "cozinha", "lago_noite", "outono", "teia", "piquenique":
 			# Jardim de Aventuras: o tema "pantano" virou o Canteiro de Flores; os
 			# outros cenários do jardim usam a mesma montagem com outro estilo
 			var gs := gstyle()
 			_layer(_pantano_sky)
-			_obj_layer(_goo.bind(0), _items.goo[0], 0.15, 14.0, 0.03, 0.05)   # nuvens
-			_obj_layer(_goo.bind(1), _items.goo[1], 0.35, 14.0, 0.03, 0.05)
+			if not gs.get("indoor", false):   # dentro de casa não tem nuvem
+				_obj_layer(_goo.bind(0), _items.goo[0], 0.15, 14.0, 0.03, 0.05)   # nuvens
+				_obj_layer(_goo.bind(1), _items.goo[1], 0.35, 14.0, 0.03, 0.05)
 			_layer(_ridge.bind(0, gs.ridges[0]), 0.25, 14.0, 0, true)   # morros de grama
 			_layers[-1].set_meta("horizon", 0)   # o sol se esconde atrás (ver _ground_hide)
 			_layers[-1].top_hint = 0.12
@@ -439,12 +482,16 @@ func _build_layers() -> void:
 				_layer(func(ci, w, h): _ridge(ci, w, h, 2, gs.ridges[2]); _burrows(ci, w, h), 0.85, 14.0, 0, true)
 			elif gs.get("hive", false):   # colmeia: a colmeia pendurada e favos lá atrás
 				_layer(func(ci, w, h): _ridge(ci, w, h, 2, gs.ridges[2]); _hive(ci, w, h), 0.85, 14.0, 0, true)
+			elif gs.get("web", false):   # Teia Gigante: a teia enorme lá atrás
+				_layer(func(ci, w, h): _ridge(ci, w, h, 2, gs.ridges[2]); _giant_web(ci, w, h), 0.85, 14.0, 0, true)
+			elif gs.get("picnic", false):   # piquenique: árvores do parque
+				_layer(func(ci, w, h): _park_trees(ci, w, h); _ridge(ci, w, h, 2, gs.ridges[2]), 0.85, 14.0, 0, true)
 			elif gs.get("fence", false):   # horta: cerca de madeira atrás dos canteiros
 				_layer(func(ci, w, h): _ridge(ci, w, h, 2, gs.ridges[2]); _fence(ci, w, h), 0.85, 14.0, 0, true)
 			else:
 				_layer(_ridge.bind(2, gs.ridges[2]), 0.85, 14.0, 0, true)
 			_layers[-1].set_meta("horizon", 2)
-			_layers[-1].top_hint = 0.0 if gs.get("trunks", false) or gs.get("hive", false) or gs.get("under", false) else 0.22   # troncos vão até lá em cima
+			_layers[-1].top_hint = 0.0 if gs.get("trunks", false) or gs.get("hive", false) or gs.get("under", false) or gs.get("web", false) or gs.get("picnic", false) or gs.get("kitchen", false) else 0.22   # troncos vão até lá em cima
 			# o chão onde andam formigas e besouros: terra + graminhas em 3 faixas,
 			# as de longe pequenas e lentas, as de perto grandes e rápidas
 			# o chão NÃO anda sozinho (velocidade 0): só a câmera mexe nele, com a
@@ -465,6 +512,13 @@ func _build_layers() -> void:
 				_add_rain(_layers[-1])   # chuva: gotas caindo e respingos (partículas, na placa de vídeo)
 			else:
 				_add_pollen(_layers[-1])
+			if gs.get("leaves", false):
+				_add_leaves(_layers[-1])   # outono: folhas caindo girando
+			if gs.get("kitchen", false):   # na cozinha o "horizonte" é o chão (armários não escondem o sol)
+				for l in _layers:
+					if l.has_meta("horizon") and int(l.get_meta("horizon")) >= 0:
+						l.remove_meta("horizon")
+						l.top_hint = 0.0   # armários lá em cima: a camada vai até o topo
 			if _day_theme():
 				_add_flare()
 			elif gs.get("night", false):
@@ -707,7 +761,7 @@ func _gen(th: String) -> Dictionary:
 	for i in 130:   # vai além da tela em cima e embaixo: a câmera sobe e desce bastante
 		it.stars.append([Vector2(_rng.randf(), _rng.randf_range(-0.4, 1.4)), _rng.randf_range(0.6, 2.0)])
 	match th:
-		"pantano", "horta", "lago", "arvore", "ninho", "noite", "chuva", "colmeia", "formigueiro", "tunel":
+		"pantano", "horta", "lago", "arvore", "ninho", "noite", "chuva", "colmeia", "formigueiro", "tunel", "cozinha", "lago_noite", "outono", "teia", "piquenique":
 			it.hills = [_ridge_pts(14, 0.55 - (OLD_H - GROUND_H), 0.12), _ridge_pts(18, 0.68 - (OLD_H - GROUND_H), 0.1), _ridge_pts(24, 0.8 - (OLD_H - GROUND_H), 0.08)]
 			it.shrooms = []
 			# flores/verduras: espalhadas pelo chão todo, de lá do fundo (pequenas) até a frente
@@ -826,6 +880,9 @@ func _stars(ci: CanvasItem, w: float, h: float, tint: Color) -> void:
 
 
 func _ridge(ci: CanvasItem, w: float, h: float, i: int, col: Color) -> void:
+	if gstyle().get("kitchen", false):
+		_kitchen_furniture(ci, w, h, i, col)
+		return
 	var pts: Array = _items.hills[i]
 	var n := pts.size() - 1
 	var poly := PackedVector2Array()
@@ -868,6 +925,9 @@ func _branch(ci: CanvasItem, w: float, h: float) -> void:
 
 # --- Árvore Velha: troncos e galhos grandes (camada parada: imagem pronta)
 func _trunks(ci: CanvasItem, w: float, h: float) -> void:
+	var cnp: Array = gstyle().get("canopy", [Color(0.24, 0.38, 0.18), Color(0.32, 0.48, 0.22)])   # outono: laranja
+	var cn0: Color = cnp[0]
+	var cn1: Color = cnp[1]
 	var bark := Color(0.36, 0.25, 0.16)
 	var dark := Color(0.26, 0.17, 0.1)
 	for t in [[0.25, 0.16], [0.68, 0.2]]:   # longe das beiradas (a camada repete de lado)
@@ -883,12 +943,12 @@ func _trunks(ci: CanvasItem, w: float, h: float) -> void:
 			var b1 := b0 + Vector2(s * w * 0.15, -h * 0.08)
 			ci.draw_line(b0, b1, bark, 16.0)
 			for k in 4:
-				PedroDraw.dot(ci, b0.lerp(b1, 0.4 + k * 0.2) + Vector2(0, -12), 34.0 - k * 4.0, Color(0.28, 0.42, 0.2, 0.9))
+				PedroDraw.dot(ci, b0.lerp(b1, 0.4 + k * 0.2) + Vector2(0, -12), 34.0 - k * 4.0, Color(cn0, 0.9))
 		# copa: um monte de folhas em cima do tronco (esconde onde a imagem acaba)
 		for k in 9:
 			var lp := Vector2(x + (k - 4) * tw * 0.45, tw * 1.05 + h * 0.03 + sin(k * 2.3) * h * 0.03)   # inteira dentro da imagem (sem corte reto)
-			PedroDraw.dot(ci, lp, tw * (0.75 + 0.25 * sin(k * 1.7)), Color(0.24, 0.38, 0.18))
-			PedroDraw.dot(ci, lp + Vector2(-tw * 0.15, -tw * 0.2), tw * 0.45, Color(0.32, 0.48, 0.22))
+			PedroDraw.dot(ci, lp, tw * (0.75 + 0.25 * sin(k * 1.7)), cn0)
+			PedroDraw.dot(ci, lp + Vector2(-tw * 0.15, -tw * 0.2), tw * 0.45, cn1)
 
 
 ## Formas que tampam o sol na camada dos troncos (Árvore Velha) ou das
@@ -1043,6 +1103,184 @@ func _draw_moon_cloud() -> void:
 	_moon_cloud.draw_texture_rect(GardenFX.tex("moon_cloud"), Rect2(c - sz / 2.0, sz), false, col)
 
 
+# ---- Grupo 3: cenários (tudo desenhado uma vez nas camadas prontas)
+
+## Cozinha: parede de azulejos e a janela (o sol fica nela).
+func _kitchen_wall(ci: CanvasItem, w: float, h: float, sun: Vector2, sc: Color) -> void:
+	var tile := 46.0
+	var grout := Color(0.8, 0.74, 0.6, 0.45)
+	for k in int(w / tile) + 1:
+		ci.draw_line(Vector2(k * tile, h * 0.3), Vector2(k * tile, h), grout, 2.0)
+	for k in int(h / tile) + 1:
+		ci.draw_line(Vector2(0, h * 0.3 + k * tile), Vector2(w, h * 0.3 + k * tile), grout, 2.0)
+	# janela: céu azul lá fora, o sol, moldura de madeira em cruz
+	var win := Rect2(sun.x - 110.0, h * 0.04, 220.0, h * 0.36)
+	ci.draw_rect(win, Color(0.55, 0.78, 0.98))
+	ci.draw_rect(Rect2(win.position.x, win.end.y - win.size.y * 0.3, win.size.x, win.size.y * 0.3), Color(0.55, 0.78, 0.55))   # gramado lá fora
+	for k in 3:
+		PedroDraw.dot(ci, sun, 50.0 + k * 18.0, Color(sc.lightened(0.1), 0.08))
+	PedroDraw.dot(ci, sun, 34.0, sc)
+	var wood := Color(0.75, 0.55, 0.32)
+	ci.draw_rect(win, wood, false, 12.0)
+	ci.draw_line(Vector2(win.get_center().x, win.position.y), Vector2(win.get_center().x, win.end.y), wood, 8.0)
+	ci.draw_line(Vector2(win.position.x, win.get_center().y), Vector2(win.end.x, win.get_center().y), wood, 8.0)
+	ci.draw_rect(Rect2(win.position.x - 18.0, win.end.y, win.size.x + 36.0, 14.0), wood.darkened(0.15))   # parapeito
+	ci.draw_rect(Rect2(win.position.x + 20.0, win.end.y - 22.0, 26.0, 22.0), Color(0.8, 0.42, 0.25))   # vasinho
+	for q in 3:
+		PedroDraw.dot(ci, Vector2(win.position.x + 26.0 + q * 7.0, win.end.y - 30.0 - q % 2 * 6.0), 8.0, Color(0.3, 0.6, 0.3))
+
+
+## Cozinha: 0 = armários lá em cima, 1 = bancada, 2 = pés da mesa e da cadeira.
+func _kitchen_furniture(ci: CanvasItem, w: float, h: float, i: int, col: Color) -> void:
+	var sun_x: float = w * Vector2(gstyle().sun[0]).x
+	match i:
+		0:   # armários de cima (com espaço para a janela)
+			var y0 := h * 0.02
+			var y1 := h * 0.26
+			var x := 0.0
+			while x < w:
+				var cw := 150.0
+				if absf(x + cw * 0.5 - sun_x) < 190.0:
+					x += cw
+					continue
+				ci.draw_rect(Rect2(x + 4, y0, cw - 8, y1 - y0), col)
+				ci.draw_rect(Rect2(x + 14, y0 + 10, cw - 28, y1 - y0 - 20), col.lightened(0.1))
+				PedroDraw.dot(ci, Vector2(x + cw - 26, (y0 + y1) / 2.0), 5.0, Color(0.85, 0.8, 0.6))
+				x += cw
+		1:   # bancada: tampo claro e portas embaixo
+			var top := h * 0.44
+			var bot := h * GROUND_H + 4.0
+			ci.draw_rect(Rect2(0, top, w, bot - top), Color(0.55, 0.38, 0.24))
+			ci.draw_rect(Rect2(0, top - 12.0, w, 16.0), col)
+			ci.draw_rect(Rect2(0, top - 12.0, w, 4.0), col.lightened(0.1))
+			var x := 0.0
+			var k := 0
+			while x < w:
+				ci.draw_rect(Rect2(x + 6, top + 14, 128, bot - top - 22), Color(0.6, 0.42, 0.27))
+				PedroDraw.dot(ci, Vector2(x + 116, top + 34), 4.0, Color(0.85, 0.8, 0.6))
+				if k % 3 == 1:   # uma panela e uma lata em cima da bancada
+					ci.draw_rect(Rect2(x + 30, top - 46, 58, 34), Color(0.75, 0.25, 0.2))
+					ci.draw_rect(Rect2(x + 22, top - 50, 74, 8), Color(0.6, 0.18, 0.14))
+				elif k % 3 == 2:
+					ci.draw_rect(Rect2(x + 50, top - 52, 30, 40), Color(0.92, 0.88, 0.75))
+					ci.draw_rect(Rect2(x + 50, top - 40, 30, 12), Color(0.85, 0.3, 0.25))
+				x += 140.0
+				k += 1
+		_:   # rodapé da bancada, geladeira e lixeira (perto, encostados no chão)
+			var gy0 := h * GROUND_H
+			ci.draw_rect(Rect2(0, gy0 - 10.0, w, 12.0), col)
+			var fx := w * 0.08
+			ci.draw_rect(Rect2(fx, h * 0.12, 130.0, gy0 - h * 0.12), Color(0.9, 0.92, 0.94))   # geladeira
+			ci.draw_rect(Rect2(fx, h * 0.12, 130.0, 6.0), Color(1, 1, 1))
+			ci.draw_line(Vector2(fx, h * 0.3), Vector2(fx + 130.0, h * 0.3), Color(0.7, 0.72, 0.75), 3.0)
+			ci.draw_rect(Rect2(fx + 108.0, h * 0.18, 8.0, 50.0), Color(0.65, 0.67, 0.7))
+			ci.draw_rect(Rect2(fx + 108.0, h * 0.34, 8.0, 70.0), Color(0.65, 0.67, 0.7))
+			var lx := w * 0.86   # lixeira
+			ci.draw_rect(Rect2(lx, gy0 - 70.0, 54.0, 70.0), Color(0.35, 0.6, 0.4))
+			ci.draw_rect(Rect2(lx - 4.0, gy0 - 78.0, 62.0, 10.0), Color(0.28, 0.5, 0.32))
+
+
+## Cozinha: piso quadriculado em perspectiva.
+func _kitchen_floor(ci: CanvasItem, w: float, h: float, top: float) -> void:
+	var fc: Array = gstyle().field
+	var rows := 9
+	var cols := 14
+	var mid := w / 2.0
+	for r in rows:
+		var f0 := float(r) / rows
+		var f1 := float(r + 1) / rows
+		var y0 := top + (h + 60.0 - top) * f0 * f0
+		var y1 := top + (h + 60.0 - top) * f1 * f1
+		var spread0 := 1.0 + f0 * 0.6
+		var spread1 := 1.0 + f1 * 0.6
+		for c in cols:
+			if (r + c) % 2 == 0:
+				continue
+			var xa := w * float(c) / cols
+			var xb := w * float(c + 1) / cols
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(mid + (xa - mid) * spread0, y0), Vector2(mid + (xb - mid) * spread0, y0),
+				Vector2(mid + (xb - mid) * spread1, y1), Vector2(mid + (xa - mid) * spread1, y1)]), fc[2])
+
+
+## Piquenique: toalha xadrez vermelha e branca no chão (em perspectiva) e a cesta.
+func _picnic_blanket(ci: CanvasItem, w: float, h: float, _top: float) -> void:
+	var y0 := h * gy(0.7)
+	var y1 := h * gy(0.86)
+	var x0 := w * 0.3
+	var x1 := w * 0.7
+	var n := 8
+	var mid := (x0 + x1) / 2.0
+	for r in 4:
+		var fa := float(r) / 4.0
+		var fb := float(r + 1) / 4.0
+		var ya := lerpf(y0, y1, fa)
+		var yb := lerpf(y0, y1, fb)
+		var sa := 1.0 + fa * 0.25
+		var sb := 1.0 + fb * 0.25
+		for c in n:
+			var xa := lerpf(x0, x1, float(c) / n) - mid
+			var xb := lerpf(x0, x1, float(c + 1) / n) - mid
+			var colr := Color(0.9, 0.2, 0.22) if (r + c) % 2 == 0 else Color(0.98, 0.95, 0.92)
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(mid + xa * sa, ya), Vector2(mid + xb * sa, ya), Vector2(mid + xb * sb, yb), Vector2(mid + xa * sb, yb)]), colr)
+	var bc := Vector2(x1 - 30.0, y0 + 10.0)
+	ci.draw_rect(Rect2(bc - Vector2(44, 30), Vector2(88, 40)), Color(0.75, 0.55, 0.3))
+	for q in 5:
+		ci.draw_line(bc + Vector2(-44, -30 + q * 8), bc + Vector2(44, -30 + q * 8), Color(0.6, 0.42, 0.22), 2.0)
+	ci.draw_arc(bc + Vector2(0, -30), 34.0, PI, TAU, 16, Color(0.6, 0.42, 0.22), 6.0)
+
+
+## Piquenique: árvores redondas do parque lá atrás.
+func _park_trees(ci: CanvasItem, w: float, h: float) -> void:
+	for t in [[0.12, 0.9], [0.33, 1.1], [0.58, 0.85], [0.86, 1.0]]:
+		var x: float = w * t[0]
+		var s: float = t[1]
+		var base := h * (GROUND_H - 0.02)
+		ci.draw_rect(Rect2(x - 10 * s, base - h * 0.2 * s, 20 * s, h * 0.2 * s + 10), Color(0.42, 0.3, 0.2))
+		for k in 5:
+			var p := Vector2(x + sin(k * 2.4) * 40.0 * s, base - h * 0.24 * s - absf(cos(k * 1.3)) * 40.0 * s)
+			PedroDraw.dot(ci, p, 46.0 * s, Color(0.26, 0.52, 0.24))
+			PedroDraw.dot(ci, p + Vector2(-12, -14) * s, 26.0 * s, Color(0.36, 0.64, 0.3))
+
+
+## Teia Gigante: a teia enorme presa nos galhos lá atrás, com gotas de orvalho.
+func _giant_web(ci: CanvasItem, w: float, h: float) -> void:
+	var c := Vector2(w * 0.5, h * 0.2)
+	var R := minf(w * 0.42, h * 0.5)
+	var spokes := 16
+	var silk := Color(1.0, 1.0, 1.0, 0.55)
+	ci.draw_line(Vector2(w * 0.04, -20.0), Vector2(w * 0.2, h * 0.12), Color(0.38, 0.3, 0.22), 14.0)
+	ci.draw_line(Vector2(w * 0.96, -20.0), Vector2(w * 0.8, h * 0.1), Color(0.38, 0.3, 0.22), 14.0)
+	for k in spokes:
+		var a := TAU * k / spokes + 0.1
+		ci.draw_line(c, c + Vector2.from_angle(a) * R, silk, 1.6)
+	for ring in range(1, 12):
+		var rr := R * ring / 11.0
+		var pts := PackedVector2Array()
+		for k in spokes + 1:
+			var a := TAU * k / spokes + 0.1
+			var sag := 1.0 - 0.06 * absf(sin(a * 0.5))   # cada volta cede um pouquinho
+			pts.append(c + Vector2.from_angle(a) * rr * sag)
+		ci.draw_polyline(pts, Color(1.0, 1.0, 1.0, 0.42), 1.2)
+	for k in 60:   # gotas de orvalho
+		var a := TAU * fmod(k * 0.618, 1.0)
+		var rr := R * (0.15 + 0.82 * fmod(k * 0.381, 1.0))
+		var p := c + Vector2.from_angle(a) * rr
+		PedroDraw.dot(ci, p, 2.5 + fmod(k * 0.7, 2.0), Color(0.85, 0.95, 1.0, 0.75))
+		PedroDraw.dot(ci, p + Vector2(-0.8, -0.8), 1.0, Color(1, 1, 1))
+	ci.draw_line(c + Vector2.from_angle(1.9) * R, Vector2(w * 0.3, h * GROUND_H), silk, 1.4)
+	ci.draw_line(c + Vector2.from_angle(1.2) * R, Vector2(w * 0.7, h * GROUND_H), silk, 1.4)
+
+
+## Outono: folhas caindo girando (partículas do Godot com a imagem pronta da folha).
+func _add_leaves(l: Node2D) -> void:
+	var p := GardenFX.make({"amount": 14, "lifetime": 8.0, "one_shot": false, "texture": GardenFX.tex("folha"),
+		"dir": Vector2(0.4, 1.0), "spread": 25.0, "vel": Vector2(30, 60), "gravity": Vector2(10, 12),
+		"scale": Vector2(0.35, 0.6), "box": Vector2(size.x * 0.6, 10.0), "preprocess": 8.0,
+		"local_coords": true, "spin": Vector2(-120, 120)}, _fx_gpu())
+	p.position = Vector2(size.x / 2.0, -size.y * 0.1)
+	l.add_child(p)
+
+
 # --- Debaixo da terra: buracos de câmaras na parede de trás (formigueiro: com
 # ovinhos e folhinhas guardadas; labirinto: túneis escuros e pedras). Parado.
 func _burrows(ci: CanvasItem, w: float, h: float) -> void:
@@ -1143,6 +1381,9 @@ func _pantano_sky(ci: CanvasItem, w: float, h: float) -> void:
 			for q in 6:
 				pts.append(Vector2(x + sin(q * 1.3 + k) * 6.0, ln * q / 5.0))
 			ci.draw_polyline(pts, Color(0.55, 0.42, 0.28, 0.8), 3.0)
+		return
+	if gs.get("kitchen", false):
+		_kitchen_wall(ci, w, h, sun, sc)
 		return
 	if gs.get("night", false):   # estrelas e a lua (com as manchinhas)
 		for st in _items.stars:
@@ -1327,7 +1568,7 @@ var _sun_peek := 0.0     ## 0..1 quanto aparece (suave)    ## sobe quando a câm
 
 
 func _day_theme() -> bool:
-	return current_theme() in ["pantano", "horta", "lago", "arvore", "ninho", "colmeia", "chuva"]
+	return current_theme() in ["pantano", "horta", "lago", "arvore", "ninho", "colmeia", "chuva", "cozinha", "outono", "teia", "piquenique"]
 
 
 func _add_flare() -> void:
@@ -1458,6 +1699,11 @@ const HEAD_COLORS := {
 	"colmeia": [Color(1.0, 0.82, 0.15), Color(0.7, 0.55, 0.95), Color(1.0, 0.55, 0.2), Color(1.0, 0.75, 0.2)],
 	"formigueiro": [Color(0.97, 0.94, 0.85), Color(0.4, 0.62, 0.25), Color(0.75, 0.55, 0.3), Color(0.95, 0.9, 0.75)],
 	"tunel": [Color(0.5, 1.0, 0.85), Color(0.55, 0.5, 0.45), Color(0.6, 0.45, 0.3), Color(0.7, 0.85, 1.0)],
+	"cozinha": [Color(0.95, 0.85, 0.55), Color(1.0, 0.85, 0.3), Color(0.55, 0.3, 0.5), Color(1.0, 1.0, 1.0)],
+	"lago_noite": [Color(1.0, 0.7, 0.85), Color(1.0, 1.0, 0.95), Color(0.35, 0.65, 0.35), Color(0.55, 0.4, 0.25)],
+	"outono": [Color(0.9, 0.45, 0.12), Color(0.6, 0.4, 0.2), Color(0.95, 0.6, 0.15), Color(0.85, 0.25, 0.15)],
+	"teia": [Color(0.35, 0.65, 0.35), Color(0.95, 0.9, 0.85), Color(0.85, 0.95, 1.0), Color(0.75, 0.3, 0.55)],
+	"piquenique": [Color(0.92, 0.15, 0.2), Color(0.98, 0.85, 0.6), Color(0.95, 0.55, 0.75), Color(0.85, 0.15, 0.15)],
 }
 
 
@@ -1468,6 +1714,9 @@ static func _make_head_tex(kind: String, i: int) -> ImageTexture:
 	var r := FLOWER_TEX_R
 	var c := Vector2(S, S) / 2.0
 	var cs: Array = []
+	if kind in ["cozinha", "lago_noite", "outono", "teia", "piquenique"]:
+		_head3(kind, i, c, r, cs)
+		return _paint_circles(cs)
 	if kind == "formigueiro":
 		var gc4: Color = HEAD_COLORS.formigueiro[i]
 		match i:
@@ -1689,6 +1938,99 @@ static func _make_head_tex(kind: String, i: int) -> ImageTexture:
 			cs.append([c + Vector2(0, r * 0.55), r * 0.45, Color(0.95, 0.5, 0.12)])
 			cs.append([c + Vector2(-r * 0.12, r * 0.45), r * 0.13, Color(1, 1, 1, 0.3)])
 	return _paint_circles(cs)
+
+
+## Cabeças do Grupo 3 (tudo feito de bolinhas, vira imagem pronta).
+static func _head3(kind: String, i: int, c: Vector2, r: float, cs: Array) -> void:
+	var gc: Color = HEAD_COLORS[kind][i]
+	match kind:
+		"cozinha":
+			match i:
+				0:   # pedaço de pão
+					cs.append([c + Vector2(0, r * 0.1), r * 0.7, Color(0.75, 0.5, 0.25)])
+					cs.append([c + Vector2(-r * 0.05, 0), r * 0.55, gc])
+					for p in [Vector2(-0.2, -0.1), Vector2(0.2, 0.1), Vector2(0.0, 0.25)]:
+						cs.append([c + p * r, r * 0.08, gc.darkened(0.15)])
+				1:   # queijo com furinhos
+					cs.append([c, r * 0.65, gc])
+					cs.append([c + Vector2(r * 0.3, r * 0.2), r * 0.45, gc.lightened(0.1)])
+					for p in [Vector2(-0.25, -0.2), Vector2(0.15, -0.3), Vector2(0.3, 0.3)]:
+						cs.append([c + p * r, r * 0.12, gc.darkened(0.25)])
+				2:   # uvas
+					for p in [Vector2(0, -0.45), Vector2(-0.25, -0.15), Vector2(0.25, -0.15), Vector2(-0.12, 0.15), Vector2(0.12, 0.15), Vector2(0, 0.42)]:
+						cs.append([c + p * r, r * 0.26, gc])
+						cs.append([c + p * r + Vector2(-r * 0.08, -r * 0.08), r * 0.08, Color(1, 1, 1, 0.45)])
+				_:   # cubinhos de açúcar
+					for p in [Vector2(-0.3, 0.2), Vector2(0.3, 0.25), Vector2(0, -0.2)]:
+						for k in 4:
+							cs.append([c + p * r + Vector2((k % 2 - 0.5) * r * 0.22, (k / 2 - 0.5) * r * 0.22), r * 0.16, gc.darkened(0.05 * k)])
+		"lago_noite":
+			for k in 4:   # todas brilham um pouquinho
+				cs.append([c, r * (1.2 - k * 0.12), Color(gc, 0.07)])
+			match i:
+				0, 1:   # flor de lótus aberta
+					for k in 7:
+						cs.append([c + Vector2.from_angle(PI + k * PI / 6.0) * r * 0.45, r * 0.3, gc])
+					cs.append([c + Vector2(0, r * 0.1), r * 0.28, Color(1.0, 0.9, 0.5)])
+				2:   # nenúfar (folha redonda)
+					cs.append([c + Vector2(0, r * 0.2), r * 0.7, gc])
+					cs.append([c + Vector2(r * 0.25, r * 0.05), r * 0.25, gc.darkened(0.25)])
+				_:   # taboa
+					for k in 6:
+						cs.append([c + Vector2(0, r * 0.7 - k * r * 0.28), r * 0.2, gc])
+		"outono":
+			match i:
+				0, 3:   # montinho de folhas secas
+					for k in 8:
+						cs.append([c + Vector2(sin(k * 2.3) * r * 0.5, r * 0.2 - k * r * 0.05 + cos(k * 1.7) * r * 0.15), r * 0.3, gc.lerp(Color(0.95, 0.7, 0.2), fmod(k * 0.37, 1.0))])
+				1:   # bolotas (com chapeuzinho)
+					for x in [-0.35, 0.35]:
+						cs.append([c + Vector2(r * x, r * 0.15), r * 0.3, gc])
+						cs.append([c + Vector2(r * x, -r * 0.12), r * 0.3, gc.darkened(0.35)])
+				_:   # aboborinha
+					for x in [-0.3, 0.0, 0.3]:
+						cs.append([c + Vector2(r * x, r * 0.1), r * 0.42, gc.darkened(absf(x) * 0.3)])
+					cs.append([c + Vector2(0, -r * 0.4), r * 0.12, Color(0.4, 0.5, 0.2)])
+		"teia":
+			match i:
+				0:   # trevo
+					for a in [0.0, TAU / 3.0, TAU * 2.0 / 3.0]:
+						cs.append([c + Vector2.from_angle(a - PI / 2.0) * r * 0.35, r * 0.35, gc])
+				1:   # cogumelo branco molhado
+					for k in 3:
+						cs.append([c + Vector2(0, r * 0.6 - k * r * 0.2), r * 0.18, Color(0.95, 0.92, 0.85)])
+					cs.append([c + Vector2(0, -r * 0.1), r * 0.55, gc.darkened(0.08)])
+					cs.append([c + Vector2(-r * 0.15, -r * 0.25), r * 0.2, Color(1, 1, 1, 0.6)])
+				2:   # gota de orvalho grande
+					cs.append([c, r * 0.5, Color(gc, 0.6)])
+					cs.append([c + Vector2(-r * 0.15, -r * 0.15), r * 0.15, Color(1, 1, 1, 0.9)])
+				_:   # amorinhas
+					for p in [Vector2(-0.3, 0), Vector2(0.3, 0.1), Vector2(0, -0.3)]:
+						cs.append([c + p * r, r * 0.25, gc])
+						cs.append([c + p * r + Vector2(-r * 0.07, -r * 0.07), r * 0.07, Color(1, 1, 1, 0.5)])
+		"piquenique":
+			match i:
+				0:   # morango
+					cs.append([c + Vector2(0, r * 0.1), r * 0.55, gc])
+					cs.append([c + Vector2(0, r * 0.45), r * 0.3, gc])
+					for p in [Vector2(-0.2, 0), Vector2(0.2, 0.1), Vector2(0, 0.35), Vector2(-0.1, 0.25)]:
+						cs.append([c + p * r, r * 0.05, Color(1.0, 0.9, 0.4)])
+					for a in [-0.6, 0.0, 0.6]:
+						cs.append([c + Vector2(r * a * 0.5, -r * 0.45), r * 0.18, Color(0.3, 0.65, 0.25)])
+				1:   # sanduíche (pão, alface, queijo)
+					cs.append([c + Vector2(0, r * 0.15), r * 0.6, gc])
+					cs.append([c + Vector2(r * 0.05, 0), r * 0.55, Color(0.4, 0.75, 0.3)])
+					cs.append([c + Vector2(0, -r * 0.1), r * 0.52, Color(1.0, 0.85, 0.3)])
+					cs.append([c + Vector2(0, -r * 0.2), r * 0.5, gc.lightened(0.1)])
+				2:   # bolinho com cobertura e cereja
+					cs.append([c + Vector2(0, r * 0.3), r * 0.45, Color(0.8, 0.55, 0.3)])
+					cs.append([c + Vector2(0, -r * 0.05), r * 0.5, gc])
+					cs.append([c + Vector2(0, -r * 0.5), r * 0.16, Color(0.9, 0.1, 0.15)])
+				_:   # maçã
+					cs.append([c + Vector2(-r * 0.15, r * 0.1), r * 0.45, gc])
+					cs.append([c + Vector2(r * 0.15, r * 0.1), r * 0.45, gc])
+					cs.append([c + Vector2(-r * 0.2, -r * 0.1), r * 0.15, Color(1, 1, 1, 0.4)])
+					cs.append([c + Vector2(r * 0.1, -r * 0.45), r * 0.12, Color(0.35, 0.6, 0.25)])
 
 
 static func _paint_circles(circles: Array) -> ImageTexture:
@@ -2000,7 +2342,7 @@ static func export_front(parent: Node, dir: String) -> void:
 
 
 func draw_front(ci: CanvasItem, origin: Vector2) -> void:
-	if not visible or level < 0 or not is_garden():
+	if not visible or level < 0 or not is_garden() or gstyle().get("no_grass", false):   # cozinha: sem grama na frente
 		return
 	if _front.is_empty():
 		_front = front_items()
@@ -2074,6 +2416,20 @@ func _field(ci: CanvasItem, w: float, h: float) -> void:
 				ci.draw_set_transform(lp, 0.0, Vector2(1.0, 0.4))
 				PedroDraw.dot(ci, Vector2.ZERO, 16.0 + k % 2 * 6.0, Color(0.3, 0.6, 0.3))
 				ci.draw_set_transform(Vector2.ZERO)
+	if gstyle().get("kitchen", false):
+		_kitchen_floor(ci, w, h, top)
+		return
+	if gstyle().get("pond", false) and gstyle().get("night", false):   # a lua refletida tremendo na água
+		var sx: float = w * Vector2(gstyle().sun[0]).x
+		for px in [0.25, 0.78]:
+			if absf(w * px - sx) < w * 0.26:
+				var rc := Vector2(sx, h * gy(0.69))
+				for k in 5:
+					ci.draw_set_transform(rc + Vector2(sin(k * 2.1) * 8.0, (k - 2) * 7.0), 0.0, Vector2(1.0, 0.12))
+					PedroDraw.dot(ci, Vector2.ZERO, 46.0 - absf(k - 2) * 10.0, Color(1.0, 0.98, 0.8, 0.35))
+					ci.draw_set_transform(Vector2.ZERO)
+	if gstyle().get("picnic", false):
+		_picnic_blanket(ci, w, h, top)
 	# faixas de terra mais escura (sulcos), cada vez mais grossas para a frente
 	for k in 6:
 		var f := float(k + 1) / 7.0
@@ -2085,6 +2441,14 @@ func _field(ci: CanvasItem, w: float, h: float) -> void:
 ## Tufos de grama de uma faixa (0 = fundo, 1 = meio, 2 = frente).
 func _grass(ci: CanvasItem, w: float, h: float, band: int) -> void:
 	var col: Array = gstyle().grass[band]
+	if gstyle().get("no_grass", false):   # cozinha: só migalhas espalhadas no piso
+		var lims0 := [[0.0, gy(0.72)], [gy(0.72), gy(0.86)], [gy(0.86), 2.0]]
+		for p in _items.pebbles:
+			if p[1] >= lims0[band][0] and p[1] < lims0[band][1]:
+				var pc := Vector2(p[0] * w, p[1] * h)
+				PedroDraw.dot(ci, pc, p[2] * 0.7, col[0])
+				PedroDraw.dot(ci, pc + Vector2(p[2] * 0.5, p[2] * 0.2), p[2] * 0.45, col[1])
+		return
 	var lims := [[0.0, gy(0.72)], [gy(0.72), gy(0.86)], [gy(0.86), 2.0]]
 	for p in _items.pebbles:
 		if p[1] >= lims[band][0] and p[1] < lims[band][1]:

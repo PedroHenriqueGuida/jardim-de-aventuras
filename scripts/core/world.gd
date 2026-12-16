@@ -1788,6 +1788,7 @@ func _update_ship(delta: float) -> void:
 	s.pos += s.vel * delta
 	if mission != null:
 		s.pos += mission.wind_push() * delta   # rajada de vento (Ninho no Alto)
+		s.pos += GardenBugs3.gust_push(mission, s.pos, play_area()) * delta   # rajada de folhas (Outono)
 	if moved != Vector2.ZERO:
 		s.pos += moved
 		s.vel = s.vel.lerp(moved / maxf(delta, 0.001), 0.5).limit_length(SHIP_MAX_SPEED * k) * 0.15
@@ -2233,7 +2234,7 @@ func _update_dark(delta: float) -> void:
 		lights.append([pos.x - origin.x, pos.y - origin.y, r * 1.3, r * 0.78, w])
 		lights.append([pos.x - origin.x, pos.y - origin.y + r * 0.42, r * 0.95, r * 0.3, w * 0.55])   # poça no chão
 	if mission.ship_alive():   # o meu inseto (o vaga-lume ilumina mais)
-		add_insect.call(ship_state.pos, 1.45 if InsectArt.current() == "vagalume" else 1.0, 1.0)
+		add_insect.call(ship_state.pos, (1.45 if InsectArt.current() == "vagalume" else 1.0) * GardenBugs3.light_boost(mission), 1.0)
 	if coop and coop.active():   # os colegas também têm a sua luzinha
 		var others: Array = []
 		if coop.is_host():
@@ -2249,6 +2250,9 @@ func _update_dark(delta: float) -> void:
 				break
 			add_insect.call(o[0], (1.45 if o[1] == "vagalume" else 1.0) * 0.8, 0.9)
 	# o chefão aparece no escuro (olhos acesos): uma luz fraquinha nele
+	for fl in GardenBugs3.extra_lights(mission):   # vaga-lumes amigos (Lago à Noite)
+		if lights.size() < 7:
+			lights.append([fl[0].x - origin.x, fl[0].y - origin.y, fl[1], fl[1] * 0.8, fl[2]])
 	if not mission.boss.is_empty() and mission.enemies.has(mission.boss) and lights.size() < 8:
 		var bp: Vector2 = mission.boss.pos
 		var br := float(mission.boss.r) * 2.6

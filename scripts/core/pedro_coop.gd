@@ -965,7 +965,7 @@ func snapshot() -> Dictionary:
 		wb.append_array([w.pos.x, w.pos.y, w.t, w.life, w.rot])
 	var slf := PackedFloat32Array()   # baba do Lesmão
 	for q in hz.get("slime", []):
-		slf.append_array([q.pos.x, q.pos.y, q.t, q.life, 1.0 if str(q.get("k", "")) == "mel" else 0.0])
+		slf.append_array([q.pos.x, q.pos.y, q.t, q.life, 1.0 if str(q.get("k", "")) == "mel" else (2.0 if str(q.get("k", "")) == "fedor" else 0.0)])
 	var wlf := PackedFloat32Array()   # paredes do labirinto
 	for q in hz.get("walls", []):
 		wlf.append_array([q.x, q.gy, q.t, q.life])
@@ -1001,6 +1001,7 @@ func snapshot() -> Dictionary:
 		"lv": m.level, "lid": str(m.cur.get("id", str(m.level))), "gk": PedroGroups.of_level(m.cur), "st": m.state, "sc": m.score, "rt": m.run_total, "n": player_count(),
 		"bn": m.banner, "bs": m.banner_sub, "bt": m.banner_t, "wa": m.wave, "tm": m.timer,
 		"en": names, "e": ef, "tr": trails, "bi": boss_i, "s": sf, "sc2": sc, "p": pf, "_po": po,
+		"h3": GardenBugs3.pack(m) if str(m.cur.get("hazard", "")) in ["chinelo", "peixe", "folhas", "fios", "marcha"] else PackedFloat32Array(),
 		"kn": kn, "k": kf, "lz": lz, "lz2": lz2, "hz": hza, "wb": wb, "sl": slf, "dp": dpf, "wl": wlf, "cr": crf, "e2": e2, "ev": ev, "pl": pl,
 		"bm": [m.beam_on(), m.beam_from.x, m.beam_from.y, m.beam_dir.x, m.beam_dir.y],
 	}
