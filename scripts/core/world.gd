@@ -2216,6 +2216,8 @@ func _update_dark(delta: float) -> void:
 	if mission != null and is_ship_flying():
 		want = GardenBugs.darkness(mission)
 	_dark_now = move_toward(_dark_now, want, delta * 0.8)
+	if mission == null:   # saiu da fase escura: some na hora (sem fase não há luzes)
+		_dark_now = 0.0
 	_dark.visible = _dark_now > 0.01
 	if not _dark.visible:
 		return

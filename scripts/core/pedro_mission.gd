@@ -3110,7 +3110,8 @@ func draw(ci: CanvasItem, origin: Vector2, ship: Vector2) -> void:
 func _draw_bolt(ci: CanvasItem, l: Dictionary, a: Vector2, b: Vector2) -> void:
 	if l.t < l.warn:   # aviso: linha fininha piscando e um brilho onde vai cair
 		var bl := 0.2 + 0.3 * absf(sin(l.t * 18.0))
-		ci.draw_line(a, b, Color(1.0, 1.0, 0.7, bl * 0.6), 2.0)
+		ci.draw_line(a, b, Color(1.0, 1.0, 0.7, bl * 0.35), 7.0)   # um pouco mais grossa (com halo) para dar para ver
+		ci.draw_line(a, b, Color(1.0, 1.0, 0.75, bl * 0.8), 3.5)
 		PedroDraw.dot(ci, b - Vector2(0, 10), 18.0 + 10.0 * l.t, Color(1.0, 1.0, 0.7, bl * 0.4))
 		return
 	var k: float = 1.0 - (l.t - l.warn) / l.dur
@@ -3264,8 +3265,39 @@ func _draw_few_arrows(ci: CanvasItem, origin: Vector2) -> void:
 	ci.draw_set_transform(Vector2.ZERO)
 
 
+## Labirinto (escuro): a parede some no breu; uma beirada brilhando fraquinha
+## e uns cogumelinhos luminosos nela (por cima da escuridão).
+func _draw_wall_glow(ci: CanvasItem, origin: Vector2) -> void:
+	var ws: Array = hazard.get("walls", [])
+	if ws.is_empty():
+		return
+	var disc := GardenFX.tex("flare_disc")
+	for w in ws:
+		var k := GardenBugs.wall_k(w)
+		var warn: bool = float(w.t) < 0.8   # tremendo antes de fechar: pisca
+		var a := (0.42 + 0.15 * sin(time * 3.0 + float(w.x) * 0.01)) * clampf(k * 2.0, 0.0, 1.0)
+		if warn:
+			a = 0.3 * absf(sin(time * 14.0))
+		for r in GardenBugs.wall_rects(self, w):
+			var rr: Rect2 = r
+			rr.position -= origin
+			ci.draw_rect(rr, Color(0.55, 0.95, 0.85, a), false, 3.0)
+			# cogumelinhos brilhando ao longo da parede
+			var n := maxi(1, int(rr.size.y / 70.0))
+			for i in n:
+				var py := rr.position.y + (i + 0.5) * rr.size.y / n
+				var px := rr.position.x + (rr.size.x if i % 2 == 0 else 0.0)
+				var rad := 9.0 + 3.0 * sin(time * 2.0 + i)
+				ci.draw_texture_rect(disc, Rect2(Vector2(px, py) - Vector2(rad, rad), Vector2(rad, rad) * 2.0), false, Color(0.6, 1.0, 0.8, a * 1.6))
+		if warn:   # onde vai fechar: a linha no chão
+			var x := float(w.x) - origin.x
+			var area: Rect2 = world.play_area()
+			ci.draw_line(Vector2(x, area.position.y - origin.y), Vector2(x, area.end.y - origin.y), Color(0.6, 1.0, 0.85, a * 0.6), 2.0)
+
+
 func draw_hud(ci: CanvasItem, origin: Vector2) -> void:
 	_draw_few_arrows(ci, origin)
+	_draw_wall_glow(ci, origin)
 	# cada parte é desenhada num espaço "encolhido" e ampliada de volta: fica
 	# maior e sempre presa aos cantos da tela
 	var area: Rect2 = world.play_area()

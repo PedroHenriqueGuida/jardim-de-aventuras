@@ -723,10 +723,13 @@ static func _trail(e: Dictionary, n: int, gap: float) -> void:
 ## Regador (Horta): a cada 7-10 s uma faixa pisca (aviso) e depois cai uma
 ## chuva de gotas nela. As gotas são tiros dos inimigos (machucam).
 static func update_level(m, delta: float, area: Rect2, _ship: Vector2) -> void:
-	if m.hazard.has("slime"):   # baba do Lesmão envelhece e some
+	if m.hazard.has("slime"):   # baba do Lesmão / poça de mel envelhece e some
 		var sl: Array = m.hazard.slime
+		var bg = m._bg()
 		for s2 in sl:
 			s2.t += delta
+			if bg and s2.has("g"):   # presa no chão (anda com o cenário, não com a tela)
+				s2.pos = bg.ground_to_screen(s2.g)
 		m.hazard.slime = sl.filter(func(q): return q.t < q.life)
 	if not m.state in ["wave", "boss"]:
 		return
@@ -858,8 +861,13 @@ static func _honey(m, delta: float, area: Rect2) -> void:
 	var hz: Dictionary = m.hazard
 	hz.t = float(hz.get("t", 3.0)) - delta
 	var drips: Array = hz.get("drips", [])
+	var bg = m._bg()
 	for d in drips:
 		d.t += delta
+		if bg and d.has("g"):   # onde o pingo vai cair também fica preso no chão
+			var gp: Vector2 = bg.ground_to_screen(d.g)
+			d.x = gp.x
+			d.y = gp.y
 		if d.t >= 0.9 and not d.get("fell", false):   # cai
 			d.fell = true
 			m._shoot(Vector2(d.x, area.position.y + 10.0), Vector2(0, 260.0), Color(1.0, 0.72, 0.15), 9.0)
@@ -871,7 +879,10 @@ static func _honey(m, delta: float, area: Rect2) -> void:
 		hz.t = m.rng.randf_range(1.6, 2.8) if m.state == "wave" else m.rng.randf_range(1.2, 2.0)
 		var x: float = m.rng.randf_range(area.position.x + 40.0, area.end.x - 40.0)
 		var y: float = m.rng.randf_range(area.position.y + area.size.y * 0.5, area.end.y - 40.0)
-		hz.drips = hz.get("drips", []) + [{"x": x, "y": y, "t": 0.0}]
+		var nd := {"x": x, "y": y, "t": 0.0}
+		if bg and bg.ground_active():
+			nd.g = bg.screen_to_ground(Vector2(x, y), Vector2(x, y))
+		hz.drips = hz.get("drips", []) + [nd]
 
 
 ## Dia de Chuva: de tempos em tempos cai um raio. Antes, um risquinho pisca
@@ -906,7 +917,11 @@ static func add_slime(m, pos: Vector2, kind := "") -> void:
 	var sl: Array = m.hazard.get("slime", [])
 	if sl.size() >= 10:
 		sl.pop_front()
-	sl.append({"pos": pos, "t": 0.0, "life": 7.0, "k": kind})
+	var q := {"pos": pos, "t": 0.0, "life": 7.0, "k": kind}
+	var bg = m._bg()
+	if bg and bg.ground_active():   # o ponto do chão onde caiu (como as paredes do Labirinto)
+		q.g = bg.screen_to_ground(pos, pos)
+	sl.append(q)
 	m.hazard.slime = sl
 
 
