@@ -1055,6 +1055,24 @@ static func _webs(m, delta: float, area: Rect2) -> void:
 
 ## Quanto o inseto consegue andar aqui (1 = normal; dentro da teia, bem menos;
 ## em cima da baba do Lesmão, metade).
+## Cor do que está grudando na nave em `pos` (para as gotinhas que sobem);
+## alfa 0 = não está em nada.
+static func goo_color(m, pos: Vector2) -> Color:
+	if m.hazard.has("strands") and GardenBugs3.strand_touch(m, pos):
+		return Color(0.95, 0.95, 1.0)
+	for w in m.hazard.get("webs", []):
+		if w.t > 0.6 and pos.distance_to(w.pos) < WEB_R:
+			return Color(0.95, 0.95, 1.0)
+	for s in m.hazard.get("slime", []):
+		var d: Vector2 = pos - Vector2(s.pos)
+		if s.t > 0.3 and Vector2(d.x, d.y * 2.2).length() < SLIME_R:
+			match str(s.get("k", "")):
+				"mel": return Color(1.0, 0.72, 0.15)
+				"fedor": return Color(0.55, 0.85, 0.3)
+			return Color(0.8, 0.9, 0.75)   # baba do Lesmão
+	return Color(0, 0, 0, 0)
+
+
 static func move_factor(m, pos: Vector2) -> float:
 	if GardenBugs3.strand_touch(m, pos):   # Teia Gigante: grudou no fio
 		m.hazard.stuck = GardenBugs3.STRAND_STICK

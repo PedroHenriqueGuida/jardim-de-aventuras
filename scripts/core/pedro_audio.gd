@@ -337,6 +337,10 @@ func _make_sounds() -> void:
 	# batida seca e curta nas pétalas + um sopro de vento que vem e vai
 	sounds["petala"] = _petal(0.32, 11)
 	sounds["petala2"] = _petal(0.28, 29)
+	# Jardim: passando no mel / teia / baba: lama escorrendo (bolhinhas
+	# gordas estourando devagar + um chiado grave e molhado)
+	sounds["lama"] = _goo(0.55, 7)
+	sounds["lama2"] = _goo(0.5, 41)
 	sounds["voar"] = _synth(0.45, func(t, k):
 		return sin(TAU * lerpf(200.0, 900.0, k) * t) * 0.25 * sin(PI * k))
 
@@ -445,6 +449,47 @@ func _petal(dur: float, seed: int) -> AudioStreamWAV:
 		peak = maxf(peak, absf(v))
 	for i in n:
 		data.encode_s16(i * 2, int(buf[i] / peak * 0.75 * 32000.0))
+	return _wav(data)
+
+
+## "Lama escorrendo": 4-5 bolhas (um "blop" que sobe de tom, cada vez mais
+## grave e mais fraco) em cima de um ruído grave e úmido que escorre.
+func _goo(dur: float, seed: int) -> AudioStreamWAV:
+	var n := int(dur * RATE)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var blops: Array = []
+	var at := 0.0
+	for b in 5:
+		blops.append([at, rng.randf_range(90.0, 150.0) * (1.0 - b * 0.08), rng.randf_range(0.05, 0.09), 1.0 - b * 0.14])
+		at += rng.randf_range(0.07, 0.12)
+	var brown := 0.0
+	var lo := 0.0
+	var buf := PackedFloat32Array()
+	buf.resize(n)
+	for i in n:
+		var t := float(i) / RATE
+		var k := float(i) / n
+		var white := rng.randf_range(-1.0, 1.0)
+		brown = brown * 0.99 + white * 0.07
+		lo = lo * 0.9 + brown * 0.1
+		var v := lo * 1.6 * sin(PI * k) * (0.6 + 0.4 * sin(TAU * 7.0 * t))   # o "escorrer"
+		for bl in blops:
+			var tb: float = t - float(bl[0])
+			var d: float = bl[2]
+			if tb >= 0.0 and tb < d:
+				var kb := tb / d
+				var f: float = float(bl[1]) * (1.0 + 2.2 * kb * kb)   # bolha: o tom sobe rápido no fim
+				v += sin(TAU * f * tb) * sin(PI * kb) * 0.55 * float(bl[3])
+		buf[i] = v
+	var peak := 0.0001
+	for v in buf:
+		peak = maxf(peak, absf(v))
+	for i in n:
+		var fade := minf(1.0, (1.0 - float(i) / n) * 8.0)
+		data.encode_s16(i * 2, int(buf[i] / peak * 0.7 * fade * 32000.0))
 	return _wav(data)
 
 

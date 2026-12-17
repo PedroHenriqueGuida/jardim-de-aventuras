@@ -2858,6 +2858,10 @@ func block_walls(prev: Vector2, now: Vector2) -> Vector2:
 
 
 ## Teia (Árvore Velha): dentro dela o inseto anda devagar.
+func goo_color(pos: Vector2) -> Color:
+	return GardenBugs.goo_color(self, pos) if hazard.has("webs") or hazard.has("slime") or hazard.has("strands") else Color(0, 0, 0, 0)
+
+
 func move_factor(pos: Vector2) -> float:
 	return GardenBugs.move_factor(self, pos) if hazard.has("webs") or hazard.has("slime") or hazard.has("strands") else 1.0
 

@@ -43,6 +43,12 @@ var fx_layer: Control
 var _projectiles: Array = []
 var _rocks: Array = []
 var _explosions: Array = []
+## Gotinhas que sobem quando a nave passa no mel, na teia ou na baba (vão no
+## mesmo lote das fagulhas: quase nada de custo).
+var _goo: Array = []
+var _goo_spawn := 0.0
+var _goo_sound := 0.0
+var _goo_last := Vector2.INF
 var _glyphs: Array = []          # partículas de texto (ex.: bits caindo)
 var ship_state: Dictionary = {}  # nave voando pelo desktop (vazio = está em casa)
 var _overlay: Control            # captura o ponteiro durante o voo
@@ -887,7 +893,7 @@ func apply_perf_mode() -> void:
 ## pacote de acontecimentos), no máximo um de cada nome a cada 0,1 s. Os
 ## tiros levam o dono (o dono já tocou o dele). A explosão grande já vai
 ## pelo acontecimento "x"; o "voar" é do desktop.
-const SFX_SKIP := ["explosao", "voar"]
+const SFX_SKIP := ["explosao", "voar", "lama", "lama2"]
 var _shot_owner := ""
 var _sfx_sent := {}
 
@@ -1554,6 +1560,7 @@ func _process(delta: float) -> void:
 				var gw = ship_state.game.window if is_instance_valid(ship_state.game) else null
 				if gw and not gw.minimized:
 					desktop.minimize_window(gw)
+	_update_goo(delta)
 	_update_particles(delta, bounds)
 	# Só redesenha quando tem algo no mundo (e mais um quadro para limpar).
 	# Parado, o PedroOS entra no modo econômico do Godot: não desenha a tela
@@ -2197,6 +2204,40 @@ func _drag_to(p: Vector2) -> void:
 	_last_ptr = p
 
 
+func _update_goo(delta: float) -> void:
+	for i in range(_goo.size() - 1, -1, -1):
+		var g: Dictionary = _goo[i]
+		g.t += delta
+		g.vel.y += 70.0 * delta   # sobe devagar e vai perdendo força
+		g.vel.x *= 1.0 - 2.0 * delta
+		g.pos += g.vel * delta
+		if g.t >= g.life:
+			_goo.remove_at(i)
+	_goo_sound = maxf(0.0, _goo_sound - delta)
+	if mission == null or not is_ship_flying() or is_paused():
+		_goo_last = Vector2.INF
+		return
+	var p: Vector2 = ship_state.pos
+	var moved := 0.0 if _goo_last == Vector2.INF else p.distance_to(_goo_last) / maxf(delta, 0.001)
+	_goo_last = p
+	var col: Color = mission.goo_color(p)
+	if col.a <= 0.0 or moved < 15.0:   # só passando por cima (parado não)
+		_goo_spawn = 0.0
+		return
+	_goo_spawn += delta * (16.0 if eco else 28.0)
+	var cap := 24 if eco else 48
+	while _goo_spawn >= 1.0:
+		_goo_spawn -= 1.0
+		if _goo.size() >= cap:
+			break
+		var off := Vector2(randf_range(-14.0, 14.0), randf_range(0.0, 10.0))
+		_goo.append({"pos": p + off, "vel": Vector2(randf_range(-30.0, 30.0), randf_range(-130.0, -75.0)), "t": 0.0,
+			"life": randf_range(0.45, 0.75), "col": Color(col.r * randf_range(0.85, 1.1), col.g * randf_range(0.85, 1.1), col.b, 1.0), "s": randf_range(4.5, 7.5)})
+	if _goo_sound <= 0.0:   # lama escorrendo, de tempo em tempo enquanto atravessa
+		_goo_sound = randf_range(0.42, 0.55)
+		mission._bus_play("lama" if randf() < 0.5 else "lama2", p, randf_range(0.85, 1.12), -3.0)
+
+
 func _update_particles(delta: float, bounds: Rect2) -> void:
 	for i in range(_glyphs.size() - 1, -1, -1):
 		var g: Dictionary = _glyphs[i]
@@ -2461,7 +2502,7 @@ func _fill_batches() -> void:
 		mm.set_instance_color(i + 1, Color(1, 1, 1, 0.9))
 		i += 2
 	var pm := _part_batch.multimesh
-	var total := 0
+	var total := _goo.size()
 	for e in _explosions:
 		total += e.parts.size()
 	if pm.instance_count < total:
@@ -2476,6 +2517,12 @@ func _fill_batches() -> void:
 			pm.set_instance_transform_2d(i, Transform2D(0.0, Vector2(4, 4), 0.0, c + v * e.t * (1.0 - k * 0.5)))
 			pm.set_instance_color(i, col)
 			i += 1
+	for g in _goo:   # gotinhas do mel / teia / baba: crescem um pouco e somem
+		var kg: float = g.t / g.life
+		var sz: float = g.s * (1.0 + kg * 0.5)
+		pm.set_instance_transform_2d(i, Transform2D(0.0, Vector2(sz, sz), 0.0, g.pos - origin))
+		pm.set_instance_color(i, Color(g.col, 0.9 * (1.0 - kg * kg)))
+		i += 1
 	_fill_glow(origin, shots)
 
 
