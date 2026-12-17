@@ -956,7 +956,7 @@ func snapshot() -> Dictionary:
 	var lz2 := PackedFloat32Array()   # língua de sapo: [é língua, comprimento]
 	for l in m.lasers:
 		lz.append_array([l.from.x, l.from.y, l.dir.x, l.dir.y, l.t, l.warn, l.dur])
-		lz2.append_array([1.0 if l.get("tongue", false) else (2.0 if l.get("bolt", false) else 0.0), float(l.get("len", 0.0))])
+		lz2.append_array([1.0 if l.get("tongue", false) else (2.0 if l.get("bolt", false) else (3.0 if l.get("light", false) else 0.0)), float(l.get("len", 0.0))])
 	# perigo da fase: [estado, tempo, lado, x, relógio] e as teias [x, y, t, vida, giro]
 	var hz: Dictionary = m.hazard
 	var hza := [str(hz.get("st", "")), float(hz.get("t", 0.0)), float(hz.get("dir", 1.0)), float(hz.get("x", 0.0)), float(hz.get("time", 0.0)), float(hz.get("flash", 0.0))]
@@ -1002,6 +1002,7 @@ func snapshot() -> Dictionary:
 		"bn": m.banner, "bs": m.banner_sub, "bt": m.banner_t, "wa": m.wave, "tm": m.timer,
 		"en": names, "e": ef, "tr": trails, "bi": boss_i, "s": sf, "sc2": sc, "p": pf, "_po": po,
 		"h3": GardenBugs3.pack(m) if str(m.cur.get("hazard", "")) in ["chinelo", "peixe", "folhas", "fios", "marcha"] else PackedFloat32Array(),
+		"h4": GardenBugs4.pack(m) if str(m.cur.get("hazard", "")) in ["gelo", "balanco", "meteoro", "feixe", "ordens"] else PackedFloat32Array(),
 		"kn": kn, "k": kf, "lz": lz, "lz2": lz2, "hz": hza, "wb": wb, "sl": slf, "dp": dpf, "wl": wlf, "cr": crf, "e2": e2, "ev": ev, "pl": pl,
 		"bm": [m.beam_on(), m.beam_from.x, m.beam_from.y, m.beam_dir.x, m.beam_dir.y],
 	}

@@ -71,7 +71,7 @@ func current_theme() -> String:
 ## Jardim de Aventuras: todos os cenários do jardim usam o mesmo chão (bichos de
 ## chão presos nele, flores/verduras que levam tiro, grama da frente). Muda o
 ## "estilo": cores do céu, dos morros e do chão, o que nasce no chão, enfeites.
-const GARDEN_THEMES := ["pantano", "horta", "lago", "arvore", "ninho", "noite", "chuva", "colmeia", "formigueiro", "tunel", "cozinha", "lago_noite", "outono", "teia", "piquenique"]
+const GARDEN_THEMES := ["pantano", "horta", "lago", "arvore", "ninho", "noite", "chuva", "colmeia", "formigueiro", "tunel", "cozinha", "lago_noite", "outono", "teia", "piquenique", "geada", "flor_gigante", "invasao", "planeta", "toca_cerebro"]
 const GSTYLE := {
 	"pantano": {"sky": [Color(0.14, 0.3, 0.5), Color(0.55, 0.62, 0.45)], "sun": [Vector2(0.78, 0.2), Color(1.0, 0.88, 0.5)],
 		"ridges": [Color(0.3, 0.55, 0.32), Color(0.22, 0.45, 0.22), Color(0.15, 0.34, 0.15)],
@@ -184,6 +184,47 @@ const GSTYLE := {
 		"grass": [[Color(0.45, 0.7, 0.34), Color(0.58, 0.8, 0.4)], [Color(0.32, 0.6, 0.24), Color(0.46, 0.72, 0.3)], [Color(0.22, 0.5, 0.16), Color(0.36, 0.64, 0.22)]],
 		"heads": "piquenique", "stem": 0.0, "stem_line": false, "vines": false, "picnic": true, "grounded": true,
 		"front": Color(1.0, 1.0, 0.92), "edge": Color(0.15, 0.3, 0.1)},
+	# ---- Grupo 4
+	# Geada da Manhã: manhã gelada e clara, morros de neve, pinheirinhos com
+	# neve, chão branco com geada; flocos caindo devagar
+	"geada": {"sky": [Color(0.55, 0.72, 0.92), Color(0.98, 0.88, 0.85)], "sun": [Vector2(0.78, 0.24), Color(1.0, 0.95, 0.82)],
+		"ridges": [Color(0.86, 0.92, 0.98), Color(0.76, 0.85, 0.95), Color(0.66, 0.78, 0.9)],
+		"field": [Color(0.88, 0.93, 0.98), Color(0.8, 0.87, 0.95), Color(0.7, 0.8, 0.9), Color(0.6, 0.75, 0.95, 0.25)],
+		"grass": [[Color(0.75, 0.85, 0.85), Color(0.92, 0.97, 1.0)], [Color(0.62, 0.76, 0.78), Color(0.86, 0.93, 0.98)], [Color(0.5, 0.66, 0.7), Color(0.8, 0.9, 0.95)]],
+		"heads": "geada", "stem": 1.4, "stem_line": false, "vines": false, "frost": true, "snow": true,
+		"front": Color(0.95, 1.0, 1.0), "edge": Color(0.4, 0.5, 0.62)},
+	# Ventania na Flor Gigante: em cima de uma flor enorme; pétalas cor-de-rosa
+	# gigantes atrás, o chão é a pétala, estames amarelos em volta, céu de vento
+	"flor_gigante": {"sky": [Color(0.32, 0.6, 0.95), Color(0.8, 0.92, 1.0)], "sun": [Vector2(0.15, 0.18), Color(1.0, 0.97, 0.75)],
+		"ridges": [Color(0.98, 0.72, 0.85), Color(0.95, 0.6, 0.78), Color(0.9, 0.5, 0.7)],
+		"field": [Color(1.0, 0.78, 0.88), Color(0.96, 0.66, 0.8), Color(0.9, 0.55, 0.72), Color(1.0, 0.85, 0.3, 0.25)],
+		"grass": [[Color(1.0, 0.85, 0.35), Color(1.0, 0.95, 0.55)], [Color(0.98, 0.78, 0.3), Color(1.0, 0.9, 0.45)], [Color(0.95, 0.7, 0.25), Color(1.0, 0.85, 0.4)]],
+		"heads": "flor_gigante", "stem": 1.6, "stem_line": false, "vines": false, "petals": true,
+		"front": Color(1.0, 0.95, 0.85), "edge": Color(0.6, 0.25, 0.4)},
+	# Invasão!: fim de tarde vermelho e enfumaçado; cápsulas alienígenas
+	# caídas nos morros, brilhando verde; riscos de cápsulas no céu
+	"invasao": {"sky": [Color(0.25, 0.12, 0.22), Color(0.95, 0.42, 0.25)], "sun": [Vector2(0.62, 0.3), Color(1.0, 0.45, 0.25)],
+		"ridges": [Color(0.42, 0.24, 0.24), Color(0.3, 0.2, 0.2), Color(0.22, 0.16, 0.16)],
+		"field": [Color(0.34, 0.32, 0.22), Color(0.27, 0.25, 0.17), Color(0.2, 0.18, 0.12), Color(0.9, 0.35, 0.15, 0.15)],
+		"grass": [[Color(0.35, 0.38, 0.22), Color(0.45, 0.45, 0.25)], [Color(0.28, 0.32, 0.18), Color(0.4, 0.4, 0.2)], [Color(0.22, 0.26, 0.14), Color(0.34, 0.35, 0.17)]],
+		"heads": "invasao", "stem": 1.6, "stem_line": false, "vines": false, "invasion": true, "cloud": Color(0.3, 0.22, 0.24), "cloud_a": [0.5, 0.65],
+		"front": Color(1.0, 0.75, 0.6), "edge": Color(0.12, 0.08, 0.06)},
+	# Planeta dos Insetos: céu roxo com duas luas e estrelas, torres de pedra
+	# alienígenas, o chão roxo com rachaduras que brilham, plantas estranhas
+	"planeta": {"sky": [Color(0.1, 0.05, 0.2), Color(0.38, 0.2, 0.45)], "sun": [Vector2(0.72, 0.18), Color(0.55, 1.0, 0.85)],
+		"ridges": [Color(0.3, 0.2, 0.4), Color(0.24, 0.15, 0.33), Color(0.18, 0.11, 0.26)],
+		"field": [Color(0.34, 0.24, 0.4), Color(0.27, 0.19, 0.33), Color(0.2, 0.14, 0.26), Color(0.3, 1.0, 0.8, 0.15)],
+		"grass": [[Color(0.25, 0.55, 0.55), Color(0.4, 0.8, 0.75)], [Color(0.5, 0.25, 0.55), Color(0.7, 0.4, 0.75)], [Color(0.2, 0.45, 0.45), Color(0.35, 0.7, 0.65)]],
+		"heads": "planeta", "stem": 1.8, "stem_line": false, "vines": false, "alien": true, "cloud": Color(0.45, 0.3, 0.6), "cloud_a": [0.25, 0.35],
+		"front": Color(0.7, 0.85, 1.0), "edge": Color(0.08, 0.04, 0.12)},
+	# Toca do Cérebro: o ninho deles debaixo da terra; paredes de carne
+	# cor-de-rosa com veias brilhando, ovos e gosma; escuro
+	"toca_cerebro": {"under": true, "flesh": true, "sky": [Color(0.2, 0.08, 0.14), Color(0.36, 0.14, 0.24)], "sun": [Vector2(0.5, 0.0), Color(0, 0, 0, 0)],
+		"ridges": [Color(0.5, 0.22, 0.32), Color(0.42, 0.18, 0.28), Color(0.34, 0.14, 0.24)],
+		"field": [Color(0.42, 0.2, 0.3), Color(0.35, 0.16, 0.25), Color(0.28, 0.12, 0.2), Color(0.8, 0.3, 0.9, 0.2)],
+		"grass": [[Color(0.6, 0.3, 0.42), Color(0.75, 0.4, 0.55)], [Color(0.52, 0.25, 0.36), Color(0.68, 0.35, 0.5)], [Color(0.45, 0.2, 0.3), Color(0.6, 0.3, 0.45)]],
+		"heads": "toca_cerebro", "stem": 0.0, "stem_line": false, "vines": false, "dust": true,
+		"front": Color(0.85, 0.55, 0.7), "edge": Color(0.14, 0.05, 0.1)},
 }
 
 
@@ -458,7 +499,7 @@ func _build_layers() -> void:
 	_clear_layers()
 	_built_size = size
 	match current_theme():
-		"pantano", "horta", "lago", "arvore", "ninho", "noite", "chuva", "colmeia", "formigueiro", "tunel", "cozinha", "lago_noite", "outono", "teia", "piquenique":
+		"pantano", "horta", "lago", "arvore", "ninho", "noite", "chuva", "colmeia", "formigueiro", "tunel", "cozinha", "lago_noite", "outono", "teia", "piquenique", "geada", "flor_gigante", "invasao", "planeta", "toca_cerebro":
 			# Jardim de Aventuras: o tema "pantano" virou o Canteiro de Flores; os
 			# outros cenários do jardim usam a mesma montagem com outro estilo
 			var gs := gstyle()
@@ -478,6 +519,8 @@ func _build_layers() -> void:
 			elif gs.get("trunks", false):   # árvore velha: troncos enormes lá atrás
 				_layer(func(ci, w, h): _trunks(ci, w, h); _ridge(ci, w, h, 2, gs.ridges[2]), 0.85, 14.0, 0, true)
 				_trunk_layer = _layers[-1]
+			elif gs.get("flesh", false):   # toca do Cérebro: paredes de carne com ovos
+				_layer(func(ci, w, h): _ridge(ci, w, h, 2, gs.ridges[2]); _flesh_walls(ci, w, h), 0.85, 14.0, 0, true)
 			elif gs.get("under", false):   # debaixo da terra: câmaras / túneis na parede de trás
 				_layer(func(ci, w, h): _ridge(ci, w, h, 2, gs.ridges[2]); _burrows(ci, w, h), 0.85, 14.0, 0, true)
 			elif gs.get("hive", false):   # colmeia: a colmeia pendurada e favos lá atrás
@@ -486,12 +529,20 @@ func _build_layers() -> void:
 				_layer(func(ci, w, h): _ridge(ci, w, h, 2, gs.ridges[2]); _giant_web(ci, w, h), 0.85, 14.0, 0, true)
 			elif gs.get("picnic", false):   # piquenique: árvores do parque
 				_layer(func(ci, w, h): _park_trees(ci, w, h); _ridge(ci, w, h, 2, gs.ridges[2]), 0.85, 14.0, 0, true)
+			elif gs.get("frost", false):   # geada: pinheirinhos com neve
+				_layer(func(ci, w, h): _snow_pines(ci, w, h); _ridge(ci, w, h, 2, gs.ridges[2]), 0.85, 14.0, 0, true)
+			elif gs.get("petals", false):   # flor gigante: pétalas enormes e estames atrás
+				_layer(func(ci, w, h): _giant_petals(ci, w, h); _ridge(ci, w, h, 2, gs.ridges[2]), 0.85, 14.0, 0, true)
+			elif gs.get("invasion", false):   # invasão: cápsulas caídas nos morros, fumaça
+				_layer(func(ci, w, h): _ridge(ci, w, h, 2, gs.ridges[2]); _crashed_pods(ci, w, h), 0.85, 14.0, 0, true)
+			elif gs.get("alien", false):   # planeta: torres de pedra e a colmeia deles
+				_layer(func(ci, w, h): _alien_spires(ci, w, h); _ridge(ci, w, h, 2, gs.ridges[2]), 0.85, 14.0, 0, true)
 			elif gs.get("fence", false):   # horta: cerca de madeira atrás dos canteiros
 				_layer(func(ci, w, h): _ridge(ci, w, h, 2, gs.ridges[2]); _fence(ci, w, h), 0.85, 14.0, 0, true)
 			else:
 				_layer(_ridge.bind(2, gs.ridges[2]), 0.85, 14.0, 0, true)
 			_layers[-1].set_meta("horizon", 2)
-			_layers[-1].top_hint = 0.0 if gs.get("trunks", false) or gs.get("hive", false) or gs.get("under", false) or gs.get("web", false) or gs.get("picnic", false) or gs.get("kitchen", false) else 0.22   # troncos vão até lá em cima
+			_layers[-1].top_hint = 0.0 if gs.get("trunks", false) or gs.get("hive", false) or gs.get("under", false) or gs.get("web", false) or gs.get("picnic", false) or gs.get("kitchen", false) or gs.get("frost", false) or gs.get("petals", false) or gs.get("alien", false) else 0.22   # troncos vão até lá em cima
 			# o chão onde andam formigas e besouros: terra + graminhas em 3 faixas,
 			# as de longe pequenas e lentas, as de perto grandes e rápidas
 			# o chão NÃO anda sozinho (velocidade 0): só a câmera mexe nele, com a
@@ -514,6 +565,8 @@ func _build_layers() -> void:
 				_add_pollen(_layers[-1])
 			if gs.get("leaves", false):
 				_add_leaves(_layers[-1])   # outono: folhas caindo girando
+			if gs.get("snow", false):
+				_add_snow(_layers[-1])   # geada: flocos caindo devagar
 			if gs.get("kitchen", false):   # na cozinha o "horizonte" é o chão (armários não escondem o sol)
 				for l in _layers:
 					if l.has_meta("horizon") and int(l.get_meta("horizon")) >= 0:
@@ -761,7 +814,7 @@ func _gen(th: String) -> Dictionary:
 	for i in 130:   # vai além da tela em cima e embaixo: a câmera sobe e desce bastante
 		it.stars.append([Vector2(_rng.randf(), _rng.randf_range(-0.4, 1.4)), _rng.randf_range(0.6, 2.0)])
 	match th:
-		"pantano", "horta", "lago", "arvore", "ninho", "noite", "chuva", "colmeia", "formigueiro", "tunel", "cozinha", "lago_noite", "outono", "teia", "piquenique":
+		"pantano", "horta", "lago", "arvore", "ninho", "noite", "chuva", "colmeia", "formigueiro", "tunel", "cozinha", "lago_noite", "outono", "teia", "piquenique", "geada", "flor_gigante", "invasao", "planeta", "toca_cerebro":
 			it.hills = [_ridge_pts(14, 0.55 - (OLD_H - GROUND_H), 0.12), _ridge_pts(18, 0.68 - (OLD_H - GROUND_H), 0.1), _ridge_pts(24, 0.8 - (OLD_H - GROUND_H), 0.08)]
 			it.shrooms = []
 			# flores/verduras: espalhadas pelo chão todo, de lá do fundo (pequenas) até a frente
@@ -1395,7 +1448,7 @@ func _pantano_sky(ci: CanvasItem, w: float, h: float) -> void:
 	_grad(ci, w, h, gs.sky[0], gs.sky[1])
 	var sun := Vector2(w, h) * Vector2(gs.sun[0])
 	var sc: Color = gs.sun[1]
-	if gs.get("under", false):   # teto de terra: pedrinhas e raízes penduradas
+	if gs.get("under", false) and not gs.get("flesh", false):   # teto de terra: pedrinhas e raízes penduradas
 		for st in _items.stars:
 			if st[0].y < 0.7:
 				PedroDraw.dot(ci, Vector2(st[0].x * w, st[0].y * h), st[1] * 2.2, Color(gs.sky[1].lightened(0.12), 0.5))
@@ -1409,6 +1462,9 @@ func _pantano_sky(ci: CanvasItem, w: float, h: float) -> void:
 		return
 	if gs.get("kitchen", false):
 		_kitchen_wall(ci, w, h, sun, sc)
+		return
+	if gs.get("flesh", false) or gs.get("alien", false) or gs.get("invasion", false):
+		_alien_sky(ci, w, h, sun, sc, gs)
 		return
 	if gs.get("night", false):   # estrelas e a lua (com as manchinhas)
 		for st in _items.stars:
@@ -1593,7 +1649,7 @@ var _sun_peek := 0.0     ## 0..1 quanto aparece (suave)    ## sobe quando a câm
 
 
 func _day_theme() -> bool:
-	return current_theme() in ["pantano", "horta", "lago", "arvore", "ninho", "colmeia", "chuva", "cozinha", "outono", "teia", "piquenique"]
+	return current_theme() in ["pantano", "horta", "lago", "arvore", "ninho", "colmeia", "chuva", "cozinha", "outono", "teia", "piquenique", "geada", "flor_gigante"]
 
 
 func _add_flare() -> void:
@@ -1729,6 +1785,11 @@ const HEAD_COLORS := {
 	"outono": [Color(0.9, 0.45, 0.12), Color(0.6, 0.4, 0.2), Color(0.95, 0.6, 0.15), Color(0.85, 0.25, 0.15)],
 	"teia": [Color(0.35, 0.65, 0.35), Color(0.95, 0.9, 0.85), Color(0.85, 0.95, 1.0), Color(0.75, 0.3, 0.55)],
 	"piquenique": [Color(0.92, 0.15, 0.2), Color(0.98, 0.85, 0.6), Color(0.95, 0.55, 0.75), Color(0.85, 0.15, 0.15)],
+	"geada": [Color(0.85, 0.95, 1.0), Color(0.85, 0.15, 0.2), Color(0.55, 0.4, 0.28), Color(0.95, 0.75, 0.85)],
+	"flor_gigante": [Color(1.0, 0.88, 0.25), Color(0.75, 0.9, 1.0), Color(1.0, 0.7, 0.2), Color(0.4, 0.75, 0.35)],
+	"invasao": [Color(0.4, 1.0, 0.35), Color(0.45, 0.32, 0.38), Color(0.95, 0.5, 0.2), Color(0.5, 0.45, 0.4)],
+	"planeta": [Color(0.4, 1.0, 0.85), Color(1.0, 0.45, 0.9), Color(0.65, 0.55, 1.0), Color(0.95, 0.9, 0.4)],
+	"toca_cerebro": [Color(0.7, 0.85, 0.4), Color(0.85, 0.5, 1.0), Color(0.95, 0.55, 0.65), Color(0.45, 1.0, 0.6)],
 }
 
 
@@ -1739,7 +1800,7 @@ static func _make_head_tex(kind: String, i: int) -> ImageTexture:
 	var r := FLOWER_TEX_R
 	var c := Vector2(S, S) / 2.0
 	var cs: Array = []
-	if kind in ["cozinha", "lago_noite", "outono", "teia", "piquenique"]:
+	if kind in ["cozinha", "lago_noite", "outono", "teia", "piquenique", "geada", "flor_gigante", "invasao", "planeta", "toca_cerebro"]:
 		_head3(kind, i, c, r, cs)
 		return _paint_circles(cs)
 	if kind == "formigueiro":
@@ -2056,6 +2117,107 @@ static func _head3(kind: String, i: int, c: Vector2, r: float, cs: Array) -> voi
 					cs.append([c + Vector2(r * 0.15, r * 0.1), r * 0.45, gc])
 					cs.append([c + Vector2(-r * 0.2, -r * 0.1), r * 0.15, Color(1, 1, 1, 0.4)])
 					cs.append([c + Vector2(r * 0.1, -r * 0.45), r * 0.12, Color(0.35, 0.6, 0.25)])
+
+		"geada":
+			match i:
+				0:   # cristal de gelo (estrelinha de 6 pontas)
+					for k in 6:
+						var a := TAU * k / 6.0
+						for q in 3:
+							cs.append([c + Vector2.from_angle(a) * r * (0.15 + q * 0.2), r * (0.16 - q * 0.03), gc])
+					cs.append([c, r * 0.18, Color(1, 1, 1)])
+				1:   # frutinhas vermelhas com geada
+					for p in [Vector2(-0.3, 0.1), Vector2(0.25, 0.15), Vector2(0, -0.25)]:
+						cs.append([c + p * r, r * 0.27, gc])
+						cs.append([c + p * r + Vector2(-r * 0.08, -r * 0.08), r * 0.1, Color(0.95, 0.97, 1.0, 0.9)])
+					cs.append([c + Vector2(0, -r * 0.55), r * 0.12, Color(0.3, 0.45, 0.25)])
+				2:   # pinha com neve em cima
+					for k in 5:
+						cs.append([c + Vector2(0, r * 0.5 - k * r * 0.22), r * (0.38 - absf(k - 2) * 0.06), gc.darkened(0.05 * (k % 2))])
+					for k in 3:
+						cs.append([c + Vector2((k - 1) * r * 0.18, -r * 0.45), r * 0.18, Color(0.97, 0.98, 1.0)])
+				_:   # florzinha congelada
+					for k in 5:
+						cs.append([c + Vector2.from_angle(TAU * k / 5.0 - PI / 2.0) * r * 0.35, r * 0.25, gc])
+					cs.append([c, r * 0.2, Color(1.0, 0.9, 0.5)])
+					for k in 5:
+						cs.append([c + Vector2.from_angle(TAU * k / 5.0) * r * 0.45, r * 0.06, Color(0.9, 0.97, 1.0)])
+		"flor_gigante":
+			match i:
+				0:   # bolinhas de pólen amontoadas
+					for k in 7:
+						cs.append([c + Vector2(sin(k * 2.1) * r * 0.4, cos(k * 1.3) * r * 0.25 + r * 0.1), r * 0.22, gc.lerp(Color(1.0, 0.95, 0.6), fmod(k * 0.37, 1.0))])
+				1:   # gota de orvalho grande na pétala
+					cs.append([c, r * 0.5, Color(gc, 0.55)])
+					cs.append([c + Vector2(-r * 0.15, -r * 0.18), r * 0.15, Color(1, 1, 1, 0.9)])
+				2:   # estame (cabecinha laranja no talo)
+					for k in 4:
+						cs.append([c + Vector2(0, r * 0.7 - k * r * 0.2), r * 0.08, Color(0.95, 0.85, 0.5)])
+					cs.append([c + Vector2(0, -r * 0.2), r * 0.35, gc])
+					cs.append([c + Vector2(-r * 0.1, -r * 0.3), r * 0.12, gc.lightened(0.3)])
+				_:   # sementinhas verdes
+					for p in [Vector2(-0.3, 0.1), Vector2(0.3, 0.15), Vector2(0, -0.2)]:
+						cs.append([c + p * r, r * 0.22, gc])
+		"invasao":
+			match i:
+				0:   # gosma verde brilhando no chão (de cápsula)
+					for k in 4:
+						cs.append([c, r * (0.9 - k * 0.15), Color(gc, 0.08)])
+					cs.append([c + Vector2(0, r * 0.2), r * 0.45, gc.darkened(0.3)])
+					cs.append([c + Vector2(-r * 0.1, r * 0.1), r * 0.25, gc])
+				1:   # caco de cápsula espetado no chão
+					for k in 5:
+						cs.append([c + Vector2(k * r * 0.08 - r * 0.15, r * 0.5 - k * r * 0.25), r * (0.25 - k * 0.03), gc.lerp(gc.darkened(0.3), k * 0.2)])
+					cs.append([c + Vector2(r * 0.05, -r * 0.2), r * 0.06, Color(0.5, 1.0, 0.4)])
+				2:   # brasinha (planta queimada ainda acesa)
+					for k in 3:
+						cs.append([c + Vector2((k - 1) * r * 0.3, r * 0.3), r * 0.22, Color(0.25, 0.18, 0.12)])
+					cs.append([c + Vector2(0, r * 0.15), r * 0.18, gc])
+					cs.append([c + Vector2(0, r * 0.1), r * 0.08, Color(1.0, 0.9, 0.4)])
+				_:   # pedras chamuscadas
+					for p in [Vector2(-0.3, 0.2), Vector2(0.25, 0.25), Vector2(0, -0.1)]:
+						cs.append([c + p * r, r * 0.3, gc])
+						cs.append([c + p * r + Vector2(-r * 0.08, -r * 0.1), r * 0.1, gc.lightened(0.2)])
+		"planeta":
+			for k in 3:   # tudo brilha um pouquinho no escuro
+				cs.append([c, r * (1.15 - k * 0.14), Color(gc, 0.08)])
+			match i:
+				0:   # planta-lâmpada: talo curvo e bulbo brilhante
+					for k in 5:
+						cs.append([c + Vector2(sin(k * 0.6) * r * 0.2, r * 0.7 - k * r * 0.25), r * 0.08, Color(0.3, 0.5, 0.45)])
+					cs.append([c + Vector2(r * 0.15, -r * 0.45), r * 0.3, gc])
+					cs.append([c + Vector2(r * 0.08, -r * 0.52), r * 0.12, Color(1, 1, 1, 0.8)])
+				1:   # tentáculos (planta que mexe)
+					for t2 in [-0.35, 0.0, 0.35]:
+						for k in 5:
+							cs.append([c + Vector2(t2 * r + sin(k * 0.9 + t2 * 5.0) * r * 0.12, r * 0.6 - k * r * 0.25), r * (0.13 - k * 0.015), gc])
+				2:   # cristais roxos
+					for k in 3:
+						var a := -PI / 2.0 + (k - 1) * 0.5
+						for q in 4:
+							cs.append([c + Vector2(0, r * 0.4) + Vector2.from_angle(a) * r * q * 0.25, r * (0.2 - q * 0.03), gc.lightened(q * 0.08)])
+				_:   # ovinhos amarelos brilhando
+					for p in [Vector2(-0.25, 0.2), Vector2(0.25, 0.2), Vector2(0, -0.15)]:
+						cs.append([c + p * r, r * 0.25, gc])
+						cs.append([c + p * r + Vector2(-r * 0.06, -r * 0.06), r * 0.08, Color(1, 1, 1, 0.7)])
+		"toca_cerebro":
+			match i:
+				0:   # cacho de ovos verdes grudentos
+					for p in [Vector2(-0.3, 0.25), Vector2(0.3, 0.25), Vector2(0, 0.25), Vector2(-0.15, -0.1), Vector2(0.15, -0.1), Vector2(0, -0.4)]:
+						cs.append([c + p * r, r * 0.24, gc])
+						cs.append([c + p * r + Vector2(-r * 0.07, -r * 0.07), r * 0.07, Color(1, 1, 0.8, 0.6)])
+				1:   # nó de veia brilhando
+					for k in 4:
+						cs.append([c, r * (0.9 - k * 0.15), Color(gc, 0.08)])
+					cs.append([c, r * 0.35, gc])
+					cs.append([c, r * 0.15, Color(1, 0.9, 1)])
+				2:   # bolha de carne pulsante
+					cs.append([c + Vector2(0, r * 0.15), r * 0.5, gc.darkened(0.2)])
+					cs.append([c + Vector2(-r * 0.1, 0), r * 0.35, gc])
+					cs.append([c + Vector2(-r * 0.2, -r * 0.12), r * 0.1, Color(1, 1, 1, 0.5)])
+				_:   # poça de gosma verde brilhante
+					for k in 3:
+						cs.append([c + Vector2(0, r * 0.3), r * (0.75 - k * 0.15), Color(gc, 0.25 + k * 0.25)])
 
 
 static func _paint_circles(circles: Array) -> ImageTexture:
@@ -2759,3 +2921,159 @@ func _gems(ci: CanvasItem, w: float, h: float, layer: int) -> void:
 		ci.draw_colored_polygon(PackedVector2Array([m, bot, rr]), Color(0.24, 0.3, 0.58, a0))
 		ci.draw_line(top, m, Color(0.7, 0.85, 1.0, a0 * 0.5), 1.0)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# ---------------------------------------------------------------- Grupo 4: fundos
+
+## Geada: pinheirinhos escuros com neve nas pontas, em cima dos morros.
+func _snow_pines(ci: CanvasItem, w: float, h: float) -> void:
+	var base := h * (GROUND_H - 0.03)
+	for k in 9:
+		var x := w * (k + 0.5) / 9.0 + sin(k * 2.7) * w * 0.03
+		var s := 0.7 + 0.4 * absf(sin(k * 1.9))
+		var b := base - h * 0.02 * absf(cos(k * 1.3))
+		ci.draw_rect(Rect2(x - 5 * s, b - 20 * s, 10 * s, 22 * s), Color(0.35, 0.25, 0.2))
+		for q in 3:
+			var y := b - 20 * s - q * 34 * s
+			var hw := (46.0 - q * 12.0) * s
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(x - hw, y), Vector2(x, y - 50 * s), Vector2(x + hw, y)]), Color(0.18, 0.36, 0.32))
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(x - hw * 0.55, y - 22 * s), Vector2(x, y - 50 * s), Vector2(x + hw * 0.55, y - 22 * s)]), Color(0.95, 0.97, 1.0))
+
+
+## Flor gigante: pétalas enormes abertas atrás (como se o jogo fosse em cima
+## da flor) e estames compridos com cabecinhas de pólen.
+func _giant_petals(ci: CanvasItem, w: float, h: float) -> void:
+	var c := Vector2(w * 0.5, h * (GROUND_H + 0.25))
+	for k in 7:
+		var a := PI + (k + 0.5) * PI / 7.0
+		var tip := c + Vector2.from_angle(a) * h * 0.95
+		var side := Vector2.from_angle(a + PI / 2.0) * h * 0.2
+		var mid := c.lerp(tip, 0.55)
+		var col := Color(0.98, 0.7, 0.85).lerp(Color(0.92, 0.5, 0.72), fmod(k * 0.37, 1.0))
+		ci.draw_colored_polygon(PackedVector2Array([c, mid + side, tip + side * 0.3, tip, tip - side * 0.3, mid - side]), col)
+		ci.draw_line(c, tip, col.darkened(0.12), 3.0)   # nervura
+	for k in 11:   # estames
+		var a := PI + (k + 0.5) * PI / 11.0
+		var tip := c + Vector2.from_angle(a) * h * (0.45 + 0.08 * absf(sin(k * 1.7)))
+		ci.draw_line(c, tip, Color(0.95, 0.9, 0.6), 4.0)
+		PedroDraw.dot(ci, tip, 12.0, Color(1.0, 0.75, 0.15))
+		PedroDraw.dot(ci, tip + Vector2(-3, -4), 5.0, Color(1.0, 0.95, 0.55))
+
+
+## Invasão: cápsulas alienígenas enormes caídas e espetadas nos morros, com
+## brilho verde e colunas de fumaça subindo.
+func _crashed_pods(ci: CanvasItem, w: float, h: float) -> void:
+	var base := h * (GROUND_H - 0.03)
+	for k in 4:
+		var x := w * (0.15 + k * 0.24) + sin(k * 3.1) * w * 0.04
+		var s := 0.8 + 0.4 * absf(sin(k * 2.2))
+		var tilt := sin(k * 1.7) * 0.5
+		for q in 6:   # fumaça
+			PedroDraw.dot(ci, Vector2(x + sin(q * 1.3 + k) * 14.0 + q * 6.0, base - 60 * s - q * h * 0.06), (22.0 + q * 7.0) * s, Color(0.35, 0.3, 0.32, 0.35 - q * 0.04))
+		ci.draw_set_transform(Vector2(x, base - 20 * s), tilt, Vector2(1.0, 1.0))
+		PedroDraw.dot(ci, Vector2.ZERO, 70.0 * s, Color(0.4, 1.0, 0.35, 0.12))
+		ci.draw_set_transform(Vector2(x, base - 20 * s), tilt, Vector2(0.62, 1.0))
+		ci.draw_circle(Vector2.ZERO, 45.0 * s, Color(0.3, 0.2, 0.27))
+		ci.draw_set_transform(Vector2.ZERO)
+		for q in 3:   # frestas verdes
+			var p := Vector2(x, base - 20 * s) + Vector2.from_angle(tilt - PI / 2.0) * (q - 1) * 22.0 * s
+			ci.draw_line(p + Vector2.from_angle(tilt) * -22.0 * s, p + Vector2.from_angle(tilt) * 22.0 * s, Color(0.5, 1.0, 0.4, 0.9), 3.0)
+
+
+## Planeta: torres de pedra finas e tortas, com pontas que brilham, e a
+## colmeia deles (um cone enorme cheio de buracos) lá atrás.
+func _alien_spires(ci: CanvasItem, w: float, h: float) -> void:
+	var base := h * (GROUND_H - 0.02)
+	var hc := Vector2(w * 0.7, base)   # a colmeia
+	ci.draw_colored_polygon(PackedVector2Array([hc + Vector2(-w * 0.12, 0), hc + Vector2(-w * 0.03, -h * 0.5), hc + Vector2(w * 0.03, -h * 0.5), hc + Vector2(w * 0.12, 0)]), Color(0.28, 0.17, 0.32))
+	for q in 8:
+		var p := hc + Vector2(sin(q * 2.3) * w * 0.05 * (1.0 - q * 0.08), -h * 0.06 - q * h * 0.055)
+		PedroDraw.dot(ci, p, 9.0 - q * 0.6, Color(0.1, 0.05, 0.12))
+		PedroDraw.dot(ci, p + Vector2(1, 2), 3.0, Color(1.0, 0.85, 0.3, 0.8))
+	for k in 8:
+		var x := w * (k + 0.5) / 8.0 + sin(k * 2.9) * w * 0.04
+		if absf(x - hc.x) < w * 0.1:
+			continue
+		var tall := h * (0.25 + 0.2 * absf(sin(k * 1.7)))
+		var lean := sin(k * 3.3) * 30.0
+		var col := Color(0.36, 0.22, 0.44).lerp(Color(0.25, 0.4, 0.5), fmod(k * 0.31, 1.0))
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(x - 22, base), Vector2(x - 6 + lean, base - tall), Vector2(x + 4 + lean, base - tall - 10), Vector2(x + 20, base)]), col)
+		PedroDraw.dot(ci, Vector2(x + lean, base - tall - 4), 12.0, Color(0.4, 1.0, 0.85, 0.3))
+		PedroDraw.dot(ci, Vector2(x + lean, base - tall - 4), 5.0, Color(0.7, 1.0, 0.95))
+
+
+## Toca do Cérebro: paredes de carne com câmaras de ovos brilhando e veias.
+func _flesh_walls(ci: CanvasItem, w: float, h: float) -> void:
+	var gy0 := h * (0.6 - (OLD_H - GROUND_H))
+	for k in 3:   # veias grossas atravessando
+		var y := gy0 - h * (0.05 + k * 0.12)
+		var pts := PackedVector2Array()
+		for q in 11:
+			pts.append(Vector2(w * q / 10.0, y + sin(q * 1.2 + k * 2.0) * h * 0.025))
+		ci.draw_polyline(pts, Color(0.6, 0.25, 0.45), 9.0 - k * 2.0)
+		ci.draw_polyline(pts, Color(0.85, 0.5, 1.0, 0.6), 2.5)
+	for k in 5:   # câmaras com ovos
+		var cx := w * (0.1 + k * 0.2) + sin(k * 2.3) * w * 0.03
+		var cy := gy0 - h * (0.08 + 0.12 * absf(sin(k * 1.9)))
+		var rw := w * (0.05 + 0.02 * absf(sin(k * 3.7)))
+		ci.draw_set_transform(Vector2(cx, cy), 0.0, Vector2(1.0, 0.6))
+		ci.draw_circle(Vector2.ZERO, rw * 1.1, Color(0.45, 0.15, 0.28))
+		ci.draw_circle(Vector2.ZERO, rw, Color(0.15, 0.05, 0.1))
+		ci.draw_set_transform(Vector2.ZERO)
+		for q in 5:
+			var ep := Vector2(cx + (q - 2) * rw * 0.33, cy + rw * 0.25 - absf(q - 2) * 3.0)
+			PedroDraw.dot(ci, ep, rw * 0.2, Color(0.55, 0.75, 0.3))
+			PedroDraw.dot(ci, ep + Vector2(-2, -2), rw * 0.07, Color(0.95, 1.0, 0.6, 0.8))
+
+
+## Céu dos alienígenas: planeta (estrelas, duas luas), invasão (fim de tarde
+## vermelho com fumaça e riscos de cápsulas) e a toca (teto de carne com
+## veias penduradas que brilham).
+func _alien_sky(ci: CanvasItem, w: float, h: float, sun: Vector2, sc: Color, gs: Dictionary) -> void:
+	if gs.get("flesh", false):
+		for k in 16:
+			var x := w * (k + 0.5) / 16.0 + sin(k * 3.1) * 20.0
+			var ln := h * (0.06 + 0.12 * absf(sin(k * 1.7)))
+			var pts := PackedVector2Array()
+			for q in 6:
+				pts.append(Vector2(x + sin(q * 1.3 + k) * 7.0, ln * q / 5.0))
+			ci.draw_polyline(pts, Color(0.55, 0.22, 0.38), 5.0)
+			ci.draw_polyline(pts, Color(0.85, 0.45, 1.0, 0.5), 1.5)
+			PedroDraw.dot(ci, pts[5], 5.0, Color(0.9, 0.55, 1.0, 0.8))
+		return
+	for st in _items.stars:
+		if st[0].y < 0.55:
+			PedroDraw.dot(ci, Vector2(st[0].x * w, st[0].y * h), st[1] * 0.9, Color(1.0, 0.95, 1.0, (0.35 if gs.get("alien", false) else 0.15) + st[1] * 0.2))
+	if gs.get("alien", false):   # duas luas: uma grande verde-água com anel, uma pequena rosa
+		for k in 3:
+			PedroDraw.dot(ci, sun, 70.0 + k * 28.0, Color(sc, 0.06))
+		PedroDraw.dot(ci, sun, 50.0, sc)
+		for p in [Vector2(-14, -10), Vector2(12, 8), Vector2(-4, 18)]:
+			PedroDraw.dot(ci, sun + p, 8.0, sc.darkened(0.15))
+		ci.draw_set_transform(sun, -0.35, Vector2(1.0, 0.25))
+		ci.draw_arc(Vector2.ZERO, 82.0, 0.0, TAU, 48, Color(0.85, 0.95, 1.0, 0.55), 5.0)
+		ci.draw_set_transform(Vector2.ZERO)
+		var m2 := Vector2(w * 0.22, h * 0.12)
+		PedroDraw.dot(ci, m2, 34.0, Color(1.0, 0.55, 0.75, 0.12))
+		PedroDraw.dot(ci, m2, 20.0, Color(1.0, 0.65, 0.8))
+		return
+	# invasão: sol vermelho baixo, riscos de cápsulas caindo, brilho no horizonte
+	for k in 3:
+		PedroDraw.dot(ci, sun, 70.0 + k * 30.0, Color(sc, 0.08))
+	PedroDraw.dot(ci, sun, 46.0, sc)
+	for k in 5:
+		var p0 := Vector2(w * (0.1 + k * 0.2), h * (0.05 + 0.08 * absf(sin(k * 2.1))))
+		var p1 := p0 + Vector2(-60.0 - k * 10.0, 90.0)
+		ci.draw_line(p0, p1, Color(1.0, 0.7, 0.35, 0.5), 3.0)
+		PedroDraw.dot(ci, p1, 5.0, Color(1.0, 0.9, 0.6))
+
+
+## Geada: flocos de neve caindo devagar, balançando (partículas do Godot).
+func _add_snow(l: Node2D) -> void:
+	var p := GardenFX.make({"amount": 40, "lifetime": 10.0, "one_shot": false, "texture": GardenFX.tex("dot"),
+		"dir": Vector2(0.15, 1.0), "spread": 20.0, "vel": Vector2(18, 40), "gravity": Vector2(4, 6),
+		"scale": Vector2(0.25, 0.6), "box": Vector2(size.x * 0.6, 10.0), "preprocess": 10.0,
+		"local_coords": true}, _fx_gpu())
+	p.position = Vector2(size.x / 2.0, -size.y * 0.1)
+	p.modulate = Color(1.0, 1.0, 1.0, 0.9)
+	l.add_child(p)

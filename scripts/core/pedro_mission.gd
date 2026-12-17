@@ -71,6 +71,27 @@ const LEVELS := [
 		"hazard": "marcha",
 		"waves": [["mosca_varejeira", 3, "borboleta", 3, "formigao", 2], ["mosca_varejeira", 4, "borboleta", 3, "formigao", 3, "vespinha", 3],
 			["mosca_varejeira", 4, "borboleta", 4, "formigao", 3, "vespinha", 3, "formiga_soldado", 2]]},
+	# Grupo 4
+	{"id": "15", "theme": "geada", "group": "Grupo 4", "name": "Geada da Manhã", "color": Color(0.75, 0.9, 1.0), "boss": "grilo_toupeira",
+		"hazard": "gelo",
+		"waves": [["pulga_neve", 4, "mariposa_inverno", 3, "besouro_gelo", 1], ["pulga_neve", 4, "mariposa_inverno", 4, "besouro_gelo", 2, "tatuzinho", 2],
+			["pulga_neve", 5, "mariposa_inverno", 4, "besouro_gelo", 2, "mariposa", 2, "grilo", 2]]},
+	{"id": "16", "theme": "flor_gigante", "group": "Grupo 4", "name": "Ventania na Flor Gigante", "color": Color(1.0, 0.6, 0.8), "boss": "besouro_joia",
+		"hazard": "balanco",
+		"waves": [["tripes", 6, "vespa_joia", 2, "besouro_polen", 2], ["tripes", 6, "vespa_joia", 3, "besouro_polen", 3, "borboleta", 2],
+			["tripes", 7, "vespa_joia", 3, "besouro_polen", 3, "vespinha", 3]]},
+	{"id": "17", "theme": "invasao", "group": "Grupo 4", "name": "Invasão!", "color": Color(1.0, 0.45, 0.3), "boss": "alien_tanque",
+		"hazard": "meteoro",
+		"waves": [["alien_guerreiro", 3, "alien_voador", 2, "alien_plasma", 1], ["alien_guerreiro", 4, "alien_voador", 3, "alien_plasma", 2],
+			["alien_guerreiro", 5, "alien_voador", 3, "alien_plasma", 3]]},
+	{"id": "18", "theme": "planeta", "group": "Grupo 4", "name": "Planeta dos Insetos", "color": Color(0.7, 0.5, 1.0), "boss": "cortador_rei",
+		"hazard": "feixe",
+		"waves": [["alien_farol", 2, "alien_cortador", 2, "alien_guerreiro", 3], ["alien_farol", 3, "alien_cortador", 2, "alien_guerreiro", 3, "alien_voador", 2],
+			["alien_farol", 3, "alien_cortador", 3, "alien_guerreiro", 4, "alien_plasma", 2]]},
+	{"id": "19", "theme": "toca_cerebro", "group": "Grupo 4", "name": "Toca do Cérebro", "color": Color(1.0, 0.55, 0.75), "boss": "cerebro",
+		"hazard": "ordens",
+		"waves": [["alien_guerreiro", 4, "ovo_alien", 3, "alien_farol", 1, "alien_guarda", 1], ["alien_guerreiro", 4, "ovo_alien", 3, "alien_cortador", 2, "alien_farol", 2],
+			["alien_guerreiro", 5, "ovo_alien", 3, "alien_cortador", 2, "alien_farol", 2, "alien_plasma", 2]]},
 ]
 
 const TYPES := {
@@ -97,7 +118,8 @@ const MAX_ENEMIES := 14
 ## a parte de baixo da tela. Lá em cima do chão é "longe": ficam menores; lá
 ## embaixo é "perto": ficam maiores (um pouco de perspectiva).
 const GROUND := ["gosma", "mastigador", "lagarta", "lesminha", "minhoca", "minhoca_terra", "caramujo", "sapo", "centopeia", "tatuzinho", "grilo", "mede_palmo", "rola_mel", "formiga_soldado", "larvinha",
-	"barata", "formiga_acucar", "ooteca", "patinador", "bicho_folha", "taturana", "opiliao", "formiguinha", "formigao"]
+	"barata", "formiga_acucar", "ooteca", "patinador", "bicho_folha", "taturana", "opiliao", "formiguinha", "formigao",
+	"pulga_neve", "besouro_gelo", "alien_guerreiro", "alien_plasma", "ovo_alien"]
 
 ## PROFUNDIDADE (eixo Z) dos bichos que voam: e.z de -1 (longe, atrás do plano
 ## do jogador) a +1 (perto, na frente da tela). Só no plano (|z| < Z_HIT) eles
@@ -412,9 +434,11 @@ func start(p_world, p_game, p_level: int, seed := -1, p_carry := {}) -> void:
 	types = TYPES.duplicate()
 	types.merge(GardenBugs.TYPES)   # bichos das fases novas do jardim
 	types.merge(GardenBugs3.TYPES)  # ... e do Grupo 3
+	types.merge(GardenBugs4.TYPES)  # ... e do Grupo 4
 	bosses = BOSSES.duplicate()
 	bosses.merge(GardenBugs.BOSSES)
 	bosses.merge(GardenBugs3.BOSSES)
+	bosses.merge(GardenBugs4.BOSSES)
 	_scale_sizes()
 	hazard = {}
 	type_pack.clear()
@@ -917,6 +941,16 @@ func hit_enemy_seg(a: Vector2, b: Vector2, dir: Vector2, proj := {}) -> Vector2:
 ## Tira `amount` de vida do alienígena `i` (mata se zerar).
 func _damage_enemy(i: int, dir: Vector2, amount: int, pt: Vector2, vol := -6.0) -> void:
 	var e: Dictionary = enemies[i]
+	if e.get("mirror", false):   # Besouro-Joia fechado: carapaça de espelho, o tiro volta
+		_shoot(pt, -dir.normalized() * 300.0, Color(0.7, 1.0, 0.95), 6.0)
+		_bus_play("bip", pt, 1.6, -8.0)
+		return
+	if e.get("armor", false):   # Cérebro com guardas: escudo da mente
+		e.flash = 0.04
+		_bus_play("bip", pt, 0.6, -10.0)
+		if rng.randf() < 0.08:
+			popup(e.pos + Vector2(0, -float(e.r) - 16.0), "Acerte os guardas!", Color(0.9, 0.7, 1.0), 22)
+		return
 	e.hp -= amount
 	e.flash = 0.12
 	if group_mode():
@@ -2414,7 +2448,7 @@ func spawn_enemy(type: String, pos: Vector2, delay := 0.0) -> Dictionary:
 		var top := a.position.y + a.size.y * GROUND_TOP
 		# nasce num lugar qualquer do chão, do fundo (lá perto do horizonte) até a frente
 		e.pos.y = rng.randf_range(top + 12.0, a.end.y - e.r0 * 1.5)
-		if (type in LOW_TYPES and rng.randf() < LOW_SHARE) or rng.randf() < float(GardenBugs.LOW.get(type, GardenBugs3.LOW.get(type, 0.0))):
+		if (type in LOW_TYPES and rng.randf() < LOW_SHARE) or rng.randf() < float(GardenBugs.LOW.get(type, GardenBugs3.LOW.get(type, GardenBugs4.LOW.get(type, 0.0)))):
 			# rasteira: fica sempre lá embaixo, encostada na grama da frente
 			# (o jogador tem que descer até a base da tela para pegar)
 			e.low = true
@@ -2590,6 +2624,8 @@ func _update_enemy(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> v
 					pass
 				elif type_pack.has(e.type):
 					type_pack[e.type].update_enemy(self, e, delta, area, ship)
+		if hazard.has("order"):   # Toca do Cérebro: ordens do Cérebro para todos
+			GardenBugs4.order_tweak(self, e, delta, ship)
 		e.pos += e.vel * delta
 		if e.has("r0"):
 			_ground(e, area)   # bicho de chão: bate nas bordas do CHÃO (não da tela)
@@ -2774,6 +2810,8 @@ func _update_boss(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> vo
 			GardenBugs.update_boss(self, e, delta, area, ship, rate, to_ship)
 		"baratao", "barata_dagua", "louva_deus", "aranha_rainha", "general_formigao":
 			GardenBugs3.update_boss(self, e, delta, area, ship, rate, to_ship)
+		"grilo_toupeira", "besouro_joia", "alien_tanque", "cortador_rei", "cerebro":
+			GardenBugs4.update_boss(self, e, delta, area, ship, rate, to_ship)
 		_:
 			if type_pack.has(e.type):
 				type_pack[e.type].update_boss(self, e, delta, area, ship, rate, to_ship)
@@ -2990,8 +3028,10 @@ func _update_shots(delta: float, area: Rect2, ship: Vector2) -> void:
 	for i in range(shots.size() - 1, -1, -1):
 		var s: Dictionary = shots[i]
 		s.life -= delta
+		if s.has("g"):   # bola em arco (plasma dos alienígenas): pode subir acima da tela
+			s.vel.y += float(s.g) * delta
 		s.pos += s.vel * delta
-		var gone: bool = s.life <= 0.0 or not bounds.has_point(s.pos)
+		var gone: bool = s.life <= 0.0 or not (bounds.has_point(s.pos) or (s.has("g") and bounds.grow_side(SIDE_TOP, 500.0).has_point(s.pos)))
 		if not gone and ship_alive():
 			var hit_at := _near_ship(s.pos, ship)
 			var dist: float = s.pos.distance_to(hit_at)
@@ -3114,6 +3154,17 @@ func draw(ci: CanvasItem, origin: Vector2, ship: Vector2) -> void:
 				ci.draw_line(a, tip, Color(0.85, 0.3, 0.42), 9.0)
 				ci.draw_line(a, tip, Color(1.0, 0.55, 0.65), 4.0)
 				PedroDraw.dot(ci, tip, 8.0, Color(0.95, 0.4, 0.55))
+			continue
+		if l.get("light", false):   # feixe de luz do farol (Grupo 4): aviso fininho, depois luz larga
+			if l.t < l.warn:
+				var bl2 := 0.3 + 0.35 * sin(l.t * 30.0)
+				ci.draw_line(a, b, Color(1.0, 1.0, 0.6, bl2), 2.0)
+				PedroDraw.dot(ci, a, 6.0 + 6.0 * (l.t / l.warn), Color(1.0, 1.0, 0.7, 0.8))
+			else:
+				var k3: float = 1.0 - (l.t - l.warn) / l.dur
+				ci.draw_line(a, b, Color(0.9, 1.0, 0.5, 0.35 * k3), 30.0)
+				ci.draw_line(a, b, Color(1.0, 1.0, 0.75, 0.7 * k3), 14.0)
+				ci.draw_line(a, b, Color(1.0, 1.0, 1.0, k3), 5.0)
 			continue
 		if l.t < l.warn:
 			var blink := 0.35 + 0.35 * sin(l.t * 30.0)
@@ -4419,7 +4470,10 @@ func apply_snapshot(sn: Dictionary, co) -> void:
 		var l := {"from": co.to_guest(Vector2(lz[i], lz[i + 1])), "dir": Vector2(lz[i + 2], lz[i + 3]),
 			"t": lz[i + 4], "warn": lz[i + 5], "dur": lz[i + 6], "hit_windows": false, "owner": null}
 		var j := i / 7 * 2
-		if j + 1 < lz2.size() and lz2[j] > 1.5:   # raio da chuva
+		if j + 1 < lz2.size() and lz2[j] > 2.5:   # feixe de luz do farol
+			l.light = true
+			l.len = lz2[j + 1] * k
+		elif j + 1 < lz2.size() and lz2[j] > 1.5:   # raio da chuva
 			l.bolt = true
 			l.len = lz2[j + 1] * k
 			l.seed = float(i)
@@ -4467,6 +4521,9 @@ func apply_snapshot(sn: Dictionary, co) -> void:
 		var h3: PackedFloat32Array = sn.get("h3", PackedFloat32Array())   # perigos do Grupo 3
 		if not h3.is_empty():
 			GardenBugs3.unpack(self, h3, co.to_guest)
+		var h4: PackedFloat32Array = sn.get("h4", PackedFloat32Array())   # perigos do Grupo 4
+		if not h4.is_empty():
+			GardenBugs4.unpack(self, h4, co.to_guest)
 	# raio de energia do anfitrião
 	var bm: Array = sn.get("bm", [])
 	if bm.size() == 5 and bm[0]:

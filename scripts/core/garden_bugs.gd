@@ -1069,6 +1069,7 @@ static func goo_color(m, pos: Vector2) -> Color:
 			match str(s.get("k", "")):
 				"mel": return Color(1.0, 0.72, 0.15)
 				"fedor": return Color(0.55, 0.85, 0.3)
+				"polen": return Color(1.0, 0.85, 0.3)
 			return Color(0.8, 0.9, 0.75)   # baba do Lesmão
 	return Color(0, 0, 0, 0)
 
@@ -1120,7 +1121,8 @@ static func draw_level(m, ci: CanvasItem, origin: Vector2) -> void:
 		var a2: float = clampf(float(sl.t) / 0.3, 0.0, 1.0) * clampf((float(sl.life) - float(sl.t)) / 1.0, 0.0, 1.0)
 		var sz2 := Vector2(SLIME_R * 2.2, SLIME_R * 1.0)
 		ci.draw_texture_rect(slime_tex(), Rect2(Vector2(sl.pos) - origin - sz2 / 2.0, sz2), false,
-			Color(1.6, 1.15, 0.25, 0.85 * a2) if str(sl.get("k", "")) == "mel" else (Color(0.75, 1.3, 0.45, 0.6 * a2) if str(sl.get("k", "")) == "fedor" else Color(1, 1, 1, 0.8 * a2)))
+			Color(1.6, 1.15, 0.25, 0.85 * a2) if str(sl.get("k", "")) == "mel" else (Color(0.75, 1.3, 0.45, 0.6 * a2) if str(sl.get("k", "")) == "fedor" else
+				(Color(1.6, 1.35, 0.45, 0.75 * a2) if str(sl.get("k", "")) == "polen" else Color(1, 1, 1, 0.8 * a2))))
 	var ar: Rect2 = m.world.play_area() if m.world else Rect2()
 	for c in hz.get("cracks", []):   # rachadura e poeira caindo onde a terra vai desabar
 		if not c.get("fell", false):

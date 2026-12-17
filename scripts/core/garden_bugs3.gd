@@ -89,7 +89,8 @@ const FRAMES_OF := {"pernilongo": 24, "mosca_fruta": 24, "libelula_noite": 24, "
 
 
 static func color_of(type: String):
-	return COLORS.get(type.get_slice("_costas", 0).get_slice("_frente", 0), null)
+	var c = COLORS.get(type.get_slice("_costas", 0).get_slice("_frente", 0), null)
+	return c if c != null else GardenBugs4.color_of(type)
 
 
 static func is_mine(type: String) -> bool:
@@ -101,7 +102,7 @@ static func is_mine(type: String) -> bool:
 
 static func update(m, e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> bool:
 	if not TYPES.has(e.type):
-		return false
+		return GardenBugs4.update(m, e, delta, area, ship)   # bichos do Grupo 4
 	var sp: float = float(m.types[e.type].speed)
 	match e.type:
 		"barata", "patinador":
@@ -255,6 +256,7 @@ static func _keep_apart(m, e: Dictionary, _delta: float) -> void:
 static func on_kill(m, e: Dictionary) -> void:
 	if e.type == "percevejo":
 		GardenBugs.add_slime(m, e.pos, "fedor")
+	GardenBugs4.on_kill(m, e)
 
 
 # ================================================================ chefões
@@ -462,7 +464,7 @@ static func update_level(m, delta: float, area: Rect2) -> bool:
 				hz.t = m.rng.randf_range(7.0, 10.0)
 				march(m, area, 1.0 if m.rng.randf() < 0.5 else -1.0)
 		_:
-			return false
+			return GardenBugs4.update_level(m, delta, area)   # perigos do Grupo 4
 	return true
 
 
@@ -736,7 +738,7 @@ const LAKE_DARK := 0.62
 static func darkness(m) -> float:
 	if str(m.cur.get("hazard", "")) == "peixe":
 		return LAKE_DARK
-	return -1.0
+	return GardenBugs4.darkness(m)
 
 
 ## Luz extra do vaga-lume amigo (multiplica o tamanho da luz do inseto).
@@ -759,6 +761,7 @@ static func extra_lights(m) -> Array:
 static func draw_level(m, ci: CanvasItem, origin: Vector2) -> void:
 	var hz: Dictionary = m.hazard
 	var area: Rect2 = m.world.play_area() if m.world else Rect2()
+	GardenBugs4.draw_level(m, ci, origin)
 	match str(m.cur.get("hazard", "")):
 		"chinelo":
 			var st := str(hz.get("st", ""))
@@ -962,7 +965,7 @@ static func draw(m, ci: CanvasItem, e: Dictionary, c: Vector2, hit: float) -> bo
 		"formigao": _big_ant(ci, c, r, t, hit, false)
 		"general_formigao": _big_ant(ci, c, r, t, hit, true)
 		_:
-			return false
+			return GardenBugs4.draw(m, ci, e, c, hit)   # bichos do Grupo 4
 	return true
 
 

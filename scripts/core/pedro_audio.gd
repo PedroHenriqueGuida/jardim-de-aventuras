@@ -341,6 +341,30 @@ func _make_sounds() -> void:
 	# gordas estourando devagar + um chiado grave e molhado)
 	sounds["lama"] = _goo(0.55, 7)
 	sounds["lama2"] = _goo(0.5, 41)
+	# Grupo 4: plasma (bolha que sobe com vibrato), feixe de luz (zumbido que
+	# carrega e estala), cápsula caindo (assobio descendo), ordem do Cérebro
+	# (ronco com tremido), tromba sugando, corte das lâminas
+	sounds["plasma"] = _synth(0.4, func(t, k):
+		var f := lerpf(180.0, 620.0, sqrt(k)) * (1.0 + 0.08 * sin(TAU * 28.0 * t))
+		return (sin(TAU * f * t) * 0.45 + sin(TAU * f * 1.5 * t) * 0.12) * sin(PI * minf(1.0, k * 1.3)))
+	sounds["feixe"] = _synth(1.3, func(t, k):
+		if k < 0.7:   # carregando: zumbido subindo
+			var f: float = lerpf(300.0, 1400.0, k / 0.7)
+			return sin(TAU * f * t) * 0.25 * (k / 0.7) + (1.0 if fmod(t * 60.0, 1.0) < 0.5 else -1.0) * 0.04
+		var kk: float = (k - 0.7) / 0.3   # o feixe: chiado brilhante caindo
+		return (sin(TAU * 1800.0 * t) * 0.3 + (1.0 if fmod(t * 900.0, 1.0) < 0.5 else -1.0) * 0.18) * (1.0 - kk))
+	sounds["meteoro"] = _synth(1.4, func(t, k):
+		var f := lerpf(1500.0, 300.0, k)
+		return sin(TAU * f * t + sin(TAU * 7.0 * t) * 2.0) * 0.28 * sin(PI * k))
+	sounds["ordem"] = _synth(0.9, func(t, k):
+		var trem := 0.6 + 0.4 * sin(TAU * 9.0 * t)
+		return (sin(TAU * 95.0 * t) * 0.5 + sin(TAU * 190.0 * t) * 0.2 + sin(TAU * 760.0 * t) * 0.08 * sin(PI * k)) * trem * sin(PI * minf(1.0, k * 1.5)))
+	sounds["suga"] = _synth(1.2, func(t, k):
+		var f := lerpf(70.0, 260.0, k)
+		return (sin(TAU * f * t) * 0.4 + sin(TAU * f * 3.01 * t) * 0.12) * sin(PI * k) * (0.7 + 0.3 * sin(TAU * 13.0 * t)))
+	sounds["corte"] = _synth(0.22, func(t, k):
+		var f := lerpf(2600.0, 600.0, k)
+		return (sin(TAU * f * t) * 0.3 + (1.0 if fmod(t * f * 0.5, 1.0) < 0.5 else -1.0) * 0.1) * (1.0 - k) * minf(1.0, k * 20.0))
 	sounds["voar"] = _synth(0.45, func(t, k):
 		return sin(TAU * lerpf(200.0, 900.0, k) * t) * 0.25 * sin(PI * k))
 

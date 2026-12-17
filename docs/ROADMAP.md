@@ -33,14 +33,22 @@
 | 16.2 | Grupos de fases na sala, baixar o que falta (1.50); falas e desktop escondido (1.51); reviver, combo, dar item, marcador, placar da equipe, presentes (1.52) | tests/test_grupos.gd, test_falas.gd, test_equipe.gd | FEITO |
 | 17 | Linux (1.53) e versões de 32 bits para computadores sem SSE4.2 (1.54) | executável aberto em tela virtual; tests/test_update.gd | FEITO (falta testar num PC antigo de verdade) |
 
-## Jardim de Aventuras: ideias guardadas para os próximos grupos de fases
+## Jardim de Aventuras: Grupo 4 (fases 16 a 20)
 
-Escolhidas pelo Pedro para usar depois (o Grupo 3 ficou com Cozinha, Lago à
-Noite, Outono, Teia Gigante e Piquenique):
+As duas ideias guardadas (Geada da Manhã e Ventania na Flor Gigante) entraram
+no Grupo 4, junto com a história de invasão de insetos alienígenas que o
+Pedro pediu (desenhos próprios, no clima de filme de invasão de insetos):
 
-- **Geada da Manhã**: gelo no chão deixa o movimento escorregadio, cristais
-  brilhando, flocos caindo. Chefão: Grilo-Toupeira Gigante, que cava por baixo
-  do gelo e quebra o chão.
-- **Ventania na Flor Gigante**: a luta é em cima de uma flor enorme que balança
-  com o vento e muda o ângulo de tudo. Chefão: Besouro-Joia Gigante, brilhante,
-  que reflete os tiros.
+- **Geada da Manhã**: gelo escorregadio no chão. Chefão: Grilo-Toupeira Gigante.
+- **Ventania na Flor Gigante**: a flor balança com o vento e empurra.
+  Chefão: Besouro-Joia (carapaça de espelho devolve o tiro).
+- **Invasão!**: cápsulas caem do céu (guerreiro, cuspidor de plasma, voador).
+  Chefão: Besouro-Canhão.
+- **Planeta dos Insetos**: faróis (feixe de luz da bunda) e cortadores
+  (lâminas de louva-a-deus). Chefão: Cortador-Rei.
+- **Toca do Cérebro**: o Cérebro dá ordens (ATAQUE!, CERCO!). Chefão:
+  Cérebro-Mestre (guardas, ondas da mente, tromba que suga).
+
+Testes: tests/grupo4_chefoes.gd, tests/grupo4_rede.gd, tests/grupo4_fotos.gd.
+
+Sem ideias guardadas para o próximo grupo por enquanto.

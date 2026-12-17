@@ -23,7 +23,7 @@ const FRAMES_OF := {"sapo_guloso": 24, "mosquito": 24, "olhudo": 24, "mariposa":
 ## Quadros de um tipo (as vistas "_costas"/"_frente" seguem o bicho).
 static func frames_of(type: String) -> int:
 	var base := type.trim_suffix("_costas").trim_suffix("_frente")
-	return int(FRAMES_OF.get(type, FRAMES_OF.get(base, GardenBugs3.FRAMES_OF.get(base, FRAMES))))
+	return int(FRAMES_OF.get(type, FRAMES_OF.get(base, GardenBugs3.FRAMES_OF.get(base, GardenBugs4.FRAMES_OF.get(base, FRAMES)))))
 ## Chefões são desenhados a 80% e esticados na tela: gastam ~36% menos memória
 ## de vídeo e na tela do celular a diferença quase não aparece.
 const BOSS_RES := 0.8
@@ -94,7 +94,7 @@ func draw(ci: CanvasItem, mission, e: Dictionary, c: Vector2, ship: Vector2, mod
 	var persp: float = e.r / r0 * float(e.get("zs", 1.0))   # chão (perspectiva) × profundidade (eixo Z)
 	var rot := 0.0
 	var mirror := false   ## modo "side": desenho de perfil virado para a esquerda
-	match ROTATE.get(tp, GardenBugs3.ROTATE.get(tp, mission.sprite_hint(tp).get("rotate", "") if mission.has_method("sprite_hint") else "")):
+	match ROTATE.get(tp, GardenBugs3.ROTATE.get(tp, GardenBugs4.ROTATE.get(tp, "") if GardenBugs4.ROTATE.has(tp) else mission.sprite_hint(tp).get("rotate", "") if mission.has_method("sprite_hint") else "")):
 		"spin":
 			rot = e.spin
 		"side":
@@ -168,7 +168,7 @@ func draw(ci: CanvasItem, mission, e: Dictionary, c: Vector2, ship: Vector2, mod
 		if mission.world and mission.world.light_mode:
 			layers = mini(layers, 2 if mission.world.eco else 4)
 	var side := Vector2(-sin(yaw), 0.3 - sin(pitch) * 0.8) * (depth / maxf(1.0, layers))
-	var profile: bool = ROTATE.get(tp, GardenBugs3.ROTATE.get(tp, "")) in ["side", "side_ship"] or tp != e.type
+	var profile: bool = ROTATE.get(tp, GardenBugs3.ROTATE.get(tp, GardenBugs4.ROTATE.get(tp, ""))) in ["side", "side_ship"] or tp != e.type
 	if profile:
 		# de perfil: sem girar nem encolher; só uma "espessura" fininha para trás e
 		# para cima (o lado de lá do bicho), sem borrar o desenho
@@ -236,7 +236,7 @@ func needed(mission) -> Array:
 		for t in mission.types:
 			used[t] = true
 	var b: String = str(mission.cur.get("boss", ""))
-	for sp in GardenBugs.BOSS_SPAWNS.get(b, GardenBugs3.BOSS_SPAWNS.get(b, [])):   # filhotes que o chefão solta
+	for sp in GardenBugs.BOSS_SPAWNS.get(b, GardenBugs3.BOSS_SPAWNS.get(b, GardenBugs4.BOSS_SPAWNS.get(b, []))):   # filhotes que o chefão solta
 		if mission.types.has(sp):
 			used[sp] = true
 	for t in used:

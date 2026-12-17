@@ -1403,6 +1403,8 @@ func glyph_text() -> String:
 var _rect_cache: Array[Rect2] = []
 ## Direção em que o inseto é desenhado (a mira suavizada, ver _update da nave).
 var _face := Vector2.UP
+## Geada da Manhã: velocidade "deslizando" no gelo (continua depois de soltar).
+var _ice_v := Vector2.ZERO
 var _side_view := 0.0   ## 1 = inseto de perfil, 0 = visto de cima
 var _rect_frame := -1
 
@@ -1869,7 +1871,18 @@ func _update_ship(delta: float) -> void:
 	if mission != null:
 		s.pos += mission.wind_push() * delta   # rajada de vento (Ninho no Alto)
 		s.pos += GardenBugs3.gust_push(mission, s.pos, play_area()) * delta   # rajada de folhas (Outono)
-	if moved != Vector2.ZERO:
+		s.pos += GardenBugs4.push(mission, s.pos, play_area()) * delta   # flor balançando / tromba do Cérebro
+	var on_ice: bool = mission != null and GardenBugs4.on_ice(mission, s.pos)
+	if on_ice:   # gelo: o inseto escorrega (demora a pegar velocidade e a parar)
+		_ice_v = _ice_v.lerp(moved / maxf(delta, 0.001) + s.vel, minf(1.0, delta * 2.2)).limit_length(SHIP_MAX_SPEED * 1.4)
+		s.pos += _ice_v * delta - s.vel * delta
+		if moved != Vector2.ZERO:
+			s.last_dir = moved.normalized()
+	else:
+		if _ice_v.length() > 5.0:   # saindo do gelo: ainda desliza um pouquinho
+			s.pos += _ice_v * delta
+		_ice_v = _ice_v.lerp(Vector2.ZERO, minf(1.0, delta * 5.0))
+	if moved != Vector2.ZERO and not on_ice:
 		s.pos += moved
 		s.vel = s.vel.lerp(moved / maxf(delta, 0.001), 0.5).limit_length(SHIP_MAX_SPEED * k) * 0.15
 		s.last_dir = moved.normalized()

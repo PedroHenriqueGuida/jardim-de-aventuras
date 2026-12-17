@@ -1,4 +1,103 @@
 {
+	"alien_cortador@29": {
+		"cell": 129,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_alien_cortador_29.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
+	"alien_farol@26": {
+		"cell": 118,
+		"cols": 24,
+		"dirs": 1,
+		"file": "sprite_alien_farol_26.png",
+		"frames": 24,
+		"res": 1.0,
+		"seg": 0
+	},
+	"alien_guarda@27": {
+		"cell": 123,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_alien_guarda_27.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
+	"alien_guerreiro@27": {
+		"cell": 123,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_alien_guerreiro_27.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
+	"alien_guerreiro_costas@27": {
+		"cell": 123,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_alien_guerreiro_costas_27.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
+	"alien_guerreiro_frente@27": {
+		"cell": 123,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_alien_guerreiro_frente_27.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
+	"alien_plasma@29": {
+		"cell": 129,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_alien_plasma_29.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
+	"alien_plasma_costas@29": {
+		"cell": 129,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_alien_plasma_costas_29.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
+	"alien_plasma_frente@29": {
+		"cell": 129,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_alien_plasma_frente_29.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
+	"alien_tanque@76": {
+		"cell": 262,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_alien_tanque_76.png",
+		"frames": 12,
+		"res": 0.8,
+		"seg": 0
+	},
+	"alien_voador@26": {
+		"cell": 118,
+		"cols": 24,
+		"dirs": 1,
+		"file": "sprite_alien_voador_26.png",
+		"frames": 24,
+		"res": 1.0,
+		"seg": 0
+	},
 	"aranha@23": {
 		"cell": 107,
 		"cols": 12,
@@ -78,6 +177,51 @@
 		"file": "sprite_baratao_67.png",
 		"frames": 24,
 		"res": 0.8,
+		"seg": 0
+	},
+	"besouro_gelo@30": {
+		"cell": 134,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_besouro_gelo_30.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
+	"besouro_gelo_costas@30": {
+		"cell": 134,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_besouro_gelo_costas_30.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
+	"besouro_gelo_frente@30": {
+		"cell": 134,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_besouro_gelo_frente_30.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
+	"besouro_joia@69": {
+		"cell": 239,
+		"cols": 17,
+		"dirs": 1,
+		"file": "sprite_besouro_joia_69.png",
+		"frames": 24,
+		"res": 0.8,
+		"seg": 0
+	},
+	"besouro_polen@27": {
+		"cell": 123,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_besouro_polen_27.png",
+		"frames": 12,
+		"res": 1.0,
 		"seg": 0
 	},
 	"besouro_rino@64": {
@@ -177,6 +321,24 @@
 		"file": "sprite_centopeia_frente_23.png",
 		"frames": 12,
 		"res": 1.0,
+		"seg": 0
+	},
+	"cerebro@81": {
+		"cell": 278,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_cerebro_81.png",
+		"frames": 12,
+		"res": 0.8,
+		"seg": 0
+	},
+	"cortador_rei@74": {
+		"cell": 255,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_cortador_rei_74.png",
+		"frames": 12,
+		"res": 0.8,
 		"seg": 0
 	},
 	"cristal@21": {
@@ -386,6 +548,15 @@
 		"res": 1.0,
 		"seg": 0
 	},
+	"grilo_toupeira@71": {
+		"cell": 247,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_grilo_toupeira_71.png",
+		"frames": 12,
+		"res": 0.8,
+		"seg": 0
+	},
 	"lagarta@29": {
 		"cell": 129,
 		"cols": 12,
@@ -517,6 +688,15 @@
 		"cols": 24,
 		"dirs": 1,
 		"file": "sprite_mariposa_26.png",
+		"frames": 24,
+		"res": 1.0,
+		"seg": 0
+	},
+	"mariposa_inverno@26": {
+		"cell": 118,
+		"cols": 24,
+		"dirs": 1,
+		"file": "sprite_mariposa_inverno_26.png",
 		"frames": 24,
 		"res": 1.0,
 		"seg": 0
@@ -764,6 +944,33 @@
 		"res": 1.0,
 		"seg": 0
 	},
+	"ovo_alien@21": {
+		"cell": 96,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_ovo_alien_21.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
+	"ovo_alien_costas@21": {
+		"cell": 96,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_ovo_alien_costas_21.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
+	"ovo_alien_frente@21": {
+		"cell": 96,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_ovo_alien_frente_21.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
 	"passarinho@37": {
 		"cell": 165,
 		"cols": 12,
@@ -823,6 +1030,33 @@
 		"cols": 12,
 		"dirs": 1,
 		"file": "sprite_polvo_26.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
+	"pulga_neve@20": {
+		"cell": 90,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_pulga_neve_20.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
+	"pulga_neve_costas@20": {
+		"cell": 90,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_pulga_neve_costas_20.png",
+		"frames": 12,
+		"res": 1.0,
+		"seg": 0
+	},
+	"pulga_neve_frente@20": {
+		"cell": 90,
+		"cols": 12,
+		"dirs": 1,
+		"file": "sprite_pulga_neve_frente_20.png",
 		"frames": 12,
 		"res": 1.0,
 		"seg": 0
@@ -987,6 +1221,24 @@
 		"file": "sprite_toupeira_67.png",
 		"frames": 12,
 		"res": 0.8,
+		"seg": 0
+	},
+	"tripes@14": {
+		"cell": 69,
+		"cols": 24,
+		"dirs": 1,
+		"file": "sprite_tripes_14.png",
+		"frames": 24,
+		"res": 1.0,
+		"seg": 0
+	},
+	"vespa_joia@23": {
+		"cell": 107,
+		"cols": 24,
+		"dirs": 1,
+		"file": "sprite_vespa_joia_23.png",
+		"frames": 24,
+		"res": 1.0,
 		"seg": 0
 	},
 	"vespa_rainha@62": {

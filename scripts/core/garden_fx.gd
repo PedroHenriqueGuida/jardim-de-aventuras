@@ -153,6 +153,50 @@ static func tex(kind: String) -> Texture2D:
 						best = maxf(best, clampf((1.0 - d) * 6.0, 0.0, 1.0))
 					var shade := lerpf(1.0, 0.72, float(y) / H)   # mais clara em cima (a lua bate)
 					img.set_pixel(x, y, Color(shade, shade, shade, best))
+		"gelo":   # placa de gelo no chão (vista de cima, achatada depois): azul
+			# claro transparente, borda branca de geada, rachaduras e brilhos
+			var W := 128
+			var H := 64
+			img = Image.create(W, H, false, Image.FORMAT_RGBA8)
+			for y in H:
+				for x in W:
+					var u := (x + 0.5) / W * 2.0 - 1.0
+					var v := (y + 0.5) / H * 2.0 - 1.0
+					var wob := 0.9 + 0.08 * sin(atan2(v, u) * 5.0) + 0.04 * sin(atan2(v, u) * 11.0)
+					var d := Vector2(u, v).length() / wob
+					if d < 1.0:
+						var col := Color(0.72, 0.88, 1.0, 0.55).lerp(Color(0.95, 0.98, 1.0, 0.9), smoothstep(0.75, 1.0, d))
+						col = col.lerp(Color(1, 1, 1, 0.85), clampf(1.0 - absf(v + 0.35 + u * 0.3) * 9.0, 0.0, 1.0) * 0.6 * (1.0 - d))   # reflexo
+						for cr in [[0.1, 0.7], [-0.4, -1.3], [0.5, 2.2]]:   # rachaduras finas
+							var ang: float = cr[1]
+							var dist := absf((u - cr[0]) * sin(ang) - v * cos(ang))
+							if dist < 0.025 and d < 0.85:
+								col = col.lerp(Color(1, 1, 1, 0.95), 0.7)
+						img.set_pixel(x, y, Color(col, col.a * clampf((1.0 - d) * 12.0, 0.0, 1.0)))
+		"capsula", "capsula_aberta":   # cápsula alienígena (casca orgânica com
+			# placas, luz verde nas frestas); aberta: rachada em pétalas, vazia
+			var W := 64
+			var H := 64 if kind == "capsula" else 48
+			img = Image.create(W, H, false, Image.FORMAT_RGBA8)
+			for y in H:
+				for x in W:
+					var u := (x + 0.5) / W * 2.0 - 1.0
+					var v := (y + 0.5) / H * 2.0 - 1.0
+					var col := Color(0, 0, 0, 0)
+					if kind == "capsula":
+						var d := Vector2(u / 0.62, v / 0.95).length()
+						if d < 1.0:
+							col = Color(0.42, 0.3, 0.38).lerp(Color(0.25, 0.16, 0.22), d)
+							if absf(fmod(v * 3.0 + 10.0, 1.0) - 0.5) < 0.06 or absf(u) < 0.05:
+								col = Color(0.55, 1.0, 0.4)   # frestas brilhando
+							col = col.lightened(0.25 * clampf(1.0 - Vector2(u + 0.25, v + 0.4).length() * 2.0, 0.0, 1.0))
+					else:
+						var d2 := Vector2(u / 0.9, (v - 0.35) / 0.65).length()
+						if d2 < 1.0 and v > -0.2 + 0.35 * absf(sin(u * 6.0)):   # casca rachada em pontas
+							col = Color(0.4, 0.28, 0.36).lerp(Color(0.2, 0.12, 0.18), d2)
+							if d2 < 0.55 and v > 0.2:
+								col = Color(0.3, 0.6, 0.25)   # gosma verde lá dentro
+					img.set_pixel(x, y, col)
 		"flare_disc", "flare_ring", "flare_hex", "rays":   # brilho do sol (flare de lente)
 			var S := 128 if kind == "rays" else 64
 			img = Image.create(S, S, false, Image.FORMAT_RGBA8)
