@@ -1330,8 +1330,63 @@ static func _butterfly(ci: CanvasItem, c: Vector2, r: float, t: float, hit: floa
 	ci.draw_line(c + Vector2(r * 0.5, -r * 0.1), c + Vector2(r * 0.8, -r * 0.55), Color(0.2, 0.12, 0.08), 1.2)
 
 
+## Formigão operária de perfil (para a direita), no mesmo estilo da
+## formiguinha: três partes com cintura fina, seis pernas abertas com joelho,
+## antenas em cotovelo e uma migalha de pão grande presa nas mandíbulas,
+## levantada à frente da cabeça (como as formigas carregam).
+static func _worker_ant(ci: CanvasItem, c: Vector2, r: float, t: float, hit: float) -> void:
+	var body := Color(0.62, 0.2, 0.08).lerp(Color.WHITE, hit)
+	var dark := Color(0.25, 0.07, 0.02).lerp(Color.WHITE, hit * 0.5)
+	var lw := maxf(2.0, r * 0.12)
+	var gaster := c + Vector2(-r * 0.6, r * 0.05)
+	var thorax := c + Vector2(-r * 0.02, -r * 0.04)
+	var head := c + Vector2(r * 0.46, -r * 0.14)
+	for side in [1, 0]:
+		var col := dark.darkened(0.35) if side == 1 else dark
+		var off := Vector2(-r * 0.08, -r * 0.04) if side == 1 else Vector2.ZERO
+		for k in 3:
+			var root := thorax + off + Vector2((k - 1) * r * 0.15, r * 0.12)
+			var ph := t * 12.0 + (0.0 if (k + side) % 2 == 0 else PI)
+			var swing := sin(ph) * r * 0.18
+			var lift := maxf(0.0, cos(ph)) * r * 0.1
+			var dir := float(k - 1)
+			var knee := root + Vector2(dir * r * 0.5 + swing * 0.4, -r * 0.28 - lift)
+			var foot := root + Vector2(dir * r * 0.9 + swing, r * 0.55 - lift)
+			ci.draw_polyline(PackedVector2Array([root, knee, foot]), col, lw)
+	_oval(ci, gaster, r * 0.4, 1.25, 0.9, 0.15, body)
+	_oval(ci, gaster + Vector2(-r * 0.05, -r * 0.12), r * 0.2, 1.3, 0.6, 0.15, body.lightened(0.25))
+	for k in 3:   # listrinhas do abdômen
+		var x := gaster.x - r * 0.25 + k * r * 0.2
+		ci.draw_line(Vector2(x, gaster.y - r * 0.28), Vector2(x - r * 0.04, gaster.y + r * 0.3), body.darkened(0.3), maxf(1.0, r * 0.05))
+	ci.draw_line(gaster + Vector2(r * 0.36, -r * 0.05), thorax + Vector2(-r * 0.2, 0), body.darkened(0.25), maxf(1.4, r * 0.09))
+	_c(ci, c + Vector2(-r * 0.29, -r * 0.02), r * 0.09, body.darkened(0.15))
+	_oval(ci, thorax, r * 0.23, 1.35, 0.85, -0.2, body)
+	_c(ci, head, r * 0.3, body.darkened(0.08))
+	_c(ci, head + Vector2(r * 0.1, -r * 0.06), r * 0.08, Color(0.05, 0.02, 0.01))
+	_c(ci, head + Vector2(r * 0.07, -r * 0.09), r * 0.03, Color(1, 1, 1, 0.8))
+	var jaw := head + Vector2(r * 0.3, r * 0.06)
+	ci.draw_line(head + Vector2(r * 0.18, r * 0.06), jaw, dark, maxf(1.6, r * 0.09))
+	# migalha de pão presa nas mandíbulas, levantada à frente
+	var bob := sin(t * 12.0) * r * 0.03
+	var bc := jaw + Vector2(r * 0.3, -r * 0.3 + bob)
+	_oval(ci, bc, r * 0.36, 1.15, 0.85, 0.3, Color(0.82, 0.6, 0.3))
+	_oval(ci, bc + Vector2(-r * 0.03, -r * 0.03), r * 0.28, 1.15, 0.8, 0.3, Color(0.97, 0.86, 0.6))
+	PedroDraw.dot(ci, bc + Vector2(r * 0.08, -r * 0.05), r * 0.04, Color(0.8, 0.62, 0.35))
+	PedroDraw.dot(ci, bc + Vector2(-r * 0.1, r * 0.06), r * 0.035, Color(0.8, 0.62, 0.35))
+	var sw := sin(t * 8.0) * 0.15
+	for k in 2:
+		var base := head + Vector2(r * 0.06, -r * 0.24)
+		var elbow := base + Vector2.from_angle(-1.75 + k * 0.3 + sw) * r * 0.5
+		var tip := elbow + Vector2.from_angle(-0.3 + k * 0.35 - sw) * r * 0.48
+		ci.draw_polyline(PackedVector2Array([base, elbow, tip]), dark if k == 0 else dark.lightened(0.2), maxf(1.4, r * 0.08))
+		_c(ci, tip, maxf(1.0, r * 0.06), dark)
+
+
 ## Formigão carregando migalha (e o General Formigão, de capacete e medalha).
 static func _big_ant(ci: CanvasItem, c: Vector2, r: float, t: float, hit: float, general: bool) -> void:
+	if not general:
+		_worker_ant(ci, c, r, t, hit)
+		return
 	var body := (Color(0.55, 0.15, 0.08) if general else Color(0.48, 0.18, 0.1)).lerp(Color.WHITE, hit)
 	var dark := body.darkened(0.45)
 	_legs(ci, c + Vector2(0, r * 0.1), r, t, dark, 3, r * 0.9, r * 0.55, 3.0 if general else 2.4, 12.0)
