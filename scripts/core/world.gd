@@ -58,6 +58,8 @@ var mission: PedroMission = null ## modo Missão (fases, alienígenas, chefões)
 func setup(p_desktop, p_fx_layer: Control) -> void:
 	if OS.has_feature("web") and int(JavaScriptBridge.eval("window.jardimFraco ? 1 : 0", true)) == 1:
 		weak_gpu = true
+	elif OS.has_feature("mobile") and native_weak_gpu():
+		weak_gpu = true   # app instalado: a mesma lista de placas fracas da página
 	apply_perf_mode()
 	desktop = p_desktop
 	fx_layer = p_fx_layer
@@ -715,7 +717,7 @@ func _update_res(delta: float) -> void:
 		if _res_now != 1.0:   # escolheu "Completo" no meio: volta à resolução normal
 			_res_now = 1.0
 			_res_step = 0
-			JavaScriptBridge.eval("window.jardimEscala && window.jardimEscala(1)", true)
+			_set_res(1.0)
 		return
 	var playing: bool = mission != null and is_ship_flying() and not is_paused() and not menu_open and not cover_visible()
 	if playing:
@@ -723,15 +725,18 @@ func _update_res(delta: float) -> void:
 		# Continua medindo a fase toda (se pesar de novo, desce mais um). Não
 		# sobe de novo (ficaria trocando); depois de mudar, espera o quadro
 		# novo se acertar antes de medir outra vez.
-		_res_slow = _res_slow + delta if _frame_ms > 38.0 else maxf(0.0, _res_slow - delta * 0.5)
+		# muito lento (mais de ~60 ms, menos de 17 fps): conta em dobro e desce
+		# 2 degraus de uma vez (no Galaxy A12 demorava demais para chegar lá)
+		var very := _frame_ms > 60.0
+		_res_slow = _res_slow + delta * (2.0 if very else 1.0) if _frame_ms > 38.0 else maxf(0.0, _res_slow - delta * 0.5)
 		if _res_slow > 2.0 and _res_step < RES_STEPS.size() - 1:
-			_res_step += 1
-			_res_slow = -3.0
+			_res_step = mini(_res_step + (2 if very else 1), RES_STEPS.size() - 1)
+			_res_slow = -2.0
 	var want: float = RES_STEPS[_res_step] if playing else 1.0
 	if _res_wait > 0:   # o aviso já está na tela: agora troca
 		_res_wait -= 1
 		if _res_wait == 0:
-			JavaScriptBridge.eval("window.jardimEscala && window.jardimEscala(%s)" % _res_pending, true)
+			_set_res(_res_pending)
 			_res_msg_t = 0.8
 		return
 	if want != _res_now:
@@ -741,7 +746,20 @@ func _update_res(delta: float) -> void:
 			_show_res_msg()
 			_res_wait = 2
 		else:
-			JavaScriptBridge.eval("window.jardimEscala && window.jardimEscala(%s)" % want, true)
+			_set_res(want)
+
+
+## Troca a resolução de verdade (só no navegador: a página desenha menos
+## pixels e estica, com jardimEscala; o Godot não tem resolução menor para 2D
+## no app instalado). Depois ajusta o zoom da fase: os bichos crescem um pouco
+## na resolução baixa e o zoom diminui na mesma medida (tudo fica do tamanho
+## de 100%, com o campo um pouco maior).
+func _set_res(k: float) -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.jardimEscala && window.jardimEscala(%s)" % k, true)
+	if mission != null:
+		_apply_zoom()
+		mission.hud_scale = _hud_for_zoom()
 
 
 ## Resolução bem baixa (celular fraco): os bichinhos viravam manchinhas.
@@ -819,6 +837,16 @@ func set_perf_mode(v: String) -> void:
 	PedroSettings.set_value("nave", "desempenho", v)
 	_eco_slow = 0.0
 	apply_perf_mode()
+
+
+## App instalado (Android): olha o nome da placa de vídeo (a página faz o
+## mesmo em window.jardimFraco) e a memória.
+static func native_weak_gpu() -> bool:
+	var gpu := RenderingServer.get_video_adapter_name()
+	var re := RegEx.create_from_string("(?i)PowerVR|Mali-(400|450|T\\d|G31|G51|G52|G57 MC1)|Adreno \\(TM\\) ([1-5]\\d\\d|60\\d|61[0-3])|Adreno ([1-5]\\d\\d|60\\d|61[0-3])")
+	var mem := float(OS.get_memory_info().get("physical", 8e9))
+	print("Jardim: placa de vídeo = ", gpu)
+	return re.search(gpu) != null or (mem > 0.0 and mem <= 2.2e9)
 
 
 func apply_perf_mode() -> void:
@@ -1003,7 +1031,7 @@ func _regroup() -> void:
 func _apply_zoom() -> void:
 	if desktop == null:
 		return
-	var want := group_zoom()
+	var want := group_zoom() / small_boost()   # bichos maiores na resolução baixa: o resto um pouco menor
 	if absf(want - desktop.ui_scale) > 0.01:
 		if _saved_scale <= 0.0:
 			_saved_scale = desktop.ui_scale
@@ -2314,7 +2342,7 @@ const ECO_FPS := 30
 ## (window.jardimFraco) e quadros lentos: a página desenha menos pixels e o
 ## navegador estica. Menu, pausa e telas de fora voltam à resolução normal
 ## (para dar para ler). Desce em degraus e não fica subindo e descendo.
-const RES_STEPS := [1.0, 0.75, 0.6, 0.5, 0.42]
+const RES_STEPS := [1.0, 0.75, 0.6, 0.5, 0.42, 0.35, 0.3]
 var weak_gpu := false
 var _res_step := 0        ## degrau escolhido para a fase (fica entre as fases)
 var _res_now := 1.0       ## o que a página está usando agora

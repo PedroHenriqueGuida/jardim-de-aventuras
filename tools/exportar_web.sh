@@ -83,7 +83,7 @@ fraco = """(function () {
 			if (k === 1 && dprDesc) {
 				Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: function () { return realDpr(); } });
 			} else {
-				Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: function () { return Math.max(0.75, realDpr() * window.jardimEscalaAtual); } });
+				Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: function () { return Math.max(0.45, realDpr() * window.jardimEscalaAtual); } });
 			}
 			window.dispatchEvent(new Event('resize'));
 		};
