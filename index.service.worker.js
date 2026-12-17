@@ -4,7 +4,7 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1797532237|2634541';
+const CACHE_VERSION = '1797534953|2968430';
 /** @type {string} */
 const CACHE_PREFIX = 'JardimDeAventuras-sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
@@ -21,10 +21,12 @@ const CACHEABLE_FILES = ["index.wasm","index.pck"];
 const FULL_CACHE = CACHED_FILES.concat(CACHEABLE_FILES);
 
 self.addEventListener('install', (event) => {
+	self.skipWaiting();
 	event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(CACHED_FILES.map((f) => new Request(f, { cache: 'reload' })))));
 });
 
 self.addEventListener('activate', (event) => {
+	event.waitUntil(self.clients.claim());
 	event.waitUntil(caches.keys().then(
 		function (keys) {
 			// Remove old caches.
@@ -119,6 +121,16 @@ self.addEventListener(
 							console.error('Network error: ', e); // eslint-disable-line no-console
 							return caches.match(OFFLINE_URL);
 						}
+					}
+				}
+				if (!url.endsWith('.wasm')) {
+					try {
+						return await fetchAndCache(event, cache, isCacheable);
+					} catch (e) {
+						const old = await cache.match(event.request);
+						if (old != null) return old;
+						if (isNavigate) return caches.match(OFFLINE_URL);
+						throw e;
 					}
 				}
 				let cached = await cache.match(event.request);
