@@ -1058,14 +1058,14 @@ static func _webs(m, delta: float, area: Rect2) -> void:
 static func move_factor(m, pos: Vector2) -> float:
 	if GardenBugs3.strand_touch(m, pos):   # Teia Gigante: grudou no fio
 		m.hazard.stuck = GardenBugs3.STRAND_STICK
-		return 0.15
-	for w in m.hazard.get("webs", []):
+		return 0.1
+	for w in m.hazard.get("webs", []):   # teia: segura bem (era 0.35)
 		if w.t > 0.6 and pos.distance_to(w.pos) < WEB_R:
-			return 0.35
+			return 0.2
 	for s in m.hazard.get("slime", []):
 		var d: Vector2 = pos - Vector2(s.pos)
 		if s.t > 0.3 and Vector2(d.x, d.y * 2.2).length() < SLIME_R:
-			return 0.5
+			return 0.3 if str(s.get("k", "")) == "mel" else 0.5   # mel gruda mais (era 0.5)
 	return 1.0
 
 
