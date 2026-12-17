@@ -77,7 +77,7 @@ const COLORS := {
 	"pernilongo": Color(0.7, 0.72, 0.8), "patinador": Color(0.4, 0.45, 0.5), "libelula_noite": Color(0.35, 0.75, 0.95), "barata_dagua": Color(0.42, 0.36, 0.25),
 	"bicho_folha": Color(0.85, 0.55, 0.2), "percevejo": Color(0.45, 0.55, 0.3), "taturana": Color(0.95, 0.75, 0.35), "louva_deus": Color(0.75, 0.6, 0.25),
 	"aranhinha": Color(0.45, 0.4, 0.5), "opiliao": Color(0.55, 0.42, 0.3), "mosca_presa": Color(0.4, 0.45, 0.5), "aranha_rainha": Color(0.35, 0.25, 0.4),
-	"formiguinha": Color(0.25, 0.15, 0.1), "mosca_varejeira": Color(0.25, 0.75, 0.4), "borboleta": Color(1.0, 0.6, 0.25), "formigao": Color(0.5, 0.18, 0.1),
+	"formiguinha": Color(0.78, 0.26, 0.1), "mosca_varejeira": Color(0.25, 0.75, 0.4), "borboleta": Color(1.0, 0.6, 0.25), "formigao": Color(0.5, 0.18, 0.1),
 	"general_formigao": Color(0.55, 0.15, 0.1),
 }
 ## Para o EnemySprites: como girar/espelhar cada um e quantos quadros.
@@ -1020,19 +1020,65 @@ static func _fruit_fly(ci: CanvasItem, c: Vector2, r: float, t: float, hit: floa
 	_c(ci, c + Vector2(r * 0.5, -r * 0.08), r * 0.2, Color(0.9, 0.12, 0.1))
 
 
-## Formiguinha (açúcar / piquenique) de perfil: 3 bolinhas e perninhas rápidas.
+## Formiguinha (açúcar / piquenique) de perfil, para a direita: cortadeira
+## vermelho-alaranjada, desenhada "exagerada" porque é pequenininha:
+## três partes bem separadas (cintura fininha), seis pernas compridas com
+## joelho (alternando, como formiga andando), antenas dobradas em cotovelo e
+## carregando na boca um pedaço de folha (piquenique) ou um cubinho de açúcar.
 static func _little_ant(ci: CanvasItem, c: Vector2, r: float, t: float, hit: float, picnic: bool) -> void:
-	var body := (Color(0.22, 0.14, 0.1) if picnic else Color(0.28, 0.18, 0.12)).lerp(Color.WHITE, hit)
-	_legs(ci, c + Vector2(0, r * 0.05), r, t, body.darkened(0.3), 3, r * 0.8, r * 0.5, 1.5, 20.0)
-	_c(ci, c + Vector2(-r * 0.55, 0), r * 0.4, body)
-	_c(ci, c + Vector2(-r * 0.05, -r * 0.05), r * 0.22, body)
-	_c(ci, c + Vector2(r * 0.42, -r * 0.1), r * 0.32, body)
-	_c(ci, c + Vector2(r * 0.52, -r * 0.18), r * 0.07, Color(1, 1, 1, 0.7))
-	ci.draw_polyline(PackedVector2Array([c + Vector2(r * 0.5, -r * 0.35), c + Vector2(r * 0.7, -r * 0.65), c + Vector2(r * 0.95, -r * 0.6)]), body, 1.2)
-	if not picnic:   # cristal de açúcar nas costas
-		var sc := c + Vector2(-r * 0.1, -r * 0.55)
-		ci.draw_rect(Rect2(sc - Vector2(r * 0.25, r * 0.25), Vector2(r * 0.5, r * 0.5)), Color(1, 1, 1, 0.95))
-		ci.draw_rect(Rect2(sc - Vector2(r * 0.25, r * 0.25), Vector2(r * 0.5, r * 0.15)), Color(0.85, 0.9, 1.0))
+	var body := Color(0.78, 0.26, 0.1).lerp(Color.WHITE, hit)
+	var dark := Color(0.32, 0.09, 0.03).lerp(Color.WHITE, hit * 0.5)
+	var lw := maxf(1.6, r * 0.13)   # pernas grossas o bastante para aparecer pequenas
+	var gaster := c + Vector2(-r * 0.62, r * 0.02)
+	var thorax := c + Vector2(-r * 0.02, -r * 0.06)
+	var head := c + Vector2(r * 0.5, -r * 0.14)
+	# pernas: 3 de cada lado saindo do tórax, bem abertas (da frente para a
+	# frente, a do meio para o lado, a de trás para trás), joelho alto, andando
+	# em tripé; as do lado de lá mais escuras e um pouquinho para trás
+	for side in [1, 0]:
+		var col := dark.darkened(0.35) if side == 1 else dark
+		var off := Vector2(-r * 0.08, -r * 0.04) if side == 1 else Vector2.ZERO
+		for k in 3:
+			var root := thorax + off + Vector2((k - 1) * r * 0.16, r * 0.12)
+			var ph := t * 16.0 + (0.0 if (k + side) % 2 == 0 else PI)
+			var swing := sin(ph) * r * 0.2
+			var lift := maxf(0.0, cos(ph)) * r * 0.12
+			var dir := float(k - 1)
+			var knee := root + Vector2(dir * r * 0.55 + swing * 0.4, -r * 0.3 - lift)
+			var foot := root + Vector2(dir * r * 0.95 + swing, r * 0.58 - lift)
+			ci.draw_polyline(PackedVector2Array([root, knee, foot]), col, lw)
+	# corpo: abdômen grande, cintura (pecíolo) fininha, tórax, cabeça
+	_oval(ci, gaster, r * 0.42, 1.25, 0.9, 0.15, body)
+	_oval(ci, gaster + Vector2(-r * 0.05, -r * 0.12), r * 0.22, 1.3, 0.6, 0.15, body.lightened(0.25))   # brilho
+	ci.draw_line(gaster + Vector2(r * 0.38, -r * 0.05), thorax + Vector2(-r * 0.2, 0), body.darkened(0.25), maxf(1.4, r * 0.1))
+	_c(ci, c + Vector2(-r * 0.3, -r * 0.03), r * 0.1, body.darkened(0.15))   # o "nó" da cintura
+	_oval(ci, thorax, r * 0.24, 1.35, 0.85, -0.2, body)
+	_c(ci, head, r * 0.3, body.darkened(0.08))
+	_c(ci, head + Vector2(r * 0.1, -r * 0.06), r * 0.08, Color(0.05, 0.02, 0.01))   # olho
+	_c(ci, head + Vector2(r * 0.07, -r * 0.09), r * 0.03, Color(1, 1, 1, 0.8))
+	# mandíbulas segurando a carga
+	var jaw := head + Vector2(r * 0.3, r * 0.08)
+	ci.draw_line(head + Vector2(r * 0.2, r * 0.05), jaw, dark, maxf(1.4, r * 0.1))
+	if picnic:   # pedaço de folha verde levantado (como as cortadeiras), um pouco à frente
+		var lc := jaw + Vector2(r * 0.3, -r * 0.5)
+		var wob := sin(t * 8.0) * 0.08
+		ci.draw_set_transform(lc, -0.5 + wob, Vector2.ONE)
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(-r * 0.15, r * 0.5), Vector2(-r * 0.45, -r * 0.05), Vector2(-r * 0.1, -r * 0.5), Vector2(r * 0.35, -r * 0.35), Vector2(r * 0.4, r * 0.15)]), Color(0.35, 0.72, 0.25))
+		ci.draw_line(Vector2(-r * 0.15, r * 0.5), Vector2(r * 0.1, -r * 0.35), Color(0.22, 0.5, 0.15), maxf(1.0, r * 0.06))
+		ci.draw_set_transform(Vector2.ZERO)
+	else:   # cubinho de açúcar
+		var sc := jaw + Vector2(r * 0.18, -r * 0.12)
+		ci.draw_rect(Rect2(sc - Vector2(r * 0.24, r * 0.24), Vector2(r * 0.48, r * 0.48)), Color(1, 1, 1))
+		ci.draw_rect(Rect2(sc - Vector2(r * 0.24, r * 0.24), Vector2(r * 0.48, r * 0.14)), Color(0.85, 0.9, 1.0))
+		ci.draw_rect(Rect2(sc - Vector2(r * 0.24, r * 0.24), Vector2(r * 0.48, r * 0.48)), Color(0.75, 0.75, 0.8), false, 1.0)
+	# antenas em cotovelo (bem visíveis, por cima da carga), balançando
+	var sw := sin(t * 8.0) * 0.18
+	for k in 2:
+		var base := head + Vector2(r * 0.1, -r * 0.24)
+		var elbow := base + Vector2.from_angle(-1.5 + k * 0.3 + sw) * r * 0.5
+		var tip := elbow + Vector2.from_angle(-0.15 + k * 0.35 - sw) * r * 0.5
+		ci.draw_polyline(PackedVector2Array([base, elbow, tip]), dark if k == 0 else dark.lightened(0.2), maxf(1.4, r * 0.1))
+		_c(ci, tip, maxf(1.0, r * 0.07), dark)
 
 
 ## Ooteca: a capsulinha de ovos da barata (marrom, com risquinhos), pulsando.
