@@ -746,11 +746,12 @@ func _update_res(delta: float) -> void:
 
 ## Resolução bem baixa (celular fraco): os bichinhos viravam manchinhas.
 ## Desenha eles um pouco maiores (só a imagem; o tamanho de acertar não muda)
-## e com contorno escuro. 1.0 = normal (até 75%); 60% -> 1,13; 42% -> 1,3.
+## e com contorno escuro. 1.0 = normal (até 75%); 60% -> 1,05; 42% -> 1,12
+## (antes chegava a 1,3: ficavam grandões demais).
 func small_boost() -> float:
 	if _res_now >= 0.74:
 		return 1.0
-	return clampf(1.0 + (0.75 - _res_now) * 0.9, 1.0, 1.32)
+	return clampf(1.0 + (0.75 - _res_now) * 0.36, 1.0, 1.13)
 
 
 ## Espessura do contorno escuro dos bichos na resolução baixa (0 = sem contorno).

@@ -198,16 +198,15 @@ func _ready() -> void:
 
 	# jogar em dupla (Wi-Fi ou internet)
 	var crow := HBoxContainer.new()
-	crow.add_theme_constant_override("separation", 8)
+	crow.add_theme_constant_override("separation", 10)
 	col.add_child(crow)
 	coop_button = Button.new()
 	coop_button.text = "Jogar junto"
-	coop_button.custom_minimum_size = Vector2(0, 38)
 	style_button(coop_button, Color(1.0, 0.65, 0.3))
 	coop_button.pressed.connect(func(): coop_pressed.emit(coop_button))
 	crow.add_child(coop_button)
 	coop_status = Label.new()
-	coop_status.add_theme_font_size_override("font_size", 15)
+	coop_status.add_theme_font_size_override("font_size", 17)
 	coop_status.add_theme_color_override("font_color", Color(1.0, 0.95, 0.8))
 	coop_status.add_theme_constant_override("outline_size", 4)
 	coop_status.add_theme_color_override("font_outline_color", Color(0.1, 0.3, 0.12, 0.85))
@@ -222,31 +221,53 @@ func _ready() -> void:
 	if PedroEdition.play() and not OS.has_feature("web"):   # app próprio, sem barra de título: sair fica aqui (no navegador, fecha-se a aba)
 		quit_button = Button.new()
 		quit_button.text = "Sair"
-		quit_button.custom_minimum_size = Vector2(70, 38)
+		quit_button.custom_minimum_size.x = 80.0
 		style_button(quit_button, Color(1.0, 0.5, 0.5))
 		quit_button.pressed.connect(func(): PedroEdition.ask_quit(get_tree().root))
 		crow.add_child(quit_button)
 
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	col.add_child(row)
+	# nome: campo grande e claro (no fundo escuro ninguém via que era para escrever)
+	var nrow := HBoxContainer.new()
+	nrow.add_theme_constant_override("separation", 10)
+	col.add_child(nrow)
 	var pl := Label.new()
-	pl.text = "Nome"
-	pl.add_theme_font_size_override("font_size", 16)
-	pl.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
-	pl.add_theme_constant_override("outline_size", 4)
-	pl.add_theme_color_override("font_outline_color", Color(0.1, 0.3, 0.12, 0.85))
-	row.add_child(pl)
+	pl.text = "Seu nome:"
+	pl.add_theme_font_override("font", bold_font())
+	pl.add_theme_font_size_override("font_size", 22)
+	pl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45))
+	pl.add_theme_constant_override("outline_size", 6)
+	pl.add_theme_color_override("font_outline_color", Color(0.08, 0.25, 0.08, 0.95))
+	nrow.add_child(pl)
 	name_edit = LineEdit.new()
-	name_edit.text = PedroPlacar.pilot_name()
+	var nm := PedroPlacar.pilot_name()
+	name_edit.text = "" if nm == "Piloto" else nm   # sem nome: aparece o convite
+	name_edit.placeholder_text = "Toque aqui e digite seu nome"
 	name_edit.max_length = PedroPlacar.MAX_NAME
 	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_edit.add_theme_stylebox_override("normal", glass(0.1, 10))
-	name_edit.add_theme_stylebox_override("focus", glass(0.2, 10))
-	name_edit.add_theme_font_size_override("font_size", 17)
+	for st in [["normal", Color(1.0, 0.78, 0.25)], ["focus", Color(1.0, 0.95, 0.4)]]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(1.0, 0.98, 0.9, 0.96)
+		sb.border_color = st[1]
+		sb.set_border_width_all(4 if st[0] == "focus" else 3)
+		sb.set_corner_radius_all(12)
+		sb.content_margin_left = 16
+		sb.content_margin_right = 16
+		sb.shadow_color = Color(1.0, 0.85, 0.3, 0.35)
+		sb.shadow_size = 6
+		name_edit.add_theme_stylebox_override(st[0], sb)
+	name_edit.add_theme_font_override("font", bold_font())
+	name_edit.add_theme_font_size_override("font_size", 24)
+	name_edit.add_theme_color_override("font_color", Color(0.1, 0.25, 0.06))
+	name_edit.add_theme_color_override("font_placeholder_color", Color(0.35, 0.45, 0.3, 0.85))
+	name_edit.add_theme_color_override("caret_color", Color(0.1, 0.25, 0.06))
 	name_edit.text_changed.connect(func(t): PedroPlacar.set_pilot_name(t))
 	name_edit.text_submitted.connect(func(_t): name_edit.release_focus())
-	row.add_child(name_edit)
+	nrow.add_child(name_edit)
+
+	# inseto, fases e voo livre: botões largos (fáceis de acertar com o dedo)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	col.add_child(row)
 	insect_button = Button.new()
 	style_button(insect_button, Color(0.45, 0.95, 0.45))
 	insect_button.pressed.connect(func(): insect_pressed.emit())
@@ -262,6 +283,8 @@ func _ready() -> void:
 	style_button(free_button, Color(0.8, 0.7, 1.0))
 	free_button.pressed.connect(func(): free_pressed.emit())
 	row.add_child(free_button)
+	for b in [insect_button, phases_button, free_button]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	_on_resized.call_deferred()
 	if placar:
@@ -339,9 +362,15 @@ func _on_resized() -> void:
 	_panel.visible = mode != "mini"
 	start_button.custom_minimum_size.y = 56.0 if small else 68.0
 	start_button.add_theme_font_size_override("font_size", 24 if small else 28)
-	coop_button.custom_minimum_size.y = 40.0 if small else 44.0
-	if quit_button:
-		quit_button.custom_minimum_size.y = coop_button.custom_minimum_size.y
+	# botões e o campo do nome altos e com letra grande (dedo no celular)
+	var bh := 52.0 if small else 58.0
+	for b in [coop_button, insect_button, phases_button, free_button, quit_button, name_edit]:
+		if b:
+			b.custom_minimum_size.y = bh
+	for b in [coop_button, insect_button, phases_button, free_button, quit_button]:
+		if b:
+			b.add_theme_font_size_override("font_size", 23 if small else 25)
+	coop_button.custom_minimum_size.x = 190.0
 	for side in ["top", "bottom"]:
 		_margin.add_theme_constant_override("margin_" + side, 6 if small else 14)
 
