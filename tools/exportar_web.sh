@@ -18,6 +18,29 @@ c = "response = await self.fetch(event.request);"
 e = "response = await (event.request.mode === 'navigate' ? self.fetch(event.request) : self.fetch(event.request, { cache: 'no-cache' }));"
 assert a in s and c in s, "service worker do Godot mudou: revisar tools/exportar_web.sh"
 s = s.replace(a, b).replace(c, e)
+# Atualização: o service worker do Godot entrega tudo do cache primeiro, e o
+# novo só assume quando todas as abas fecham (recarregar não basta no Chrome do
+# Android). Então: o novo assume na hora (skipWaiting + claim) e o jogo
+# (index.html, .js, index.pck) vem da rede primeiro, com o cache só para quando
+# estiver sem internet. Só o index.wasm (o motor, que não muda) fica cache-first.
+f = "let cached = await cache.match(event.request);"
+g = """if (!url.endsWith('.wasm')) {
+					try {
+						return await fetchAndCache(event, cache, isCacheable);
+					} catch (e) {
+						const old = await cache.match(event.request);
+						if (old != null) return old;
+						if (isNavigate) return caches.match(OFFLINE_URL);
+						throw e;
+					}
+				}
+				let cached = await cache.match(event.request);"""
+i1 = "self.addEventListener('install', (event) => {"
+i2 = "self.addEventListener('install', (event) => {\n\tself.skipWaiting();"
+k1 = "self.addEventListener('activate', (event) => {"
+k2 = "self.addEventListener('activate', (event) => {\n\tevent.waitUntil(self.clients.claim());"
+assert f in s and i1 in s and k1 in s, "service worker do Godot mudou: revisar tools/exportar_web.sh"
+s = s.replace(f, g, 1).replace(i1, i2, 1).replace(k1, k2, 1)
 s = re.sub(r"const CACHE_PREFIX = '[^']*';", "const CACHE_PREFIX = 'JardimDeAventuras-sw-cache-';", s)
 open(p, "w").write(s)
 m = d + "index.manifest.json"
