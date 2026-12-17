@@ -744,6 +744,20 @@ func _update_res(delta: float) -> void:
 			JavaScriptBridge.eval("window.jardimEscala && window.jardimEscala(%s)" % want, true)
 
 
+## Resolução bem baixa (celular fraco): os bichinhos viravam manchinhas.
+## Desenha eles um pouco maiores (só a imagem; o tamanho de acertar não muda)
+## e com contorno escuro. 1.0 = normal (até 75%); 60% -> 1,13; 42% -> 1,3.
+func small_boost() -> float:
+	if _res_now >= 0.74:
+		return 1.0
+	return clampf(1.0 + (0.75 - _res_now) * 0.9, 1.0, 1.32)
+
+
+## Espessura do contorno escuro dos bichos na resolução baixa (0 = sem contorno).
+func outline_px() -> float:
+	return 0.0 if _res_now >= 0.74 else 1.1 / maxf(_res_now, 0.3)
+
+
 func _show_res_msg(text := "Ajustando a imagem...") -> void:
 	if _res_msg == null:
 		_res_msg = Label.new()

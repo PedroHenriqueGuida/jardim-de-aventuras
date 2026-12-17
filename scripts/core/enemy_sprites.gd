@@ -140,6 +140,12 @@ func draw(ci: CanvasItem, mission, e: Dictionary, c: Vector2, ship: Vector2, mod
 	var dst := Rect2(-cell / 2.0, -cell / 2.0, cell, cell)
 	if res != 1.0:
 		persp /= res
+	# resolução bem baixa (celular fraco): bichinho um pouco maior e com
+	# contorno escuro, para não virar manchinha (chefão já é grande)
+	var ow := 0.0
+	if not e.boss and mission.world and mission.world.has_method("small_boost"):
+		persp *= mission.world.small_boost()
+		ow = mission.world.outline_px()
 	if persp != 1.0:
 		dst = Rect2(dst.position * persp, dst.size * persp)
 	# "3D" de mentira (sprite stacking): cópias mais escuras atrás formam a
@@ -172,6 +178,12 @@ func draw(ci: CanvasItem, mission, e: Dictionary, c: Vector2, ship: Vector2, mod
 		side = Vector2(-0.1 if not mirror else 0.1, -0.22) * (depth / maxf(1.0, layers))
 	if mirror:
 		sx = -sx
+	if ow > 0.0:   # contorno: a silhueta escura 4 vezes, um pouquinho deslocada
+		var oc := Color(0.05, 0.03, 0.02, 0.85 * modulate.a)
+		var osc := Vector2(sx, sy) if stack_3d else Vector2(-1.0 if mirror else 1.0, 1.0)
+		for d in [Vector2(ow, ow), Vector2(-ow, ow), Vector2(ow, -ow), Vector2(-ow, -ow)]:
+			ci.draw_set_transform(c + d, rot, osc)
+			ci.draw_texture_rect_region(s.tex, dst, src, oc)
 	for j in range(layers, 0, -1):
 		var dk := 0.25 + 0.45 * (1.0 - float(j) / layers)   # o fundo mais escuro
 		ci.draw_set_transform(c + side * j, rot, Vector2(sx, sy))
