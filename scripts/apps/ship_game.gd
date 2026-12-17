@@ -157,6 +157,7 @@ func _ready() -> void:
 				title.coop_status.text = reason)
 	placar.refresh()
 	_check_invite_link.call_deferred()
+	_check_resume.call_deferred()
 
 
 ## "Jogar junto": quem está no mesmo Wi-Fi e quem está online. Quem tem sala
@@ -169,6 +170,18 @@ func open_lobby(code := "") -> void:
 	if code != "":
 		lobby.set_code(code)
 		world.coop.join_code(code)
+
+
+## A página recarregou sozinha depois do "WebGL lost": volta para a fase.
+func _check_resume() -> void:
+	if world == null:
+		return
+	var r: Array = world.take_resume()
+	if r.is_empty():
+		return
+	world._res_step = clampi(int(r[1]), 0, world.RES_STEPS.size() - 1)
+	await get_tree().create_timer(0.5).timeout
+	start_mission(int(r[0]))
 
 
 ## Link de convite (#sala=FLOR27): abre o jogo direto na sala.

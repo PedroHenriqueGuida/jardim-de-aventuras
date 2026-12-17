@@ -87,6 +87,20 @@ fraco = """(function () {
 			}
 			window.dispatchEvent(new Event('resize'));
 		};
+		// "WebGL lost": a placa de vídeo do celular reiniciou e o jogo perdeu
+		// tudo o que estava nela. Em vez do aviso do Godot ("reload the page"),
+		// recarrega sozinho e o jogo volta para a fase em que estava.
+		var cv = document.getElementById('canvas');
+		if (cv) cv.addEventListener('webglcontextlost', function (ev) {
+			ev.preventDefault();
+			ev.stopImmediatePropagation();
+			try { sessionStorage.setItem('jardimVolta', '1'); } catch (e) {}
+			var d = document.createElement('div');
+			d.textContent = 'A placa de vídeo do celular reiniciou. Voltando para o jogo...';
+			d.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:#0f2914;color:#ffe680;font:bold 22px sans-serif;z-index:99';
+			document.body.appendChild(d);
+			setTimeout(function () { location.reload(); }, 700);
+		}, true);
 	} catch (e) {}
 })();
 """

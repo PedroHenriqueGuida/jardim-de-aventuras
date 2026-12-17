@@ -720,6 +720,7 @@ func _update_res(delta: float) -> void:
 			_set_res(1.0)
 		return
 	var playing: bool = mission != null and is_ship_flying() and not is_paused() and not menu_open and not cover_visible()
+	_save_resume(playing)
 	if playing:
 		# mais de ~38 ms por quadro (menos de 26 fps) por 2 s: desce um degrau.
 		# Continua medindo a fase toda (se pesar de novo, desce mais um). Não
@@ -747,6 +748,32 @@ func _update_res(delta: float) -> void:
 			_res_wait = 2
 		else:
 			_set_res(want)
+
+
+## "WebGL lost" (a placa de vídeo do celular fraco reinicia e a página perde
+## tudo): a página recarrega sozinha (exportar_web.sh) e o jogo volta para a
+## fase em que estava, já no degrau de resolução que usava. Aqui guarda isso
+## na sessão da aba (some ao fechar). Grupo não volta (precisa da sala).
+var _resume_saved := ""
+
+func _save_resume(playing: bool) -> void:
+	if not OS.has_feature("web") or not playing or (coop and coop.active()) or mission.state == "help":
+		return
+	var v := "%d|%d" % [mission.level, _res_step]
+	if v == _resume_saved:
+		return
+	_resume_saved = v
+	JavaScriptBridge.eval("try{sessionStorage.setItem('jardimFase','%s')}catch(e){}" % v, true)
+
+
+## Depois do "WebGL lost": [fase, degrau] para voltar, ou [] (só uma vez).
+func take_resume() -> Array:
+	if not OS.has_feature("web"):
+		return []
+	var v := str(JavaScriptBridge.eval("(function(){try{if(sessionStorage.getItem('jardimVolta')!=='1')return '';sessionStorage.removeItem('jardimVolta');return sessionStorage.getItem('jardimFase')||'';}catch(e){return ''}})()", true))
+	if v.get_slice_count("|") != 2:
+		return []
+	return [v.get_slice("|", 0).to_int(), v.get_slice("|", 1).to_int()]
 
 
 ## Troca a resolução de verdade (só no navegador: a página desenha menos
@@ -1142,6 +1169,9 @@ func _pause_item(text: String, col: Color, cb: Callable) -> Button:
 ## Sair da missão com a tela de espera: voltar ao menu também trava um pouco
 ## (o menu e o zoom normal voltam); a tela aparece antes e some depois.
 func exit_mission() -> void:
+	_resume_saved = ""
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("try{sessionStorage.removeItem('jardimFase')}catch(e){}", true)
 	close_pause()
 	show_cover("Voltando ao menu")
 	await RenderingServer.frame_post_draw
