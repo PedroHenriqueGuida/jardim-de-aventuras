@@ -224,10 +224,34 @@ static func update(m, e: Dictionary, delta: float, area: Rect2, ship: Vector2) -
 			e.vel = Vector2(signf(e.vel.x) * sp, GardenBugs.depth_wander(m, e, sp) * 0.6)
 		_:
 			return false
+	if e.type in SPREAD_OUT:
+		_keep_apart(m, e, delta)
 	return true
 
 
-## O que acontece quando um bicho destes morre (percevejo solta fedor).
+## Formigas e baratas não ficam uma dentro da outra: quem chega perto demais
+## de outra do mesmo tipo é empurrado para o lado (e a de trás espera).
+const SPREAD_OUT := ["formiga_acucar", "formiguinha", "barata", "formigao", "taturana", "opiliao"]
+const APART := 1.4   ## distância mínima = (raio de uma + raio da outra) x isso
+
+static func _keep_apart(m, e: Dictionary, _delta: float) -> void:
+	var push := Vector2.ZERO
+	for o in m.enemies:
+		if o == e or o.type != e.type:
+			continue
+		var d: Vector2 = e.pos - o.pos
+		var need: float = (float(e.r) + float(o.r)) * APART
+		var dl := d.length()
+		if dl < need:
+			if dl < 0.5:
+				d = Vector2.from_angle(float(e.seed) * 2.0)
+				dl = 0.5
+			push += d / dl * (need - dl)
+			# na fila: a de trás (que vem chegando) diminui o passo
+			if e.vel.x != 0.0 and signf(o.pos.x - e.pos.x) == signf(e.vel.x):
+				e.vel.x *= 0.6
+	if push != Vector2.ZERO:
+		e.vel += push * 12.0
 static func on_kill(m, e: Dictionary) -> void:
 	if e.type == "percevejo":
 		GardenBugs.add_slime(m, e.pos, "fedor")
@@ -452,6 +476,7 @@ static func sweep(m) -> void:
 ## Chinelo! Uma sombra cresce no chão onde o inseto está (aviso) e o chinelo
 ## bate: machuca quem estiver embaixo — e esmaga os bichos também.
 const SLIPPER_R := 95.0
+const SLIPPER_WARN := 1.14   ## tempo do aviso até bater (1,2 s -> 5% mais rápido)
 
 static func _slipper(m, delta: float, area: Rect2) -> void:
 	var hz: Dictionary = m.hazard
@@ -460,7 +485,7 @@ static func _slipper(m, delta: float, area: Rect2) -> void:
 		"":
 			if hz.t <= 0.0:
 				hz.st = "aviso"
-				hz.t = 1.2
+				hz.t = SLIPPER_WARN
 				var ship: Vector2 = m.world.ship_state.get("pos", area.get_center()) if m.world else area.get_center()
 				hz.x = clampf(ship.x + m.rng.randf_range(-40.0, 40.0), area.position.x + 80.0, area.end.x - 80.0)
 				hz.y = clampf(ship.y + m.rng.randf_range(-30.0, 30.0), area.position.y + area.size.y * 0.25, area.end.y - 60.0)
@@ -498,8 +523,25 @@ static func _fish(m, delta: float, area: Rect2) -> void:
 				hz.t = 1.1
 				var ship: Vector2 = m.world.ship_state.get("pos", area.get_center()) if m.world else area.get_center()
 				hz.dir = 1.0 if m.rng.randf() < 0.5 else -1.0
-				hz.x = clampf(ship.x - float(hz.dir) * FISH_SPAN * 0.5, area.position.x + 40.0, area.end.x - 40.0 - FISH_SPAN)
-				hz.y = clampf(ship.y + FISH_H * 0.6, area.position.y + area.size.y * 0.55, area.end.y - 40.0)
+				# sai sempre de dentro de um lago (o mais perto do inseto) e cai nele de novo
+				var bg = m._bg()
+				var ponds: Array = bg.pond_spots() if bg else []
+				var best := -1
+				for i in ponds.size():
+					if best < 0 or absf(Vector2(ponds[i][0]).x - ship.x) < absf(Vector2(ponds[best][0]).x - ship.x):
+						best = i
+				if best >= 0:
+					var pc: Vector2 = ponds[best][0]
+					var half: float = ponds[best][1]
+					var span := minf(FISH_SPAN, half * 1.5)
+					var room := maxf(0.0, half * 0.85 - span * 0.5)
+					hz.span = span
+					hz.x = pc.x - span * 0.5 + m.rng.randf_range(-room, room)
+					hz.y = pc.y
+				else:
+					hz.span = FISH_SPAN
+					hz.x = clampf(ship.x - float(hz.dir) * FISH_SPAN * 0.5, area.position.x + 40.0, area.end.x - 40.0 - FISH_SPAN)
+					hz.y = clampf(ship.y + FISH_H * 0.6, area.position.y + area.size.y * 0.55, area.end.y - 40.0)
 		"aviso":
 			if hz.t <= 0.0:
 				hz.st = "pulo"
@@ -527,7 +569,8 @@ static func fish_pos(hz: Dictionary) -> Vector2:
 	var k := fish_k(hz)
 	var x0: float = float(hz.get("x", 0.0))
 	var d: float = float(hz.get("dir", 1.0))
-	var sx: float = x0 + (FISH_SPAN * k if d > 0.0 else FISH_SPAN * (1.0 - k))
+	var span: float = float(hz.get("span", FISH_SPAN))
+	var sx: float = x0 + (span * k if d > 0.0 else span * (1.0 - k))
 	return Vector2(sx, float(hz.get("y", 0.0)) - sin(k * PI) * FISH_H)
 
 
@@ -552,8 +595,19 @@ static func _fireflies(m, delta: float, area: Rect2) -> void:
 		if float(f.cool) <= 0.0 and ship != Vector2.INF and p.distance_to(ship) < 46.0:
 			hz.boost = FF_BOOST
 			f.cool = 8.0   # cansou: brilha fraquinho um tempo
-			m._bus_play("bip", p, 1.6, -8.0)
+			m._bus_play("luz", p, 1.0, -4.0)
+			m.popup(ship + Vector2(0, -40), "LUZ MAIOR!", Color(1.0, 1.0, 0.5), 28)
 	hz.ff = ff
+	# dica no começo: os vaga-lumes são amigos (uma vez, já com a onda rolando)
+	if m.state == "wave" and not hz.get("told", false):
+		hz.tell_t = float(hz.get("tell_t", 0.0)) + delta
+		if float(hz.tell_t) > 2.5:
+			hz.told = true
+			m._banner("Vaga-lumes amigos!", "Encoste neles para aumentar a sua luz", 3.2)
+			for f in ff:
+				m.popup(Vector2(f.pos) + Vector2(0, -30), "luz!", Color(0.95, 1.0, 0.5), 22)
+			hz.hint = 6.0
+	hz.hint = maxf(0.0, float(hz.get("hint", 0.0)) - delta)
 
 
 ## Outono: o vento traz uma parede de folhas que atravessa a tela, empurra o
@@ -649,21 +703,31 @@ static func strand_touch(m, pos: Vector2) -> bool:
 
 
 ## Piquenique: uma coluna de formiguinhas atravessa o chão de um lado ao outro.
+## Vem como um pelotão: fileiras (uma atrás da outra, na profundidade) com
+## espaço entre as formigas, chegando de fora da tela.
+const MARCH_GAP_X := 46.0
+const MARCH_GAP_Y := 30.0
+
 static func march(m, area: Rect2, dir: float) -> void:
-	var lane := -1.0
-	var x0 := area.position.x - 40.0 if dir > 0.0 else area.end.x + 40.0
-	for k in m.rng.randi_range(5, 7):
-		if m.enemies.size() >= PedroMission.MAX_ENEMIES:
-			return
-		var e: Dictionary = m.spawn_enemy("formiguinha", Vector2(x0 - dir * k * 34.0, area.end.y - 40.0), 0.0)
-		if lane < 0.0:
-			lane = e.pos.y   # a coluna toda na faixa do chão da primeira
-		e.pos.y = lane
-		e.t = 0.6   # já chegam andando (sem o portal)
-		e.march = true
-		e.mdir = dir
-		e.lane = lane
-		e.extra = true
+	var rows: int = m.rng.randi_range(2, 3)
+	var cols: int = m.rng.randi_range(3, 4)
+	var x0 := area.position.x - 50.0 if dir > 0.0 else area.end.x + 50.0
+	var base_lane := -1.0
+	for r in rows:
+		for c in cols:
+			if m.enemies.size() >= PedroMission.MAX_ENEMIES:
+				return
+			var e: Dictionary = m.spawn_enemy("formiguinha", Vector2(x0, area.end.y - 40.0), 0.0)
+			if base_lane < 0.0:   # a faixa do chão da primeira; as fileiras vão para trás dela
+				base_lane = e.pos.y
+			var lane := base_lane - r * MARCH_GAP_Y
+			e.pos = Vector2(x0 - dir * (c * MARCH_GAP_X + (r % 2) * MARCH_GAP_X * 0.5), lane)
+			e.gpos = e.pos
+			e.t = 0.6   # já chegam andando (sem o portal)
+			e.march = true
+			e.mdir = dir
+			e.lane = lane
+			e.extra = true
 
 
 ## Escuridão do Lago à Noite.
@@ -701,7 +765,7 @@ static func draw_level(m, ci: CanvasItem, origin: Vector2) -> void:
 			if st == "":
 				return
 			var c := Vector2(float(hz.x), float(hz.y)) - origin
-			var k: float = 1.0 - float(hz.t) / 1.2 if st == "aviso" else 1.0
+			var k: float = 1.0 - float(hz.t) / SLIPPER_WARN if st == "aviso" else 1.0
 			# sombra crescendo no chão
 			ci.draw_set_transform(c, 0.0, Vector2(1.0, 0.5))
 			ci.draw_circle(Vector2.ZERO, SLIPPER_R * (0.4 + 0.6 * k), Color(0.0, 0.0, 0.0, 0.18 + 0.3 * k))
@@ -717,7 +781,7 @@ static func draw_level(m, ci: CanvasItem, origin: Vector2) -> void:
 			_draw_fireflies(m, ci, origin)
 			var st := str(hz.get("st", ""))
 			if st == "aviso":
-				var c := Vector2(float(hz.x) + (0.0 if float(hz.dir) > 0.0 else FISH_SPAN), float(hz.y)) - origin
+				var c := Vector2(float(hz.x) + (0.0 if float(hz.dir) > 0.0 else float(hz.get("span", FISH_SPAN))), float(hz.y)) - origin
 				for q in 3:
 					var rr := fmod(m.time * 40.0 + q * 18.0, 54.0)
 					ci.draw_set_transform(c, 0.0, Vector2(1.0, 0.35))
@@ -732,7 +796,7 @@ static func draw_level(m, ci: CanvasItem, origin: Vector2) -> void:
 				ci.draw_texture_rect(GardenFX.tex("peixe"), Rect2(-fsz / 2.0, fsz), false)
 				ci.draw_set_transform(Vector2.ZERO)
 				if k < 0.15 or k > 0.85:   # espirro d'água na saída e na volta
-					var wx := Vector2(float(hz.x) + (0.0 if (k < 0.5) == (float(hz.dir) > 0.0) else FISH_SPAN), float(hz.y)) - origin
+					var wx := Vector2(float(hz.x) + (0.0 if (k < 0.5) == (float(hz.dir) > 0.0) else float(hz.get("span", FISH_SPAN))), float(hz.y)) - origin
 					for q in 5:
 						PedroDraw.dot(ci, wx + Vector2((q - 2) * 9.0, -absf(sin(q * 1.7)) * 26.0 * (1.0 - absf(k - 0.5) * 1.6)), 3.0, Color(0.85, 0.95, 1.0, 0.8))
 		"folhas":
@@ -790,12 +854,22 @@ static func _leaf(ci: CanvasItem, p: Vector2, rot: float, k: float, a: float) ->
 
 static func _draw_fireflies(m, ci: CanvasItem, origin: Vector2) -> void:
 	var disc := GardenFX.tex("flare_disc")
+	var hint: float = float(m.hazard.get("hint", 0.0))
+	var boost: float = float(m.hazard.get("boost", 0.0))
+	if boost > 0.0 and m.world:   # luz maior: anel dourado em volta do inseto, encolhendo até acabar
+		var sp: Vector2 = m.world.ship_state.get("pos", Vector2.INF)
+		if sp != Vector2.INF:
+			var frac := boost / FF_BOOST
+			ci.draw_arc(sp - origin, 34.0, -PI / 2.0, -PI / 2.0 + TAU * frac, 32, Color(1.0, 0.95, 0.45, 0.85), 3.0)
+			ci.draw_texture_rect(disc, Rect2(sp - origin + Vector2(-12, -58), Vector2(24, 24)), false, Color(1.0, 1.0, 0.5, 0.9))   # "lampadinha" acesa
 	for f in m.hazard.get("ff", []):
 		var on: bool = float(f.cool) <= 0.0
 		var pulse := 0.7 + 0.3 * sin(m.time * 5.0 + float(f.seed))
 		var rr := (22.0 if on else 10.0) * pulse
 		var p: Vector2 = Vector2(f.pos) - origin
 		ci.draw_texture_rect(disc, Rect2(p - Vector2(rr, rr), Vector2(rr, rr) * 2.0), false, Color(0.9, 1.0, 0.4, 0.9 if on else 0.4))
+		if hint > 0.0 and on:   # dica: anel piscando em volta de cada vaga-lume
+			ci.draw_arc(p, 30.0 + 6.0 * sin(m.time * 8.0), 0.0, TAU, 24, Color(1.0, 1.0, 0.5, 0.6 * minf(1.0, hint)), 2.5)
 		PedroDraw.dot(ci, p, 3.0, Color(1.0, 1.0, 0.75))
 
 

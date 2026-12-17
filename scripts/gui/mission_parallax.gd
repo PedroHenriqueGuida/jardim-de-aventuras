@@ -1103,6 +1103,31 @@ func _draw_moon_cloud() -> void:
 	_moon_cloud.draw_texture_rect(GardenFX.tex("moon_cloud"), Rect2(c - sz / 2.0, sz), false, col)
 
 
+## Lagos do chão (os mesmos de _field) onde estão na tela agora:
+## [[centro, meia-largura], ...]. O peixe do Lago à Noite só pula deles.
+func pond_spots() -> Array:
+	var out: Array = []
+	if not gstyle().get("pond", false):
+		return out
+	var field: Node2D = null
+	for l in _layers:
+		if is_instance_valid(l) and l.has_meta("horizon") and int(l.get_meta("horizon")) == -1:
+			field = l
+	if field == null:
+		return out
+	var w := size.x
+	var h := size.y
+	var xf := field.get_global_transform()
+	var vis := get_global_rect().grow(w * 0.3)
+	for px in [0.25, 0.78]:
+		for rep in [-1, 0, 1]:   # a camada repete de lado
+			var lc := Vector2(w * px + rep * w, h * gy(0.69))
+			var gc: Vector2 = xf * lc
+			if vis.has_point(gc):
+				out.append([gc, w * 0.2 * xf.get_scale().x])
+	return out
+
+
 # ---- Grupo 3: cenários (tudo desenhado uma vez nas camadas prontas)
 
 ## Cozinha: parede de azulejos e a janela (o sol fica nela).

@@ -2919,9 +2919,10 @@ func _ground(e: Dictionary, area: Rect2) -> void:
 	var hi := area.end - Vector2(e.r0, e.r0 * 0.9)   # não afunda demais na grama da frente
 	if g.y < lo.y and e.vel.y < 0.0 or g.y > hi.y and e.vel.y > 0.0:
 		e.vel.y = -e.vel.y
-	if g.x < lo.x and e.vel.x < 0.0 or g.x > hi.x and e.vel.x > 0.0:
+	var marching: bool = e.get("march", false)   # coluna da marcha: entra e sai pelos lados da tela
+	if not marching and (g.x < lo.x and e.vel.x < 0.0 or g.x > hi.x and e.vel.x > 0.0):
 		e.vel.x = -e.vel.x
-	g = g.clamp(lo, hi)
+	g = Vector2(g.x, clampf(g.y, lo.y, hi.y)) if marching else g.clamp(lo, hi)
 	e.gpos = g
 	e.pos = _bg_ground_to_screen(g)
 	if e.get("under", false) and _bg() and _bg().ground_active():

@@ -325,6 +325,11 @@ func _make_sounds() -> void:
 	sounds["explosao_retro"] = _retro_crunch(0.5)         # chiado picotado de fliperama
 	sounds["pedra"] = _noise(0.25, 0.6, 0.7)
 	sounds["bip"] = _synth(0.06, func(t, k): return sin(TAU * 880.0 * t) * 0.4 * (1.0 - k))
+	# pegou luz (vaga-lume amigo): três notinhas subindo com brilho
+	sounds["luz"] = _synth(0.42, func(t, k):
+		var f: float = [660.0, 880.0, 1320.0][mini(2, int(k * 3.0))]
+		var env := 1.0 - fmod(k * 3.0, 1.0) * 0.6
+		return (sin(TAU * f * t) * 0.32 + sin(TAU * f * 2.0 * t) * 0.08) * env * (1.0 - k * 0.5))
 	sounds["clique"] = _synth(0.025, func(t, k): return sin(TAU * 1800.0 * t) * 0.3 * (1.0 - k))
 	sounds["impacto"] = _synth(0.18, func(t, k):
 		return sin(TAU * lerpf(140.0, 50.0, k) * t) * 0.8 * (1.0 - k))
