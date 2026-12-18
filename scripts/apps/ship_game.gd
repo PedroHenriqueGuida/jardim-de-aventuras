@@ -140,6 +140,7 @@ func _ready() -> void:
 	title.phases_pressed.connect(open_mission_menu)
 	title.free_pressed.connect(func(): set_free_mode(true))
 	title.album_pressed.connect(func(): if world: world.show_album())
+	title.ending_code.connect(func(): if world: world.show_ending(int(PedroSettings.get_value("album", "pontos_final", 0))))
 	title.coop_pressed.connect(func(_from): open_lobby())
 	# economia do Supabase: só fica conectado (aparece online, recebe convite)
 	# com a Nave aberta. Os testes (headless) não falam com a internet.

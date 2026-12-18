@@ -11,6 +11,7 @@ signal free_pressed
 signal coop_pressed(from: Control)
 signal insect_pressed
 signal album_pressed
+signal ending_code
 
 const CYAN := Color(0.75, 1.0, 0.6)    ## verde-claro (folha nova)
 const GOLD := Color(1.0, 0.85, 0.3)
@@ -333,10 +334,13 @@ func _ask_test_code() -> void:
 		if used[0]:
 			return
 		used[0] = true
-		var ok := PedroMission.toggle_test_mode(le.text)
+		var code := le.text
+		var ok := PedroMission.toggle_test_mode(code)
 		dlg.queue_free()
 		if ok:
 			_refresh_sub()
+		elif PedroMission.is_ending_code(code):
+			ending_code.emit()   # código do final: mostra o final do jogo
 	dlg.confirmed.connect(done)
 	le.text_submitted.connect(func(_t): dlg.hide(); done.call())
 	dlg.canceled.connect(dlg.queue_free)

@@ -563,6 +563,15 @@ static func unlocked() -> int:
 const TEST_CODE_SHA := "4ef075dc180193597174b5d86cfc8f8a95aa17539a475372e3685d5b043e6698"
 
 
+## Segundo código secreto (mesma janelinha): mostra o final do jogo. Também
+## só fica guardado o resumo SHA-256 (sem espaços e em minúsculas).
+const ENDING_CODE_SHA := "c88e32aa0b00bb44341be5c5bb02b546a980f5a7ee63ce6be7f97600f7af1b8a"
+
+
+static func is_ending_code(code: String) -> bool:
+	return code.strip_edges().to_lower().replace(" ", "").sha256_text() == ENDING_CODE_SHA
+
+
 static func test_mode() -> bool:
 	return bool(PedroSettings.get_value("nave", "modo_teste", false))
 
