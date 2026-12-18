@@ -198,6 +198,12 @@ const NO_DESK_LOOT := 1.8         ## × chance de inimigo pequeno soltar moeda
 const STREAK_DROP := 10           ## abates (da equipe) por power-up extra
 const MAX_POPUPS := 24            ## números de pontos subindo ao mesmo tempo
 const ICON_LOOT_COOLDOWN := 6.0   ## ícone girando muito: itens no máximo a cada 6 s
+## AJUDA contra chefão resistente (e para quem perdeu a arma):
+## - o chefão solta uma arma forte a cada 25% da vida que perde (e bomba em 50% e 25%);
+## - muito tempo só com o tiro simples: o próximo bicho morto solta uma arma forte.
+const STRONG_POWERS := ["ajudantes", "feixe", "robos", "guiado", "relampago", "canhao", "teleguiado", "laser"]
+const HELP_AFTER := 18.0          ## s só com o tiro simples nas ondas
+const HELP_AFTER_BOSS := 9.0      ## ... e no chefão
 const WINDOW_LOOT_HITS := 8       ## tiros na mesma janela...
 const WINDOW_LOOT_WINDOW := 3.0   ## ...dentro deste tempo soltam itens
 const WINDOW_LOOT_COOLDOWN := 8.0
@@ -222,6 +228,7 @@ var shots: Array = []     # tiros dos alienígenas
 var lasers: Array = []    # raios do Olho Supremo
 var pickups: Array = []   # power-ups e doces soltos {kind, pos, vel, t, life, value}
 var weapon := ""          # power-up de tiro ativo ("" = normal)
+var _plain_t := 0.0       # há quanto tempo está só com o tiro simples (AJUDA)
 var weapon_t := 0.0
 var shield := false
 ## Inventário: power-ups guardados que entram quando o atual acaba
@@ -710,6 +717,8 @@ func update(delta: float, ship_pos: Vector2) -> void:
 	time += delta
 	banner_t -= delta
 	invuln -= delta
+	if state in ["wave", "boss"]:
+		_plain_t = _plain_t + delta if weapon == "" else 0.0
 	var area: Rect2 = world.play_area()
 	match state:
 		"intro":
@@ -1657,6 +1666,12 @@ func _wave_gift() -> void:
 	world.spawn_glyphs(Vector2(area.get_center().x, area.position.y + 80.0), "PRESENTE!", Color(1.0, 0.85, 0.35), 26)
 
 
+## Solta uma das armas fortes (ajudantes, raio, robôs...), das que já existem nesta fase.
+func drop_strong(pos: Vector2) -> void:
+	var ok: Array = STRONG_POWERS.filter(func(k): return available(k))
+	drop_power(pos, ok[rng.randi() % ok.size()] if not ok.is_empty() else "")
+
+
 ## Solta um power-up (sorteado pelo peso, se `kind` vier vazio).
 func drop_power(pos: Vector2, kind := "") -> void:
 	if kind == "":
@@ -2560,6 +2575,11 @@ func _kill(i: int) -> void:
 			s.vel = Vector2.from_angle(TAU * n / 3.0 + rng.randf()) * types.lasca.speed
 	if type_pack.has(e.type) and type_pack[e.type].has_method("on_kill"):
 		type_pack[e.type].on_kill(self, e)
+	# AJUDA: muito tempo só com o tiro simples, este bicho solta uma arma forte
+	if not e.boss and not types.get(e.type, {}).get("harmless", false) and _plain_t >= (HELP_AFTER_BOSS if state == "boss" else HELP_AFTER):
+		_plain_t = 0.0
+		drop_strong(e.pos)
+		popup(e.pos + Vector2(0, -30), "AJUDA!", Color(1.0, 0.9, 0.35), 28)
 	# power-ups: chefão sempre solta; inimigo grande às vezes
 	if e.boss:
 		drop_power(e.pos + Vector2(-20, 0))
@@ -2731,6 +2751,14 @@ func _biter_target(w, from: Vector2) -> Vector2:
 
 
 func _update_boss(e: Dictionary, delta: float, area: Rect2, ship: Vector2) -> void:
+	# a cada 25% de vida perdida o chefão solta uma arma forte (e bomba no meio e no fim)
+	var mark: float = float(e.get("drop_mark", 0.75))
+	if mark > 0.0 and float(e.hp) <= float(e.maxhp) * mark:
+		e.drop_mark = mark - 0.25
+		drop_strong(e.pos + Vector2(-30, e.r * 0.6))
+		if mark <= 0.5:
+			drop_power(e.pos + Vector2(30, e.r * 0.6), "bomba")
+		popup(e.pos + Vector2(0, -float(e.r) - 20.0), "Pegue a arma!", Color(1.0, 0.9, 0.35), 26)
 	if e.hp * 2 < e.maxhp and e.phase == 1:
 		e.phase = 2
 		_banner(bosses[e.type].name, "está furioso!", 1.2)
