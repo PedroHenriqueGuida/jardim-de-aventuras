@@ -10,6 +10,7 @@ signal phases_pressed(from: Control)
 signal free_pressed
 signal coop_pressed(from: Control)
 signal insect_pressed
+signal album_pressed
 
 const CYAN := Color(0.75, 1.0, 0.6)    ## verde-claro (folha nova)
 const GOLD := Color(1.0, 0.85, 0.3)
@@ -19,6 +20,7 @@ var start_button: Button
 var name_edit: LineEdit
 var phases_button: Button
 var free_button: Button
+var album_button: Button
 var coop_button: Button
 var quit_button: Button   ## só na Nave da Play
 var insect_button: Button   ## Jardim: mostra o inseto escolhido e abre a escolha
@@ -283,7 +285,12 @@ func _ready() -> void:
 	style_button(free_button, Color(0.8, 0.7, 1.0))
 	free_button.pressed.connect(func(): free_pressed.emit())
 	row.add_child(free_button)
-	for b in [insect_button, phases_button, free_button]:
+	album_button = Button.new()
+	album_button.text = "Álbum"
+	style_button(album_button, Color(1.0, 0.85, 0.4))
+	album_button.pressed.connect(func(): album_pressed.emit())
+	row.add_child(album_button)
+	for b in [insect_button, phases_button, free_button, album_button]:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	_on_resized.call_deferred()
@@ -364,10 +371,10 @@ func _on_resized() -> void:
 	start_button.add_theme_font_size_override("font_size", 24 if small else 28)
 	# botões e o campo do nome altos e com letra grande (dedo no celular)
 	var bh := 52.0 if small else 58.0
-	for b in [coop_button, insect_button, phases_button, free_button, quit_button, name_edit]:
+	for b in [coop_button, insect_button, phases_button, free_button, album_button, quit_button, name_edit]:
 		if b:
 			b.custom_minimum_size.y = bh
-	for b in [coop_button, insect_button, phases_button, free_button, quit_button]:
+	for b in [coop_button, insect_button, phases_button, free_button, album_button, quit_button]:
 		if b:
 			b.add_theme_font_size_override("font_size", 23 if small else 25)
 	coop_button.custom_minimum_size.x = 190.0

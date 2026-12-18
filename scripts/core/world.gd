@@ -782,6 +782,40 @@ func take_resume() -> Array:
 	return [v.get_slice("|", 0).to_int(), v.get_slice("|", 1).to_int()]
 
 
+## ---------------------------------------------------------------- final e álbum
+## Final do jogo (venceu o Cérebro-Mestre): cena da nave caindo, créditos e
+## FIM; depois chama `then` (segue o jogo normal).
+func show_ending(points: int, then := Callable()) -> void:
+	InsectAlbum.set_finished()
+	PedroSettings.set_value("album", "pontos_final", maxi(points, int(PedroSettings.get_value("album", "pontos_final", 0))))
+	var layer := CanvasLayer.new()
+	layer.layer = 60
+	add_child(layer)
+	var sc := EndingScene.new()
+	sc.score = points
+	sc.finished.connect(func():
+		layer.queue_free()
+		if then.is_valid():
+			then.call())
+	sc.album_pressed.connect(func(): show_album(false))
+	layer.add_child(sc)
+
+
+## Álbum dos Insetos por cima de tudo. `with_ending`: mostra o botão "Ver o final".
+func show_album(with_ending := true) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 61
+	add_child(layer)
+	var al := AlbumScreen.new()
+	al.closed.connect(func(): layer.queue_free())
+	al.ending_pressed.connect(func():
+		layer.queue_free()
+		show_ending(int(PedroSettings.get_value("album", "pontos_final", 0))))
+	if not with_ending:
+		al.set_meta("sem_final", true)
+	layer.add_child(al)
+
+
 ## Troca a resolução de verdade (só no navegador: a página desenha menos
 ## pixels e estica, com jardimEscala; o Godot não tem resolução menor para 2D
 ## no app instalado). Depois ajusta o zoom da fase: os bichos crescem um pouco

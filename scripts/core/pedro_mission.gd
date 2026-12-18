@@ -683,6 +683,10 @@ func on_tap() -> void:
 		state = "loading"
 		world.after_cover(start.bind(world, game, level))
 	elif state == "won":
+		if cur.get("boss", "") == "cerebro" and not _ending_done and world.has_method("show_ending"):
+			_ending_done = true   # venceu o Cérebro-Mestre: o final do jogo, depois segue
+			world.show_ending(int(carry.get("total", score)), on_tap)
+			return
 		if level + 1 < all.size():
 			state = "loading"
 			world.after_cover(start.bind(world, game, level + 1, -1, carry))
@@ -1548,6 +1552,7 @@ func try_hud_tap(pt: Vector2) -> bool:
 
 
 var _streak := 0
+var _ending_done := false   # o final do jogo já passou nesta vitória
 ## Reviver: uma nave viva encostada num fantasma por REVIVE_T s traz ele de
 ## volta com 1 vida. revive: id ABSOLUTO do fantasma ("" = anfitrião) -> s.
 const REVIVE_R := 48.0
@@ -2535,6 +2540,8 @@ func _kill(i: int) -> void:
 	var e: Dictionary = enemies[i]
 	enemies.remove_at(i)
 	GardenBugs3.on_kill(self, e)   # percevejo solta fedor...
+	if not replica and InsectAlbum.mark(str(e.type)):   # bicho novo no Álbum dos Insetos
+		popup(e.pos + Vector2(0, -float(e.r) - 34.0), "Novo no álbum!", Color(0.6, 1.0, 0.6), 22)
 	var pts: int = bosses[e.type].score if e.boss else types[e.type].score
 	score += pts
 	_credit(shooter, pts)

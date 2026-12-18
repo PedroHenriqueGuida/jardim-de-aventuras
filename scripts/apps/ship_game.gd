@@ -139,6 +139,7 @@ func _ready() -> void:
 	title.insect_pressed.connect(func(): pick_insect(start_missions))   # escolher e VOAR já começa
 	title.phases_pressed.connect(open_mission_menu)
 	title.free_pressed.connect(func(): set_free_mode(true))
+	title.album_pressed.connect(func(): if world: world.show_album())
 	title.coop_pressed.connect(func(_from): open_lobby())
 	# economia do Supabase: só fica conectado (aparece online, recebe convite)
 	# com a Nave aberta. Os testes (headless) não falam com a internet.
