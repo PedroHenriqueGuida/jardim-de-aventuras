@@ -1869,13 +1869,19 @@ func _update_ship(delta: float) -> void:
 		k *= mission.move_factor(s.pos)   # teia: gruda
 	var moved := _drag * DRAG_GAIN * k if touch else Vector2.ZERO
 	_drag = Vector2.ZERO
+	if not touch and _pointer_down:
+		# PC: segurando o botão, o inseto vai quase colado no mouse, como o dedo
+		# no toque (antes acelerava devagar e demorava a parar)
+		moved = (to_ptr * (1.0 - pow(0.00002, delta))).limit_length(SHIP_MAX_SPEED * 3.0 * k * delta)
 	var target := mission.nearest_target(s.pos) if mission != null else Vector2.INF
 	_guest_aa = false
 	if PedroInput.move.length() > 0.2:
 		s.aim = PedroInput.move.normalized()
-	elif touch:
+	elif touch or target != Vector2.INF:
 		if target != Vector2.INF:
-			s.aim = (target - s.pos).normalized()   # mira automática no alienígena mais perto
+			# mira automática no bicho mais perto (no PC também: com o mouse era
+			# difícil mirar nos bichos rasteiros, lá embaixo)
+			s.aim = (target - s.pos).normalized()
 			_guest_aa = true
 		elif moved.length() > 0.5:
 			s.aim = moved.normalized()
@@ -1895,8 +1901,6 @@ func _update_ship(delta: float) -> void:
 	elif ax < 0.52:
 		_side_view = 0.0
 	var accel := (mv.normalized() + PedroInput.move).limit_length(1.0) * SHIP_ACCEL * k
-	if not touch and _pointer_down and to_ptr.length() > 50.0:
-		accel += to_ptr.normalized() * SHIP_ACCEL * k
 	s.vel += accel * delta
 	s.vel *= pow(0.3, delta)
 	s.vel = s.vel.limit_length(SHIP_MAX_SPEED * k)
