@@ -55,6 +55,7 @@ var _overlay: Control            # captura o ponteiro durante o voo
 var _back_btn: Button
 var _exit_guard_until := 0   ## até quando o botão Sair ignora toques (ms)
 var _pointer_down := false
+var _mouse_moved := false   # PC: mexeu o mouse nesta fase (aí o inseto segue)
 var _drag := Vector2.ZERO       # quanto o dedo andou desde o último quadro
 var _pointer_down_touch := false
 var _got_screen_drag := false   # o aparelho manda ScreenDrag: ignora o mouse emulado
@@ -968,6 +969,7 @@ func start_mission(game, level: int, seed := -1, help := false) -> void:
 	_pilot_finger = -1
 	_hud_fingers.clear()
 	mission = PedroMission.new()
+	_mouse_moved = false
 	mission.hud_scale = _hud_for_zoom()
 	mission.start(self, game, level, seed)
 	# a janela da nave sai da frente durante a missão (volta quando ela acaba)
@@ -1262,6 +1264,22 @@ func set_hud_size(v: float) -> void:
 		mission.hud_scale = _hud_for_zoom()
 
 
+## PC: o inseto segue o mouse sem segurar o botão (padrão: sim).
+func mouse_follow() -> bool:
+	return bool(PedroSettings.get_value("jogo", "mouse_segue", true))
+
+
+## PC: atira sozinho no bicho mais perto (padrão: sim). Desligado, atira com
+## o botão do mouse ou a barra de espaço.
+func auto_fire_on() -> bool:
+	return bool(PedroSettings.get_value("jogo", "tiro_auto", true))
+
+
+func _mouse_in_window() -> bool:
+	var vp := get_viewport()
+	return vp.get_visible_rect().grow(-2.0).has_point(vp.get_mouse_position())
+
+
 func _open_mission_menu() -> void:
 	if mission == null:
 		return
@@ -1282,6 +1300,14 @@ func _open_mission_menu() -> void:
 		pm.set_item_checked(pm.item_count - 1, hide_desktop_setting() or (coop != null and coop.active()))
 		if coop != null and coop.active():
 			pm.set_item_disabled(pm.item_count - 1, true)   # em grupo fica sempre escondido
+	if not touch_mode():   # computador: mouse e tiro
+		pm.add_separator("Mouse e tiro")
+		pm.add_check_item("Inseto segue o mouse (sem segurar o botão)", pm.item_count)
+		pm.set_item_metadata(pm.item_count - 1, ["mouse", not mouse_follow()])
+		pm.set_item_checked(pm.item_count - 1, mouse_follow())
+		pm.add_check_item("Tiro automático", pm.item_count)
+		pm.set_item_metadata(pm.item_count - 1, ["tiroauto", not auto_fire_on()])
+		pm.set_item_checked(pm.item_count - 1, auto_fire_on())
 	pm.add_separator("Efeitos")
 	pm.add_check_item("Brilho nos tiros e explosões", pm.item_count)
 	pm.set_item_metadata(pm.item_count - 1, ["brilho", not glow_on])
@@ -1313,6 +1339,10 @@ func _open_mission_menu() -> void:
 				set_hide_desktop(md[1])
 			elif md[0] == "brilho":
 				set_glow(md[1])
+			elif md[0] == "mouse":
+				PedroSettings.set_value("jogo", "mouse_segue", md[1])
+			elif md[0] == "tiroauto":
+				PedroSettings.set_value("jogo", "tiro_auto", md[1])
 			elif md[0] == "desemp":
 				set_perf_mode(md[1])
 			elif md[0] == "part":
@@ -1869,9 +1899,9 @@ func _update_ship(delta: float) -> void:
 		k *= mission.move_factor(s.pos)   # teia: gruda
 	var moved := _drag * DRAG_GAIN * k if touch else Vector2.ZERO
 	_drag = Vector2.ZERO
-	if not touch and _pointer_down:
-		# PC: segurando o botão, o inseto vai quase colado no mouse, como o dedo
-		# no toque (antes acelerava devagar e demorava a parar)
+	if not touch and (_pointer_down or (mouse_follow() and _mouse_moved and _mouse_in_window())):
+		# PC: o inseto vai quase colado no mouse, como o dedo no toque. Por
+		# padrão nem precisa segurar o botão (cansava o dedo): basta mexer o mouse
 		moved = (to_ptr * (1.0 - pow(0.00002, delta))).limit_length(SHIP_MAX_SPEED * 3.0 * k * delta)
 	var target := mission.nearest_target(s.pos) if mission != null else Vector2.INF
 	_guest_aa = false
@@ -1944,7 +1974,7 @@ func _update_ship(delta: float) -> void:
 	s.cool -= delta
 	# Na Missão a mira é automática; no toque só atira com o dedo na tela (tirou
 	# o dedo, para de atirar). No PC atira sozinha enquanto houver alvo.
-	var auto_fire: bool = mission != null and target != Vector2.INF and not touch and not _pointer_down
+	var auto_fire: bool = mission != null and target != Vector2.INF and not touch and not _pointer_down and auto_fire_on()
 	var firing: bool = _key(KEY_SPACE) or _pointer_down or PedroInput.fire or auto_fire
 	if mission != null:
 		if _key(KEY_B) and not _bomb_key:
@@ -2137,7 +2167,9 @@ func _on_overlay_input(event: InputEvent) -> void:
 		_last_ptr = event.position
 		if event.pressed and mission != null and mission.wants_tap():
 			mission.on_tap()
-	elif event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) and not _got_screen_drag:
+	elif event is InputEventMouseMotion and event.relative.length() > 0.5 and not _pointer_down_touch:
+		_mouse_moved = true   # o inseto só passa a seguir o mouse depois que ele se mexe
+	if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) and not _got_screen_drag:
 		_drag_to(event.position)   # toque emulado como mouse (e testes)
 
 
