@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baixar o Jardim de Aventuras</title>
+<link rel="icon" href="jardim.png">
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #1f3a12;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(255, 240, 150, .7), transparent 40%),
+      radial-gradient(circle at 90% 85%, rgba(255, 170, 200, .45), transparent 40%),
+      linear-gradient(180deg, #9fd8ff 0%, #c9f0b0 55%, #7fc46a 100%);
+  }
+  main {
+    width: min(560px, 92vw); padding: 28px 24px; border-radius: 26px;
+    background: rgba(255, 255, 245, .9); border: 3px solid #f2c94c;
+    box-shadow: 0 18px 50px rgba(30, 70, 20, .3);
+  }
+  .top { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+  .top img { width: 84px; height: 84px; border-radius: 20px; box-shadow: 0 6px 16px rgba(0, 0, 0, .2); }
+  h1 { margin: 0; font-size: 1.9rem; color: #2e6b1a; line-height: 1.1; }
+  .sub { margin: 4px 0 0; opacity: .8; font-size: 1.05rem; }
+  a.btn {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin: 12px 0; padding: 18px 20px; min-height: 64px; border-radius: 18px; text-decoration: none;
+    color: #fff; font-weight: 700; font-size: 1.2rem;
+    background: #4caf3d; border: 3px solid #2e7d22; box-shadow: 0 4px 0 #2e7d22;
+  }
+  a.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #2e7d22; }
+  a.btn.play { background: #f2994a; border-color: #c86a1d; box-shadow: 0 4px 0 #c86a1d; }
+  a.btn small { font-weight: 500; opacity: .9; font-size: .9rem; }
+  h2 { margin: 22px 0 6px; font-size: 1.1rem; color: #2e6b1a; }
+  ul { margin: 0; padding-left: 20px; line-height: 1.5; font-size: .98rem; }
+  li { margin: 4px 0; }
+  code { background: #eef6e6; padding: 1px 5px; border-radius: 6px; }
+  .rodape { margin-top: 20px; font-size: .85rem; opacity: .65; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <img src="jardim.png" alt="">
+    <div>
+      <h1>Jardim de Aventuras</h1>
+      <p class="sub">Proteja o jardim dos insetos invasores!</p>
+    </div>
+  </div>
+
+  <a class="btn play" href="../">Jogar no navegador <small>sem instalar</small></a>
+  <a class="btn" href="JardimDeAventuras.apk">Baixar para Android <small>.apk • 35 MB</small></a>
+  <a class="btn" href="JardimDeAventuras-windows.zip">Baixar para Windows <small>.zip • 45 MB</small></a>
+  <a class="btn" href="JardimDeAventuras-linux.zip">Baixar para Linux <small>.zip • 35 MB</small></a>
+
+  <h2>Como instalar</h2>
+  <ul>
+    <li><b>Android:</b> abra o arquivo baixado e, quando o celular pedir, permita instalar apps desta fonte.</li>
+    <li><b>Windows:</b> extraia o zip (botão direito &gt; Extrair Tudo) e abra o <code>JardimDeAventuras.exe</code>.
+      Se aparecer “O Windows protegeu o computador”, clique em <i>Mais informações</i> e depois em <i>Executar assim mesmo</i>.</li>
+    <li><b>Linux:</b> extraia o zip e abra o <code>JardimDeAventuras.x86_64</code>. Se não abrir com dois cliques,
+      rode <code>./JardimDeAventuras.x86_64</code> no terminal.</li>
+  </ul>
+
+  <p class="rodape">Versão 1.0 • Criado por Pedro Henrique Guida</p>
+</main>
+</body>
+</html>
