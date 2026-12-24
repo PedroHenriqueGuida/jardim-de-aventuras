@@ -15,6 +15,7 @@ cp -r build/jardim_web/. "$SITE/"
 if [ "$BAIXAR" = "--baixar" ]; then
 	mkdir -p "$SITE/baixar"
 	cp build/JardimDeAventuras.apk build/JardimDeAventuras-windows.zip build/JardimDeAventuras-linux.zip "$SITE/baixar/"
+	cp build/JardimDeAventuras-windows32.zip build/JardimDeAventuras-linux32.zip "$SITE/baixar/"   # computadores antigos (sem SSE4.2)
 	cp icone/jardim_192.png "$SITE/baixar/jardim.png"
 	VER=$(grep -m1 -oP 'version/name="\K[^"]+' export_presets.cfg)
 	python3 - "$SITE/baixar" "$VER" <<'PY'
