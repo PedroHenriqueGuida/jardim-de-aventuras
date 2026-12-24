@@ -39,6 +39,8 @@
   ul { margin: 0; padding-left: 20px; line-height: 1.5; font-size: .98rem; }
   li { margin: 4px 0; }
   code { background: #eef6e6; padding: 1px 5px; border-radius: 6px; }
+  .velho { margin: 14px 0 4px; padding: 12px 14px; border-radius: 14px; background: #fff4d6; border: 2px solid #f2c94c; font-size: .98rem; line-height: 1.5; }
+  .velho a { color: #2e7d22; font-weight: 700; }
   .rodape { margin-top: 20px; font-size: .85rem; opacity: .65; text-align: center; }
 </style>
 </head>
@@ -57,6 +59,14 @@
   <a class="btn" href="JardimDeAventuras-windows.zip">Baixar para Windows <small>.zip • 45 MB</small></a>
   <a class="btn" href="JardimDeAventuras-linux.zip">Baixar para Linux <small>.zip • 35 MB</small></a>
 
+  <div class="velho">
+    <b>Computador antigo?</b> Se aparecer “A CPU with SSE4.2 instruction set support is required”,
+    use a versão de 32 bits:
+    <a href="JardimDeAventuras-windows32.zip">Windows 32 bits</a> •
+    <a href="JardimDeAventuras-linux32.zip">Linux 32 bits</a>
+    <br>Ou jogue no navegador, que funciona em qualquer computador.
+  </div>
+
   <h2>Como instalar</h2>
   <ul>
     <li><b>Android:</b> abra o arquivo baixado e, quando o celular pedir, permita instalar apps desta fonte.</li>
@@ -64,6 +74,9 @@
       Se aparecer “O Windows protegeu o computador”, clique em <i>Mais informações</i> e depois em <i>Executar assim mesmo</i>.</li>
     <li><b>Linux:</b> extraia o zip e abra o <code>JardimDeAventuras.x86_64</code>. Se não abrir com dois cliques,
       rode <code>./JardimDeAventuras.x86_64</code> no terminal.</li>
+    <li><b>Linux 32 bits:</b> rode <code>./JardimDeAventuras.x86_32</code>. Num Linux de 64 bits, antes instale as
+      bibliotecas de 32 bits (Ubuntu, Mint, Debian):<br>
+      <code>sudo dpkg --add-architecture i386 &amp;&amp; sudo apt update &amp;&amp; sudo apt install libc6:i386 libgl1:i386 libx11-6:i386 libxcursor1:i386 libxinerama1:i386 libxrandr2:i386 libxi6:i386 libxext6:i386 libasound2:i386 libpulse0:i386</code></li>
   </ul>
 
   <p class="rodape">Versão 1.0 • Criado por Pedro Henrique Guida</p>
