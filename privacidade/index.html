@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jardim de Aventuras — Política de Privacidade</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #1f3a12; line-height: 1.55;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(255, 240, 150, .7), transparent 40%),
+      linear-gradient(180deg, #9fd8ff 0%, #c9f0b0 55%, #7fc46a 100%);
+  }
+  main {
+    width: min(760px, 92vw); margin: 0 auto; padding: 28px; border-radius: 20px;
+    background: rgba(255, 255, 245, .93); border: 3px solid #f2c94c;
+  }
+  h1 { margin: 0 0 4px; color: #2e6b1a; font-size: 1.8rem; }
+  h2 { margin: 28px 0 6px; color: #2e6b1a; font-size: 1.15rem; }
+  .sub { margin: 0 0 18px; opacity: .7; }
+  a { color: #2e7d22; }
+  li { margin: 4px 0; }
+  hr { border: 0; border-top: 1px solid rgba(40, 90, 20, .2); margin: 32px 0 20px; }
+  .en { opacity: .85; font-size: .95rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>Jardim de Aventuras — Política de Privacidade</h1>
+<p class="sub">App "Jardim de Aventuras" (io.github.pedrohenriqueguida.jardim), de Pedro Henrique Guida. Última atualização: 25 de dezembro de 2026.</p>
+
+<p>O jogo não tem contas, anúncios nem ferramentas de análise ou rastreamento, e não pede localização, contatos, câmera, microfone nem arquivos.</p>
+
+<h2>O que fica só no seu aparelho</h2>
+<ul>
+  <li>Ajustes, recordes das fases, placar local e o nome que você escolher, e os bichos do Álbum dos Insetos.</li>
+</ul>
+
+<h2>O que sai do aparelho</h2>
+<ul>
+  <li><b>Placar online dos melhores jogadores:</b> no fim de uma partida, o jogo envia o seu <b>nome</b> (um apelido que você escolhe, até 12 letras), os <b>pontos</b>, o <b>nome da fase</b> e a versão do jogo. Esses dados aparecem para todos os jogadores no placar. Ficam guardados no <a href="https://supabase.com/privacy">Supabase</a>, o serviço de banco de dados usado pelo jogo. Use um apelido, não o seu nome verdadeiro.</li>
+  <li><b>Jogar junto pela internet:</b> enquanto a tela do jogo está aberta, o jogo se conecta a um canal do Supabase Realtime para achar outros jogadores. O canal mostra o seu apelido e se você tem uma sala aberta. A partida em si acontece numa conexão direta entre os aparelhos (WebRTC). Para montar essa conexão, os aparelhos trocam endereços de rede (IP), e para isso usam um servidor STUN do Google. Nada disso fica guardado depois que você sai.</li>
+  <li><b>Jogar junto no mesmo Wi-Fi:</b> o jogo avisa a rede local que está aberto, para os aparelhos da mesma rede se acharem. Nada vai para a internet.</li>
+  <li><b>Falas durante o jogo em grupo:</b> só existem falas rápidas prontas ("Vamos!", "Cuidado!"...), marcas no mapa e presentes de power-up. Não há texto livre. Nada disso é guardado.</li>
+</ul>
+<p>Os dados não são vendidos nem usados para publicidade. As conexões usam criptografia (HTTPS/WSS; DTLS no WebRTC).</p>
+
+<h2>Apelidos</h2>
+<p>Apelidos ofensivos são trocados automaticamente por um nome padrão.</p>
+
+<h2>Crianças</h2>
+<p>O jogo não pede nenhum dado pessoal. O único texto que sai do aparelho é o apelido que o próprio jogador digita.</p>
+
+<h2>Apagar seus dados</h2>
+<p>Para tirar um apelido do placar online, ou para qualquer outra dúvida sobre privacidade, abra um pedido em <a href="https://github.com/PedroHenriqueGuida/jardim-de-aventuras/issues">github.com/PedroHenriqueGuida/jardim-de-aventuras/issues</a> com o apelido e a data aproximada. Ao desinstalar o app, os dados locais são apagados.</p>
+
+<hr>
+<div class="en">
+<h2>English summary</h2>
+<p>No accounts, ads, analytics or tracking. Only three things leave the device. The first is your chosen nickname, score and stage name, which go to a public online leaderboard stored on Supabase. The second is your nickname and room status, shared while the game is open so you can find other players online; matches use a direct WebRTC connection, set up with Google STUN servers, which exchanges IP addresses. The third is a local-network announcement for same-Wi-Fi play. Group play has only preset quick phrases, with no free text. Offensive nicknames are replaced automatically. To have a leaderboard entry removed, open an issue at <a href="https://github.com/PedroHenriqueGuida/jardim-de-aventuras/issues">github.com/PedroHenriqueGuida/jardim-de-aventuras/issues</a>.</p>
+</div>
+</main>
+</body>
+</html>
