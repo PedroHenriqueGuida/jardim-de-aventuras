@@ -12,6 +12,8 @@ SITE="$1"; MSG="${2:-Atualização}"; BAIXAR="${3:-}"
 # Web: troca tudo da raiz, menos .git, .nojekyll e baixar/
 find "$SITE" -maxdepth 1 ! -path "$SITE" ! -name .git ! -name .nojekyll ! -name baixar -exec rm -rf {} +
 cp -r build/jardim_web/. "$SITE/"
+mkdir -p "$SITE/privacidade"   # política de privacidade (Google Play)
+cp tools/pagina_privacidade.html "$SITE/privacidade/index.html"
 if [ "$BAIXAR" = "--baixar" ]; then
 	mkdir -p "$SITE/baixar"
 	cp build/JardimDeAventuras.apk build/JardimDeAventuras-windows.zip build/JardimDeAventuras-linux.zip "$SITE/baixar/"
