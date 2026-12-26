@@ -739,8 +739,17 @@ func _update_res(delta: float) -> void:
 		_res_slow = _res_slow + delta * (2.0 if very else 1.0) if _frame_ms > 38.0 else maxf(0.0, _res_slow - delta * 0.5)
 		# no máximo UMA troca por vez que abre o jogo (trocar várias vezes
 		# desorientava quem está jogando)
+		# Não troca sozinho: pergunta UMA vez (fica guardada a resposta; dá
+		# para mudar em Ajustes). Com "sim", troca no máximo uma vez.
 		if _res_slow > 2.0 and _res_step == 0:
-			_res_step = mini(_res_step + (2 if very else 1), RES_STEPS.size() - 1)
+			var ans := res_answer()
+			if ans == "":
+				_res_ask_big = very
+				_res_slow = -2.0
+				_ask_res()
+				return
+			elif ans == "sim":
+				_res_step = mini(_res_step + (2 if very else 1), RES_STEPS.size() - 1)
 			_res_slow = -2.0
 	var want: float = RES_STEPS[_res_step] if playing else 1.0
 	if _res_wait > 0:   # o aviso já está na tela: agora troca
@@ -1322,6 +1331,10 @@ func _open_mission_menu() -> void:
 		pm.add_radio_check_item(lb, pm.item_count)
 		pm.set_item_metadata(pm.item_count - 1, ["desemp", pf[0]])
 		pm.set_item_checked(pm.item_count - 1, perf_mode() == pf[0])
+	if weak_gpu and OS.has_feature("web") and perf_mode() != "completo":
+		pm.add_check_item("Diminuir a resolução quando ficar lento", pm.item_count)
+		pm.set_item_metadata(pm.item_count - 1, ["resmenor", "nao" if res_answer() == "sim" else "sim"])
+		pm.set_item_checked(pm.item_count - 1, res_answer() == "sim")
 	pm.add_separator("Partículas")
 	for pmode in GardenFX.MODES:
 		pm.add_radio_check_item(GardenFX.auto_label() if pmode[0] == "auto" else pmode[1], pm.item_count)
@@ -1345,6 +1358,8 @@ func _open_mission_menu() -> void:
 				PedroSettings.set_value("jogo", "mouse_segue", md[1])
 			elif md[0] == "tiroauto":
 				PedroSettings.set_value("jogo", "tiro_auto", md[1])
+			elif md[0] == "resmenor":
+				set_res_answer(md[1])
 			elif md[0] == "desemp":
 				set_perf_mode(md[1])
 			elif md[0] == "part":
@@ -2507,6 +2522,86 @@ var _res_pending := -1.0  ## resolução a aplicar daqui a pouco (depois de most
 var _res_wait := 0        ## quadros até aplicar (o aviso precisa aparecer antes do tranco)
 var _res_msg: Label
 var _res_msg_t := 0.0
+var _res_ask: Control
+var _res_ask_big := false   ## estava muito lento quando perguntou (desce 2 degraus)
+
+
+## Resposta guardada: "" = ainda não perguntou, "sim" ou "nao".
+func res_answer() -> String:
+	return str(PedroSettings.get_value("jogo", "resolucao_menor", ""))
+
+
+func set_res_answer(v: String) -> void:
+	PedroSettings.set_value("jogo", "resolucao_menor", v)
+	if v == "nao" and _res_step != 0:
+		_res_step = 0   # desliga já: volta à resolução normal
+
+
+## O jogo ficou lento: pausa e pergunta se pode diminuir a resolução.
+func _ask_res() -> void:
+	if _res_ask == null:
+		_res_ask = Control.new()
+		_res_ask.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_res_ask.mouse_filter = Control.MOUSE_FILTER_STOP
+		var dim := ColorRect.new()
+		dim.color = Color(0.0, 0.05, 0.02, 0.7)
+		dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+		dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_res_ask.add_child(dim)
+		var center := CenterContainer.new()
+		center.set_anchors_preset(Control.PRESET_FULL_RECT)
+		center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_res_ask.add_child(center)
+		var box := VBoxContainer.new()
+		box.name = "Box"
+		box.add_theme_constant_override("separation", 16)
+		center.add_child(box)
+		var lb := Label.new()
+		lb.name = "Text"
+		lb.text = "O jogo está lento neste aparelho.\nDiminuir a resolução para ficar mais rápido?\n(a imagem fica um pouco menos nítida)"
+		lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lb.add_theme_font_override("font", ShipTitle.bold_font())
+		lb.add_theme_constant_override("outline_size", 6)
+		lb.add_theme_color_override("font_outline_color", Color(0.02, 0.08, 0.03))
+		lb.add_theme_color_override("font_color", Color(1.0, 0.95, 0.7))
+		box.add_child(lb)
+		var yes := Button.new()
+		yes.text = "Sim, diminuir"
+		ShipTitle.style_button(yes, Color(0.55, 0.9, 0.35))
+		yes.pressed.connect(_res_reply.bind("sim"))
+		box.add_child(yes)
+		var no := Button.new()
+		no.text = "Não, deixar como está"
+		ShipTitle.style_button(no, Color(1.0, 0.7, 0.4))
+		no.pressed.connect(_res_reply.bind("nao"))
+		box.add_child(no)
+		var hint := Label.new()
+		hint.name = "Hint"
+		hint.text = "Dá para mudar depois em Pausa > Ajustes."
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		hint.add_theme_color_override("font_color", Color(0.85, 0.9, 0.8))
+		box.add_child(hint)
+		_overlay.add_child(_res_ask)
+	var fs := clampi(_button_font_size() + 4, 22, 36)
+	var w := minf(get_viewport().get_visible_rect().size.x - 40.0, fs * 22.0)
+	for c in _res_ask.find_child("Box", true, false).get_children():
+		if c is Label:
+			c.add_theme_font_size_override("font_size", fs if c.name == "Text" else int(fs * 0.75))
+			c.custom_minimum_size.x = w
+		elif c is Button:
+			c.add_theme_font_size_override("font_size", fs)
+			c.custom_minimum_size = Vector2(minf(w, fs * 14.0), fs * 2.4)
+	_res_ask.visible = true
+	menu_open = true   # o jogo para enquanto pergunta
+
+
+func _res_reply(v: String) -> void:
+	set_res_answer(v)
+	if v == "sim" and _res_step == 0:
+		_res_step = mini(2 if _res_ask_big else 1, RES_STEPS.size() - 1)
+	_res_ask.visible = false
+	menu_open = false
 var sprites: EnemySprites   ## imagens prontas dos alienígenas
 
 
@@ -2834,7 +2929,7 @@ func _on_fx_draw() -> void:
 		var in_m := mission != null
 		_back_btn.visible = not in_m
 		_menu_btn.visible = false
-		_pause_btn.visible = in_m and not is_paused()
+		_pause_btn.visible = in_m and not is_paused() and not (_res_ask != null and _res_ask.visible)
 		var ps := float(fs) * 2.3
 		_pause_btn.custom_minimum_size = Vector2(ps, ps)
 		_pause_btn.size = Vector2(ps, ps)
