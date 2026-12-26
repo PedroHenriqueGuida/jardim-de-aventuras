@@ -737,7 +737,9 @@ func _update_res(delta: float) -> void:
 		# 2 degraus de uma vez (no Galaxy A12 demorava demais para chegar lá)
 		var very := _frame_ms > 60.0
 		_res_slow = _res_slow + delta * (2.0 if very else 1.0) if _frame_ms > 38.0 else maxf(0.0, _res_slow - delta * 0.5)
-		if _res_slow > 2.0 and _res_step < RES_STEPS.size() - 1:
+		# no máximo UMA troca por vez que abre o jogo (trocar várias vezes
+		# desorientava quem está jogando)
+		if _res_slow > 2.0 and _res_step == 0:
 			_res_step = mini(_res_step + (2 if very else 1), RES_STEPS.size() - 1)
 			_res_slow = -2.0
 	var want: float = RES_STEPS[_res_step] if playing else 1.0
