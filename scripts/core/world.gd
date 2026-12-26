@@ -2486,10 +2486,10 @@ const ECO_FPS := 30
 ## (window.jardimFraco) e quadros lentos: a página desenha menos pixels e o
 ## navegador estica. Menu, pausa e telas de fora voltam à resolução normal
 ## (para dar para ler). Desce em degraus e não fica subindo e descendo.
-const RES_STEPS := [1.0, 0.85, 0.7, 0.6, 0.5]
+const RES_STEPS := [1.0, 0.85, 0.7, 0.55]
 ## Até este degrau desce com lentidão normal; abaixo dele (imagem bem borrada)
 ## só se continuar muito lento mesmo assim.
-const RES_FLOOR := 2
+const RES_FLOOR := 1
 const RES_SLOW_MS := 48.0      ## mais que isso por quadro (menos de ~21 fps) conta como lento
 const RES_VERY_MS := 80.0      ## mais que isso (menos de ~12 fps) é muito lento
 const RES_SLOW_SECS := 4.0     ## lento por tanto tempo (sem contar trancos) para descer
