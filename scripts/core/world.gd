@@ -729,7 +729,17 @@ func _update_res(delta: float) -> void:
 	var playing: bool = mission != null and is_ship_flying() and not is_paused() and not menu_open and not cover_visible()
 	_save_resume(playing)
 	if playing:
-		_res_watch(delta)
+		# mais de ~38 ms por quadro (menos de 26 fps) por 2 s: desce um degrau.
+		# Continua medindo a fase toda (se pesar de novo, desce mais um). Não
+		# sobe de novo (ficaria trocando); depois de mudar, espera o quadro
+		# novo se acertar antes de medir outra vez.
+		# muito lento (mais de ~60 ms, menos de 17 fps): conta em dobro e desce
+		# 2 degraus de uma vez (no Galaxy A12 demorava demais para chegar lá)
+		var very := _frame_ms > 60.0
+		_res_slow = _res_slow + delta * (2.0 if very else 1.0) if _frame_ms > 38.0 else maxf(0.0, _res_slow - delta * 0.5)
+		if _res_slow > 2.0 and _res_step < RES_STEPS.size() - 1:
+			_res_step = mini(_res_step + (2 if very else 1), RES_STEPS.size() - 1)
+			_res_slow = -2.0
 	var want: float = RES_STEPS[_res_step] if playing else 1.0
 	if _res_wait > 0:   # o aviso já está na tela: agora troca
 		_res_wait -= 1
@@ -2486,59 +2496,11 @@ const ECO_FPS := 30
 ## (window.jardimFraco) e quadros lentos: a página desenha menos pixels e o
 ## navegador estica. Menu, pausa e telas de fora voltam à resolução normal
 ## (para dar para ler). Desce em degraus e não fica subindo e descendo.
-const RES_STEPS := [1.0, 0.85, 0.7, 0.55]
-## Até este degrau desce com lentidão normal; abaixo dele (imagem bem borrada)
-## só se continuar muito lento mesmo assim.
-const RES_FLOOR := 1
-const RES_SLOW_MS := 48.0      ## mais que isso por quadro (menos de ~21 fps) conta como lento
-const RES_VERY_MS := 80.0      ## mais que isso (menos de ~12 fps) é muito lento
-const RES_SLOW_SECS := 4.0     ## lento por tanto tempo (sem contar trancos) para descer
-const RES_SETTLE := 5.0        ## depois de começar a fase ou trocar: não mede (carregando)
-const RES_UP_MS := 26.0        ## fase inteira abaixo disso (~38 fps): na próxima sobe 1 degrau
-var _res_ms := 20.0            ## média própria, sem os trancos de carregamento
-var _res_settle := RES_SETTLE
-var _res_level := -1
-var _res_sum := 0.0
-var _res_time := 0.0
+const RES_STEPS := [1.0, 0.75, 0.6, 0.5, 0.42, 0.35, 0.3]
 var weak_gpu := false
 var _res_step := 0        ## degrau escolhido para a fase (fica entre as fases)
 var _res_now := 1.0       ## o que a página está usando agora
 var _res_slow := 0.0
-
-
-## Mede durante a fase e desce a resolução com calma: espera o começo da fase
-## (que pesa carregando) e cada troca assentar, ignora trancos soltos (quadro
-## de mais de 0,15 s), precisa de 4 s lentos e desce 1 degrau por vez. Abaixo
-## de RES_FLOOR só se estiver muito lento. Não sobe no meio da fase (ficaria
-## trocando); se a fase toda rodou folgada, sobe 1 degrau no começo da próxima.
-func _res_watch(delta: float) -> void:
-	if mission.level != _res_level:
-		if _res_level >= 0 and _res_time > 20.0 and _res_step > 0 and _res_sum / _res_time < RES_UP_MS:
-			_res_step -= 1
-		_res_level = mission.level
-		_res_settle = RES_SETTLE
-		_res_slow = 0.0
-		_res_sum = 0.0
-		_res_time = 0.0
-		return
-	if _res_settle > 0.0:
-		_res_settle -= delta
-		_res_ms = 20.0
-		return
-	if delta > 0.15:   # tranco solto (carregou algo, explosão grande): não conta
-		return
-	_res_ms = lerpf(_res_ms, delta * 1000.0, 0.03)
-	_res_sum += _res_ms * delta
-	_res_time += delta
-	var very := _res_ms > RES_VERY_MS
-	var slow := very if _res_step >= RES_FLOOR else _res_ms > RES_SLOW_MS
-	_res_slow = _res_slow + delta if slow else maxf(0.0, _res_slow - delta)
-	if _res_slow > RES_SLOW_SECS and _res_step < RES_STEPS.size() - 1:
-		_res_step += 1
-		_res_slow = 0.0
-		_res_settle = RES_SETTLE
-		_res_sum = 0.0
-		_res_time = 0.0
 var _res_pending := -1.0  ## resolução a aplicar daqui a pouco (depois de mostrar o aviso)
 var _res_wait := 0        ## quadros até aplicar (o aviso precisa aparecer antes do tranco)
 var _res_msg: Label
