@@ -1034,6 +1034,13 @@ func _damage_kit(ship_pos: Vector2, who := "") -> void:
 	hold_normal = false
 	world.spawn_explosion(ship_pos, 1.6)
 	_bus_play("explosao", ship_pos, 0.7)
+	# morreu no chefão (e ainda tem vida): já cai uma arma forte na frente
+	if lives > 0 and state == "boss" and not boss.is_empty():
+		var ar: Rect2 = world.play_area().grow(-70.0)
+		var at := Vector2(clampf(ship_pos.x + 150.0, ar.position.x, ar.end.x), clampf(ship_pos.y, ar.position.y, ar.end.y))
+		drop_strong(at)
+		popup(at + Vector2(0, -30), "AJUDA!", Color(1.0, 0.9, 0.35), 28)
+		_plain_t = 0.0
 	if lives <= 0 and group_mode() and alive_count() > 0:
 		# grupo: vira fantasminha até a fase seguinte (os outros continuam)
 		world.spawn_explosion(ship_pos, 2.2)
@@ -3287,6 +3294,15 @@ func _draw_weapons(ci: CanvasItem, origin: Vector2, ship: Vector2) -> void:
 		draw_reflector(ci, ship - origin, reflect_t, time)
 	if weapon == "canhao" and ship_alive() and not is_ghost():
 		draw_charge(ci, ship - origin, float(world.ship_state.get("charge", 0.0)) / PedroWorld.CHARGE_FULL, world.ship_state.aim, time)
+		# segurando para carregar: avisa que é para soltar
+		if world.ship_state.get("held", false) and float(world.ship_state.get("charge", 0.0)) > 0.0:
+			var full: bool = float(world.ship_state.charge) >= PedroWorld.CHARGE_FULL
+			var blink := 1.0 if not full or int(time * 6.0) % 2 == 0 else 0.7
+			var up: bool = ship.y - 80.0 > world.play_area().position.y   # perto do topo: escreve embaixo
+			var tw := ThemeDB.fallback_font.get_string_size("Solte para atirar!", HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x / 2.0 + 8.0
+			var ar: Rect2 = world.play_area()
+			var tx := clampf(ship.x, ar.position.x + tw, ar.end.x - tw)
+			_text_outlined(ci, ThemeDB.fallback_font, Vector2(tx, ship.y + (-58.0 if up else 62.0)) - origin, "Solte para atirar!", 24, Color(1.0, 0.85, 0.95, blink))
 	if weapon == "ajudantes" and ship_alive():
 		for dp in drone_positions(ship):
 			var c: Vector2 = dp - origin
